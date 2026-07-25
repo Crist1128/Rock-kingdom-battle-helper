@@ -2,7 +2,11 @@
 
 import json
 
-from app.data_pipeline.rocom.cleaner import build_skill_catalog
+from app.data_pipeline.rocom.cleaner import (
+    build_skill_catalog,
+    make_elf_id,
+    make_elf_source_identity_key,
+)
 
 
 def test_build_skill_catalog_parses_defense_damage_reduction() -> None:
@@ -31,6 +35,15 @@ def test_build_skill_catalog_parses_defense_damage_reduction() -> None:
     assert damage_rule["damage_reduction"] == 0.7
     assert damage_rule["response_rule"]["condition"] == "response_attack_success"
     assert "defense_reduction" in tags
+
+
+def test_elf_source_identity_key_ignores_url_for_idempotent_import() -> None:
+    """来源身份键不依赖 URL，避免页面地址变化导致重复入库。"""
+    old_row = {"no": 11, "name": "鸭吉吉", "form": "急急急鸭", "url": "https://old.example/duck"}
+    new_row = {"no": 11, "name": "鸭吉吉", "form": "急急急鸭", "url": "https://new.example/duck"}
+
+    assert make_elf_id(old_row) != make_elf_id(new_row)
+    assert make_elf_source_identity_key(old_row) == make_elf_source_identity_key(new_row)
 
 
 def test_clean_from_raw_sprites_uses_skill_detail_power_as_authoritative() -> None:

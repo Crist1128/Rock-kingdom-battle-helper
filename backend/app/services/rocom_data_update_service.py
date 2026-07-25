@@ -294,18 +294,40 @@ def _local_rocom_elf_ids() -> set[str]:
         db.close()
 
 
+def _local_rocom_source_identity_keys() -> set[str]:
+    """Return active local rocom source identity keys when available."""
+    db = SessionLocal()
+    try:
+        rows = db.execute(
+            select(ElfDefinition.source_identity_key).where(
+                ElfDefinition.source_identity_key.is_not(None),
+                ElfDefinition.deleted_at.is_(None),
+            )
+        ).all()
+        return {row.source_identity_key for row in rows if row.source_identity_key}
+    finally:
+        db.close()
+
+
 def _new_remote_sprite_entries(limit: int = 0) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Fetch the remote sprite list and keep entries that do not exist locally."""
-    from app.data_pipeline.rocom.cleaner import make_elf_id
+    from app.data_pipeline.rocom.cleaner import make_elf_id, make_elf_source_identity_key
 
     entries = parse_list_page()
     local_ids = _local_rocom_elf_ids()
-    new_entries = [entry for entry in entries if make_elf_id(entry) not in local_ids]
+    local_source_keys = _local_rocom_source_identity_keys()
+    new_entries = [
+        entry
+        for entry in entries
+        if make_elf_id(entry) not in local_ids
+        and make_elf_source_identity_key(entry) not in local_source_keys
+    ]
     if limit > 0:
         new_entries = new_entries[:limit]
     return new_entries, {
         "remote_count": len(entries),
         "local_rocom_count": len(local_ids),
+        "local_rocom_source_key_count": len(local_source_keys),
         "new_elf_count": len(new_entries),
         "new_elf_preview": [
             {
@@ -323,14 +345,14 @@ def _new_remote_sprite_entries(limit: int = 0) -> tuple[list[dict[str, Any]], di
 def check_rocom_remote_updates(params: RocomCheckParams) -> dict[str, Any]:
     """检查远程图鉴列表与本地数据库的差异。
 
-    该函数只读取 BWIKI 图鉴列表页，并基于 cleaner.make_elf_id 规则生成稳定
-    elf_id，然后与本地 `elf_definition` 中 rocom_elf_* 记录对比。
+    该函数只读取 BWIKI 图鉴列表页，并基于来源身份键与 cleaner.make_elf_id
+    规则生成的 ID 一起对比本地 `elf_definition`。
 
     返回值是“是否可能有变化”的管理提示，不会修改数据库。若 BWIKI 页面结构变化，
     该检查可能失败或低估变化，因此真正入库前仍应执行 dry-run sync/import-local。
     """
     # 延迟导入 make_elf_id，避免 service 顶部暴露过多清洗细节。
-    from app.data_pipeline.rocom.cleaner import make_elf_id
+    from app.data_pipeline.rocom.cleaner import make_elf_id, make_elf_source_identity_key
 
     entries = parse_list_page()
     if params.limit > 0:
@@ -344,7 +366,12 @@ def check_rocom_remote_updates(params: RocomCheckParams) -> dict[str, Any]:
     db = SessionLocal()
     try:
         rows = db.execute(
-            select(ElfDefinition.elf_id, ElfDefinition.elf_name, ElfDefinition.data_version).where(
+            select(
+                ElfDefinition.elf_id,
+                ElfDefinition.elf_name,
+                ElfDefinition.data_version,
+                ElfDefinition.source_identity_key,
+            ).where(
                 ElfDefinition.elf_id.like("rocom_elf_%"),
                 ElfDefinition.deleted_at.is_(None),
             )
@@ -353,7 +380,12 @@ def check_rocom_remote_updates(params: RocomCheckParams) -> dict[str, Any]:
         db.close()
 
     local_ids = {row.elf_id for row in rows}
-    new_ids = sorted(set(remote_ids) - local_ids)
+    local_source_keys = {row.source_identity_key for row in rows if row.source_identity_key}
+    new_ids = sorted(
+        elf_id
+        for elf_id, entry in remote_ids.items()
+        if elf_id not in local_ids and make_elf_source_identity_key(entry) not in local_source_keys
+    )
     missing_ids = sorted(local_ids - set(remote_ids))
 
     new_elves = [
@@ -387,8 +419,8 @@ def check_rocom_remote_updates(params: RocomCheckParams) -> dict[str, Any]:
         "new_elves_truncated": len(new_ids) > len(new_elves),
         "remote_fingerprint": remote_fingerprint,
         "note": (
-            "check-only 只比较图鉴列表稳定 ID；详情页字段变化需通过 dry-run sync "
-            "或 import-local 的 import_summary 判断。"
+            "check-only 会优先比较来源身份键，并兼容旧 elf_id；详情页字段变化需通过 "
+            "sync 或 import-local 的 import_summary 判断。"
         ),
     }
 

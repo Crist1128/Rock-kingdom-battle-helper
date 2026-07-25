@@ -173,6 +173,12 @@ CREATE TABLE elf_definition (
   forms_json TEXT,
   recognition_templates_json TEXT,
 
+  source_pet_id INTEGER,
+  source_name TEXT,
+  source_form_name TEXT,
+  source_page_key TEXT,
+  source_identity_key TEXT,
+
   data_source TEXT,
   data_version TEXT,
   created_at TEXT NOT NULL,
@@ -200,6 +206,11 @@ CREATE TABLE elf_definition (
 | `common_individual_talent_patterns_json` | TEXT(JSON) | 否 | 统计 / 手动维护 | 常见个体资质分布权重。 |
 | `forms_json` | TEXT(JSON) | 否 | 数据库录入 | 形态信息。若不同形态种族资质不同，建议拆成不同 `elf_id`。 |
 | `recognition_templates_json` | TEXT(JSON) | 否 | 识别模块维护 | 头像区域、名称区域、模板特征等。 |
+| `source_pet_id` | INTEGER | 否 | BWIKI 清洗 | 上游图鉴 / pet 编号。仅用于幂等导入和冲突诊断，不替代内部 `elf_id`。 |
+| `source_name` | TEXT | 否 | BWIKI 清洗 | 上游原始精灵名称。 |
+| `source_form_name` | TEXT | 否 | BWIKI 清洗 | 上游原始形态名；无形态时为空。 |
+| `source_page_key` | TEXT | 否 | BWIKI 清洗 | 来源页面标识或 URL，用于诊断来源变化。 |
+| `source_identity_key` | TEXT | 否 | BWIKI 清洗 | 不依赖 URL 的来源身份键，格式类似 `rocom:{pet_id}:{name}:{form}`，用于重复导入时命中旧记录。 |
 | `data_source` | TEXT | 否 | 数据库维护 | 数据来源说明。 |
 | `data_version` | TEXT | 否 | 数据库维护 | 规则数据版本。 |
 | `created_at` | TEXT | 是 | 系统生成 | 创建时间。 |
@@ -210,6 +221,8 @@ CREATE TABLE elf_definition (
 
 ```sql
 CREATE INDEX idx_elf_definition_name ON elf_definition(elf_name);
+CREATE INDEX ix_elf_definition_source_pet_id ON elf_definition(source_pet_id);
+CREATE INDEX ix_elf_definition_source_identity_key ON elf_definition(source_identity_key);
 ```
 
 ### 开发注释
@@ -217,6 +230,8 @@ CREATE INDEX idx_elf_definition_name ON elf_definition(elf_name);
 - 不允许新增 `alias_names` 字段。
 - 搜索可基于 `elf_name`，识别容错由头像模板和手动确认处理。
 - `element_types_json` 由 Pydantic 校验为数组。
+- `elf_id` 是内部稳定引用，不因后续 BWIKI URL 或来源字段变化而批量重写。
+- `source_identity_key` 第一阶段只建普通索引，不建唯一约束；若历史库存在疑似重复形态，导入器会跳过冲突并返回摘要，避免自动合并破坏已可用数据。
 
 ---
 
@@ -1944,3 +1959,26 @@ ON enemy_panel_estimate_evidence(source_event_id);
   加 `--commit` 才会写库。
 - 本地 cleaned 导入、远程同步和一键初始化会在同一事务内并入进化链 seed；
   该 seed 明确不信任当前 `forms_json.evolution_chain` 中的大面积重复链。
+
+## elf_definition 来源身份幂等字段（2026-07-25）
+
+为支持设置页“一步到位”更新 BWIKI 数据，同时避免同图鉴编号多形态或 URL 变化导致
+重复精灵污染可用数据库，`elf_definition` 新增来源身份字段：
+
+- `source_pet_id`：BWIKI 原始图鉴 / pet 编号；
+- `source_name` / `source_form_name`：上游名称与形态名；
+- `source_page_key`：来源页面标识，主要用于诊断；
+- `source_identity_key`：不依赖 URL 的来源身份键。
+
+导入器匹配顺序：
+
+1. 优先按 incoming `elf_id` 命中旧记录；
+2. 未命中时按 `source_identity_key` 查找唯一旧记录；
+3. 仍未命中时，用旧 `forms_json.raw_no/form/display_name` 兜底识别尚未回填来源键的历史记录；
+4. 若唯一命中，更新旧记录并保留旧 `elf_id`；
+5. 若命中多条，跳过该精灵并返回冲突摘要，不自动合并、不软删除可疑旧记录。
+
+约束策略：
+
+- 本次只新增普通索引，不新增唯一约束，避免历史库中已有重复/脏数据导致迁移失败。
+- 后续如确认本地数据干净，可再设计人工审阅后的唯一约束或重复清理工具。

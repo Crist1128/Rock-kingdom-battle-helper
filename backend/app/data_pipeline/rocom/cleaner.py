@@ -364,6 +364,14 @@ def make_elf_id(row: dict[str, Any]) -> str:
     return f"rocom_elf_{no:04d}_{short_hash(identity, 6)}"
 
 
+def make_elf_source_identity_key(row: dict[str, Any]) -> str:
+    """生成不依赖页面 URL 的上游身份键，用于重复导入时幂等匹配。"""
+    no = safe_int(row.get("no"), 0)
+    name = normalize_text(row.get("name"))
+    form = normalize_text(row.get("form"))
+    return f"rocom:{no}:{name}:{form}"
+
+
 def make_skill_id(skill_name: str) -> str:
     """生成稳定技能 ID。"""
     name = normalize_text(skill_name)
@@ -701,6 +709,11 @@ def build_elf_record(
         "common_individual_talent_patterns_json": common_individual_talent_patterns_json,
         "forms_json": dumps_json(forms_payload),
         "recognition_templates_json": None,
+        "source_pet_id": safe_int(row.get("no"), 0),
+        "source_name": name or None,
+        "source_form_name": normalize_text(row.get("form")) or None,
+        "source_page_key": normalize_text(row.get("url")) or None,
+        "source_identity_key": make_elf_source_identity_key(row),
         "data_source": DATA_SOURCE,
         "data_version": data_version,
     }

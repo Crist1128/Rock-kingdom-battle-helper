@@ -49,10 +49,10 @@ export function SettingsPage() {
   const [syncForce, setSyncForce] = useState(false);
   const [syncWithImages, setSyncWithImages] = useState(false);
   const [syncWriteArtifacts, setSyncWriteArtifacts] = useState(true);
-  const [syncUpdateMode, setSyncUpdateMode] = useState<"full" | "new_only">("full");
+  const [syncUpdateMode, setSyncUpdateMode] = useState<"incremental" | "full" | "new_only">("incremental");
   const [localCleanedDir, setLocalCleanedDir] = useState("");
   const [localDataVersion, setLocalDataVersion] = useState("");
-  const [localUpdateMode, setLocalUpdateMode] = useState<"full" | "incremental">("full");
+  const [localUpdateMode, setLocalUpdateMode] = useState<"full" | "incremental">("incremental");
   const [bootstrapCleanedDir, setBootstrapCleanedDir] = useState("");
   const [bootstrapDataVersion, setBootstrapDataVersion] = useState("");
   const [lastCheckResult, setLastCheckResult] = useState<RocomCheckResponse | null>(null);
@@ -300,8 +300,8 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">设置 / 数据管理</h1>
-        <p className="mt-1 text-muted-foreground">连接状态、静态规则数据更新与归档战斗清理。</p>
+        <h1 className="text-2xl font-bold">设置 / 数据维护</h1>
+        <p className="mt-1 text-muted-foreground">查看系统状态，完成首次初始化、日常数据更新和高级清理。</p>
       </div>
 
       <Card>
@@ -312,7 +312,7 @@ export function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="rounded-2xl border bg-raised/60 p-4">
+          <div className="rounded-3xl border border-border/80 bg-card/80 p-5 shadow-sm">
             <div className="text-sm text-muted-foreground">API Base URL</div>
             <div className="mt-1 font-mono text-sm">{API_BASE_URL}</div>
           </div>
@@ -345,23 +345,36 @@ export function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="border-primary/25 bg-primary/5">
         <CardHeader>
-          <CardTitle>静态规则数据库更新</CardTitle>
+          <CardTitle className="text-base">数据状态与维护更新</CardTitle>
           <CardDescription>
-            一般新 clone 项目时本地数据库可能为空。这里可以主动检查 BWIKI 更新、从远程爬取并导入，或从本地 cleaned JSON 导入。
-            推荐先 dry-run 预览，再确认提交写库。
+            首次使用和日常维护分开处理。普通按钮会直接提交更新；后端仍保留事务、幂等写入和冲突摘要，避免重复数据污染当前可用数据库。
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="rounded-2xl border bg-warning/10 p-4 text-sm text-warning">
+        <CardContent className="space-y-8 pt-5">
+          <div className="rounded-2xl border border-warning/30 bg-warning/10 p-4 text-sm text-warning">
             爬虫更新不是常驻服务，也不会随后端启动自动运行。日常使用只启动前后端；只有本地规则库为空或需要更新精灵/技能数据时，才在这里主动触发。
           </div>
+        </CardContent>
+      </Card>
 
-          <section className="space-y-3 rounded-2xl border bg-raised/60 p-4">
+      <Card className="border-success/25 bg-success/5">
+        <CardHeader className="border-b border-border/70 pb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="success">首次使用</Badge>
+            <CardTitle className="text-base">总数据初始化</CardTitle>
+          </div>
+          <CardDescription>
+            面向新用户或空数据库，优先从本地 cleaned 数据包和项目 seed 一次性补齐基础数据。
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-8 pt-5">
+
+          <section className="space-y-4 rounded-3xl border-2 border-success/25 bg-success/5 p-6 shadow-md ring-1 ring-success/10">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="font-semibold">0. 新用户 / 空库一键初始化</h3>
+                <h3 className="font-semibold">首次使用 / 总数据初始化</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
                   会一次性补齐核心性格、默认聚能技能、BWIKI 静态数据、状态定义 seed 和人工技能分支 seed。
                   优先使用本地 cleaned 数据包，不访问远程，适合发给新用户快速初始化。
@@ -396,23 +409,7 @@ export function SettingsPage() {
 
             <div className="flex flex-wrap gap-2">
               <Button
-                variant="outline"
-                onClick={() => bootstrapLocalMutation.mutate(false)}
-                disabled={Boolean(runningJob) || bootstrapLocalMutation.isPending}
-              >
-                预检查一键初始化（dry-run）
-              </Button>
-              <Button
-                onClick={async () => {
-                  const confirmed = await confirm({
-                    title: "一键初始化本地数据库",
-                    description: "确认执行空库一键初始化并写入数据库？建议先 dry-run 检查结果。",
-                    confirmText: "执行初始化",
-                  });
-                  if (confirmed) {
-                    bootstrapLocalMutation.mutate(true);
-                  }
-                }}
+                onClick={() => bootstrapLocalMutation.mutate(true)}
                 disabled={
                   Boolean(runningJob) ||
                   bootstrapLocalMutation.isPending ||
@@ -420,43 +417,41 @@ export function SettingsPage() {
                   bootstrapStatus.data?.seed_files.some((file) => !file.exists) === true
                 }
               >
-                一键初始化本地数据库
+                初始化完整本地数据
               </Button>
             </div>
             {bootstrapLocalMutation.isPending ? <InlineProgressBar label="正在创建初始化任务..." /> : null}
           </section>
+        </CardContent>
+      </Card>
 
-          <section className="space-y-3 rounded-2xl border bg-raised/60 p-4">
+      <Card className="border-border/80">
+        <CardHeader className="border-b border-border/70 pb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline">日常维护</Badge>
+            <CardTitle className="text-base">常用数据更新</CardTitle>
+          </div>
+          <CardDescription>
+            把进化链、BWIKI 数据、技能分支和状态定义放在同一大类中，每个操作区用独立边框和左侧色条隔开。
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-8 pt-5">
+
+          <section className="space-y-4 rounded-3xl border-2 border-border/80 border-l-4 border-l-success bg-background/80 p-6 shadow-md">
             <div>
-              <h3 className="font-semibold">1. 单独录入精灵进化链规则</h3>
+              <h3 className="font-semibold">日常维护：同步进化链规则</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 如果数据库已经有精灵基础数据，只缺进化/退化形态链，可以直接把仓库内
                 <span className="mx-1 font-mono">backend/app/seed/elf_evolution_chains.json</span>
-                写入进化链表。建议先 dry-run，再确认提交。
+                写入进化链表。重复写入会按后端规则刷新同来源进化链，不会生成重复链。
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button
-                variant="outline"
-                onClick={() => evolutionChainSyncMutation.mutate(false)}
+                onClick={() => evolutionChainSyncMutation.mutate(true)}
                 disabled={evolutionChainSyncMutation.isPending}
               >
-                预检查进化链（dry-run）
-              </Button>
-              <Button
-                onClick={async () => {
-                  const confirmed = await confirm({
-                    title: "录入进化链规则",
-                    description: "确认写入精灵进化链规则？建议先 dry-run 检查结果。",
-                    confirmText: "写入",
-                  });
-                  if (confirmed) {
-                    evolutionChainSyncMutation.mutate(true);
-                  }
-                }}
-                disabled={evolutionChainSyncMutation.isPending}
-              >
-                录入进化链规则
+                同步进化链规则
               </Button>
             </div>
             {evolutionChainSyncMutation.isPending ? (
@@ -468,10 +463,10 @@ export function SettingsPage() {
             {evolutionChainSyncError ? <ErrorBox text={evolutionChainSyncError} /> : null}
           </section>
 
-          <section className="space-y-3 rounded-2xl border bg-raised/60 p-4">
+          <section className="space-y-4 rounded-3xl border-2 border-border/80 border-l-4 border-l-primary bg-background/80 p-6 shadow-md">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="font-semibold">2. 检查远程是否可能有新增精灵</h3>
+                <h3 className="font-semibold">日常维护：检查 BWIKI 是否有新增精灵</h3>
                 <p className="mt-1 text-sm text-muted-foreground">只解析图鉴列表，不抓取详情、不写库；适合快速判断是否需要同步。</p>
               </div>
               <Button onClick={() => checkMutation.mutate()} disabled={checkMutation.isPending}>
@@ -500,9 +495,9 @@ export function SettingsPage() {
             {lastCheckResult ? <RocomCheckResultPanel result={lastCheckResult} /> : null}
           </section>
 
-          <section className="space-y-3 rounded-2xl border bg-raised/60 p-4">
+          <section className="space-y-4 rounded-3xl border-2 border-border/80 border-l-4 border-l-warning bg-background/80 p-6 shadow-md">
             <div>
-              <h3 className="font-semibold">3. 从本地 cleaned JSON 导入数据库</h3>
+              <h3 className="font-semibold">日常维护：从本地 cleaned 数据包更新</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 如果你已经通过爬虫或其他方式生成了 cleaned JSON，优先用这个入口。它不访问远程，速度更稳定；
                 提交时会在同一事务内补齐项目内置状态定义和人工技能规则。
@@ -526,7 +521,7 @@ export function SettingsPage() {
                 />
               </label>
             </div>
-            <div className="space-y-2 rounded-xl border bg-raised/60 p-3 text-sm">
+            <div className="space-y-2 rounded-2xl border border-border/80 bg-raised/70 p-4 text-sm">
               <div className="font-medium">导入模式</div>
               <label className="flex items-start gap-2">
                 <input
@@ -554,38 +549,22 @@ export function SettingsPage() {
             ) : null}
             <div className="flex flex-wrap gap-2">
               <Button
-                variant="outline"
-                onClick={() => importLocalMutation.mutate(false)}
+                onClick={() => importLocalMutation.mutate(true)}
                 disabled={Boolean(runningJob) || importLocalMutation.isPending}
               >
-                预检查本地数据（dry-run）
-              </Button>
-              <Button
-                onClick={async () => {
-                  const confirmed = await confirm({
-                    title: "导入本地数据",
-                    description: "确认把本地 cleaned JSON 写入数据库？建议先 dry-run 检查结果。",
-                    confirmText: "提交导入",
-                  });
-                  if (confirmed) {
-                    importLocalMutation.mutate(true);
-                  }
-                }}
-                disabled={Boolean(runningJob) || importLocalMutation.isPending}
-              >
-                一键导入本地数据（提交）
+                用本地数据包更新
               </Button>
             </div>
             {importLocalMutation.isPending ? <InlineProgressBar label="正在创建本地导入任务..." /> : null}
             {importLocalError ? <ErrorBox text={importLocalError} /> : null}
           </section>
 
-          <section className="space-y-3 rounded-2xl border bg-raised/60 p-4">
+          <section className="space-y-4 rounded-3xl border-2 border-border/80 border-l-4 border-l-primary bg-background/80 p-6 shadow-md">
             <div>
-              <h3 className="font-semibold">4. 同步已完备技能分支规则</h3>
+              <h3 className="font-semibold">日常维护：同步技能分支 / 状态定义</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 只检查 seed 中 review_status = structured 且没有结构缺口的技能。默认先列出还没写入数据库或与 seed 不一致的规则，
-                你可以勾选后 dry-run 或提交写库；项目状态定义 seed 会随任意同步操作一起 dry-run/写库，不需要单独勾选。
+                你可以勾选后直接同步；项目状态定义 seed 会随任意同步操作一起写库，不需要单独勾选。
               </p>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
@@ -615,10 +594,9 @@ export function SettingsPage() {
                 {staticRuleCheckMutation.isPending ? "检查中..." : "检查待同步规则"}
               </Button>
               <Button
-                variant="outline"
                 onClick={() =>
                   staticRuleSyncMutation.mutate({
-                    commit: false,
+                    commit: true,
                     skillIds: selectedStaticRulePayload,
                   })
                 }
@@ -626,44 +604,14 @@ export function SettingsPage() {
                   staticRuleSyncMutation.isPending || !canSyncSelectedStaticRules
                 }
               >
-                预检查选中规则 / 状态定义（dry-run）
-              </Button>
-              <Button
-                onClick={async () => {
-                  const confirmed = await confirm({
-                    title: "写入选中规则",
-                    description: `确认写入 ${selectedStaticRuleSkillIds.length} 条已选 structured 技能规则，并同步待更新状态定义？建议先 dry-run。`,
-                    confirmText: "写入",
-                  });
-                  if (confirmed) {
-                    staticRuleSyncMutation.mutate({
-                      commit: true,
-                      skillIds: selectedStaticRulePayload,
-                    });
-                  }
-                }}
-                disabled={
-                  staticRuleSyncMutation.isPending || !canSyncSelectedStaticRules
-                }
-              >
-                写入选中规则 / 状态定义
+                同步选中规则 / 状态定义
               </Button>
               <Button
                 variant="secondary"
-                onClick={async () => {
-                  const scopeText = staticRuleSearch.trim() ? `当前筛选“${staticRuleSearch.trim()}”下的` : "所有";
-                  const confirmed = await confirm({
-                    title: "写入待同步规则",
-                    description: `确认写入${scopeText}待同步 structured 技能规则，并同步待更新状态定义？建议先查看列表。`,
-                    confirmText: "写入",
-                  });
-                  if (confirmed) {
-                    staticRuleSyncMutation.mutate({ commit: true, skillIds: null });
-                  }
-                }}
+                onClick={() => staticRuleSyncMutation.mutate({ commit: true, skillIds: null })}
                 disabled={staticRuleSyncMutation.isPending || !lastStaticRuleResult?.pending_count}
               >
-                {staticRuleSearch.trim() ? "写入当前筛选待同步" : "写入全部待同步"}
+                {staticRuleSearch.trim() ? "同步当前筛选待同步" : "同步全部待同步"}
               </Button>
             </div>
             {staticRuleCheckError ? <ErrorBox text={staticRuleCheckError} /> : null}
@@ -680,11 +628,11 @@ export function SettingsPage() {
             ) : null}
           </section>
 
-          <section className="space-y-3 rounded-2xl border bg-raised/60 p-4">
+          <section className="space-y-4 rounded-3xl border-2 border-primary/30 bg-primary/5 p-6 shadow-md ring-1 ring-primary/10">
             <div>
-              <h3 className="font-semibold">5. 远程爬取、清洗并导入</h3>
+              <h3 className="font-semibold">日常维护：在线更新 BWIKI 与项目规则</h3>
               <p className="mt-1 text-sm text-muted-foreground">
-                该操作会访问 BWIKI。默认按钮是 dry-run，不提交数据库；确认无误后再提交写库。提交时同样会补齐项目内置状态定义和人工技能规则。
+                该操作会访问 BWIKI。默认使用增量写入，不软删除旧数据；提交时同样会补齐项目内置状态定义、人工技能规则和进化链。
               </p>
             </div>
             <div className="grid gap-3 md:grid-cols-3">
@@ -731,8 +679,17 @@ export function SettingsPage() {
                 写 raw / cleaned 文件
               </label>
             </div>
-            <div className="space-y-2 rounded-xl border bg-raised/60 p-3 text-sm">
+            <div className="space-y-2 rounded-2xl border border-border/80 bg-raised/70 p-4 text-sm">
               <div className="font-medium">远程更新模式</div>
+              <label className="flex items-start gap-2">
+                <input
+                  type="radio"
+                  name="sync-update-mode"
+                  checked={syncUpdateMode === "incremental"}
+                  onChange={() => setSyncUpdateMode("incremental")}
+                />
+                <span>增量写入：推荐日常使用，重新抓取并更新数据，不软删除旧数据。</span>
+              </label>
               <label className="flex items-start gap-2">
                 <input
                   type="radio"
@@ -740,7 +697,7 @@ export function SettingsPage() {
                   checked={syncUpdateMode === "full"}
                   onChange={() => setSyncUpdateMode("full")}
                 />
-                <span>全量更新：先检查远程，再完整爬取并全量刷新本地 rocom 静态数据。</span>
+                <span>全量刷新：会软删除本次数据集中缺失的 rocom 静态项，确认数据源完整后再用。</span>
               </label>
               <label className="flex items-start gap-2">
                 <input
@@ -754,38 +711,36 @@ export function SettingsPage() {
             </div>
             {syncLimitedRefreshCommitBlocked ? (
               <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                全量提交不能和“同步前 N 条”同时使用；请先 dry-run，或把同步前 N 条改为 0 后再提交。
+                全量提交不能和“同步前 N 条”同时使用；请把同步前 N 条改为 0 后再提交。
               </div>
             ) : null}
             <div className="flex flex-wrap gap-2">
               <Button
-                variant="outline"
-                onClick={() => syncMutation.mutate(false)}
-                disabled={Boolean(runningJob) || syncMutation.isPending}
-              >
-                预检查远程并 dry-run
-              </Button>
-              <Button
-                onClick={async () => {
-                  const confirmed = await confirm({
-                    title: "导入远程数据",
-                    description: "确认从远程爬取并写入数据库？建议先 dry-run 检查结果。",
-                    confirmText: "提交导入",
-                  });
-                  if (confirmed) {
-                    syncMutation.mutate(true);
-                  }
-                }}
+                onClick={() => syncMutation.mutate(true)}
                 disabled={Boolean(runningJob) || syncMutation.isPending || syncLimitedRefreshCommitBlocked}
               >
-                一键导入远程数据（提交）
+                在线更新 BWIKI 与规则
               </Button>
             </div>
             {syncMutation.isPending ? <InlineProgressBar label="正在创建远程同步任务..." /> : null}
             {syncError ? <ErrorBox text={syncError} /> : null}
           </section>
+        </CardContent>
+      </Card>
 
-          <section className="space-y-3 rounded-2xl border bg-raised/60 p-4">
+      <Card className="border-border/80">
+        <CardHeader className="border-b border-border/70 pb-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline">后台任务</Badge>
+            <CardTitle className="text-base">数据更新任务记录</CardTitle>
+          </div>
+          <CardDescription>
+            后台任务单独成块展示，避免和具体更新操作混在一起；运行中的任务仍会自动刷新进度。
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-8 pt-5">
+
+          <section className="space-y-4 rounded-3xl border-2 border-border/80 bg-background/80 p-6 shadow-md">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-semibold">数据更新任务</h3>
@@ -863,7 +818,7 @@ export function SettingsPage() {
           {bulkError ? <ErrorBox text={bulkError} /> : null}
           {lastPurgeResult ? <PurgeResultPanel title="批量清理结果" result={lastPurgeResult} /> : null}
 
-          <div className="rounded-2xl border bg-raised/60 p-4">
+          <div className="rounded-3xl border border-border/80 bg-card/80 p-5 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <div className="font-semibold">已归档战斗</div>
@@ -906,7 +861,7 @@ export function SettingsPage() {
 function BootstrapStatusPanel({ status }: { status: ProjectDataBootstrapStatus }) {
   const seedFilesReady = status.seed_files.every((file) => file.exists);
   return (
-    <div className="rounded-2xl border bg-raised/60 p-4">
+    <div className="rounded-3xl border border-border/80 bg-card/80 p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-semibold">空库初始化数据状态</div>
         <Badge
@@ -993,7 +948,7 @@ function BootstrapStatusPanel({ status }: { status: ProjectDataBootstrapStatus }
 
 function EvolutionChainSyncResultPanel({ result }: { result: EvolutionChainSyncResponse }) {
   return (
-    <div className="rounded-2xl border bg-raised/60 p-4">
+    <div className="rounded-3xl border border-border/80 bg-card/80 p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-semibold">进化链同步结果</div>
         <Badge variant={result.transaction === "committed" ? "success" : "secondary"}>
@@ -1015,7 +970,7 @@ function EvolutionChainSyncResultPanel({ result }: { result: EvolutionChainSyncR
 
 function RocomCheckResultPanel({ result }: { result: RocomCheckResponse }) {
   return (
-    <div className="rounded-2xl border bg-raised/60 p-4">
+    <div className="rounded-3xl border border-border/80 bg-card/80 p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-semibold">检查结果</div>
         <Badge variant={result.status === "changed" ? "warning" : "success"}>
@@ -1081,7 +1036,7 @@ function StaticSkillRuleSyncPanel({
   };
 
   return (
-    <div className="rounded-2xl border bg-raised/60 p-4">
+    <div className="rounded-3xl border border-border/80 bg-card/80 p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-semibold">技能规则同步检查结果</div>
         <Badge variant={result.pending_count > 0 ? "warning" : "success"}>

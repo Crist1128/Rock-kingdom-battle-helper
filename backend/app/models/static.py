@@ -55,6 +55,13 @@ class ElfDefinition(TimestampMixin, Base):
     forms_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     recognition_templates_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    # 上游来源身份字段：用于 BWIKI 数据重复导入时稳定识别同一精灵/形态。
+    source_pet_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    source_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    source_form_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    source_page_key: Mapped[str | None] = mapped_column(String, nullable=True)
+    source_identity_key: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+
     # 数据来源和版本追踪
     data_source: Mapped[str | None] = mapped_column(String, nullable=True)
     data_version: Mapped[str | None] = mapped_column(String, nullable=True)
