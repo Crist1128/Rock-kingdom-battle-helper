@@ -1,0 +1,78 @@
+{
+  "schema_version": "capture_roi_calibration_v1",
+  "base_size": {
+    "width": 1280,
+    "height": 720
+  },
+  "template_key": "prep-enemy-avatar-slots",
+  "regions": [
+    {
+      "id": "PREP_ENEMY_AVATAR_1",
+      "kind": "prep",
+      "x": 1137,
+      "y": 169,
+      "w": 61,
+      "h": 59,
+      "label": "敌方头像槽位 1",
+      "purpose": "准备阶段敌方单个头像",
+      "priority": "high"
+    },
+    {
+      "id": "PREP_ENEMY_AVATAR_2",
+      "kind": "prep",
+      "x": 1139,
+      "y": 226,
+      "w": 63,
+      "h": 62,
+      "label": "敌方头像槽位 2",
+      "purpose": "准备阶段敌方单个头像",
+      "priority": "high"
+    },
+    {
+      "id": "PREP_ENEMY_AVATAR_3",
+      "kind": "prep",
+      "x": 1138,
+      "y": 291,
+      "w": 61,
+      "h": 56,
+      "label": "敌方头像槽位 3",
+      "purpose": "准备阶段敌方单个头像",
+      "priority": "high"
+    },
+    {
+      "id": "PREP_ENEMY_AVATAR_4",
+      "kind": "prep",
+      "x": 1141,
+      "y": 343,
+      "w": 59,
+      "h": 60,
+      "label": "敌方头像槽位 4",
+      "purpose": "准备阶段敌方单个头像",
+      "priority": "high"
+    },
+    {
+      "id": "PREP_ENEMY_AVATAR_5",
+      "kind": "prep",
+      "x": 1141,
+      "y": 399,
+      "w": 62,
+      "h": 58,
+      "label": "敌方头像槽位 5",
+      "purpose": "准备阶段敌方单个头像",
+      "priority": "high"
+    },
+    {
+      "id": "PREP_ENEMY_AVATAR_6",
+      "kind": "prep",
+      "x": 1142,
+      "y": 453,
+      "w": 58,
+      "h": 58,
+      "label": "敌方头像槽位 6",
+      "purpose": "准备阶段敌方单个头像",
+      "priority": "high"
+    }
+  ],
+  "source": "capture_agent_stream",
+  "frame_id": 1929
+}

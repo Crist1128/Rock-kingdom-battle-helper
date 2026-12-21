@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.enums import BattlePhase
@@ -14,6 +14,8 @@ from app.models import effect as _effect_models  # noqa: F401
 from app.models import event as _event_models  # noqa: F401
 from app.models import static as _static_models  # noqa: F401
 from app.models.battle import Battle
+from app.models.effect import BattleEffectSnapshot
+from app.models.event import EffectChangeEvent
 from app.schemas.effect import EffectApplyInput
 from app.services.effect_service import BattleEffectService
 
@@ -79,6 +81,38 @@ def test_apply_effect_normalizes_field_weather_target(db_session: Session) -> No
     assert instance.owner_side is None
     assert instance.owner_elf_id is None
     assert instance.field_id == "main"
+
+
+def test_manual_weather_replaces_only_same_field_and_preserves_history(db_session: Session) -> None:
+    """同一场地的天气切换只产生一次新快照，前一快照照常可追溯。"""
+    sand = _effect_row("weather_sand", "沙暴", "weather", "field")
+    sand["conflict_policy"] = "replace_old"
+    import_effect_definitions(db_session, [sand])
+    service = BattleEffectService(db_session)
+
+    def apply(effect_id: str, field_id: str = "main"):
+        return service.apply_effect(EffectApplyInput(
+            battle_id="battle_1", effect_id=effect_id, owner_scope="field", field_id=field_id
+        ))
+
+    other = apply("weather_rain", "other")
+    rain = apply("weather_rain")
+    before = db_session.scalar(select(BattleEffectSnapshot).filter_by(
+        source_event_id=rain.source_event_id
+    ))
+    current = apply("weather_sand")
+    assert other.is_active and not rain.is_active and current.is_active
+    assert before and rain.instance_id in before.full_snapshot_json
+    assert current.instance_id not in before.full_snapshot_json
+    after = db_session.scalars(select(BattleEffectSnapshot).filter_by(
+        source_event_id=current.source_event_id
+    )).one()
+    assert rain.instance_id not in after.full_snapshot_json
+    assert current.instance_id in after.full_snapshot_json
+    changes = db_session.scalars(select(EffectChangeEvent).filter_by(
+        battle_event_id=current.source_event_id
+    ))
+    assert {item.change_type for item in changes} == {"apply", "remove"}
 
 
 def test_apply_effect_requires_elf_target_for_elf_effect(db_session: Session) -> None:

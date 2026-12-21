@@ -208,3 +208,29 @@ def test_import_project_seed_rules_adds_effects_and_updates_strength_skill(
     assert operations[0]["layers"] == 10
     assert summary["effect_seed_files"]
     assert summary["skill_review_seed_files"][0]["skills_updated"] == 1
+
+def test_full_refresh_rejects_swapped_avatars_and_empty_skill_pool() -> None:
+    """头像总数相同也可能错配，必须逐个来源身份检查。"""
+    records = [
+        {"identity_key": key, "avatar_path": f"{key}.png"} for key in ("a", "b")
+    ]
+    dataset = service.CleanedDataset(
+        elves=[
+            {
+                "elf_id": key,
+                "avatar": f"/api/v1/assets/rocom/raw/images/nrc_avatars/{key}.png",
+                "forms_json": dumps_json({"avatar_source": {"identity_key": key}}),
+            }
+            for key in ("a", "b")
+        ],
+        elf_skills=[{"elf_id": "a"}],
+        type_effectiveness_rules=[{"multiplier": 2.0}],
+    )
+    with pytest.raises(ValueError, match="空技能池"):
+        service.validate_full_refresh(dataset, records)
+    dataset.elf_skills.append({"elf_id": "b"})
+    service.validate_full_refresh(dataset, records)
+    a, b = dataset.elves
+    a["avatar"], b["avatar"] = b["avatar"], a["avatar"]
+    with pytest.raises(ValueError, match="一一对应"):
+        service.validate_full_refresh(dataset, records)

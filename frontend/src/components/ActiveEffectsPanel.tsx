@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/lib/api";
+import { useBattleEffects } from "./battle/useBattleEffects";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { buildEffectLayerSummary } from "@/lib/effectLayerSummary";
+import { buildEffectLayerSummary, effectRuleHint } from "@/lib/effectLayerSummary";
 import { effectCategoryName, ownerScopeName, sideName } from "@/lib/utils";
 import type { BattleEffectInstanceDict } from "@/types/api";
 
@@ -19,52 +18,15 @@ export function ActiveEffectsPanel({
   battleId,
   effects,
   turnNumber,
+  disabled = false,
 }: {
   battleId: string;
   effects: BattleEffectInstanceDict[];
   turnNumber: number;
+  disabled?: boolean;
 }) {
-  const queryClient = useQueryClient();
   const [clearLayersByInstance, setClearLayersByInstance] = useState<Record<string, number>>({});
-  const { data: definitions = [] } = useQuery({
-    queryKey: ["effects", "all"],
-    queryFn: () => api.effects.list({ limit: 500 }),
-  });
-  const removeMutation = useMutation({
-    mutationFn: (instanceId: string) => api.effects.remove(instanceId, { reason: "manual_remove" }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["battle-state", battleId] });
-      queryClient.invalidateQueries({ queryKey: ["timeline", battleId] });
-    },
-  });
-  const clearLayersMutation = useMutation({
-    mutationFn: (payload: { effect: BattleEffectInstanceDict; layers: number }) =>
-      api.battles.createEvent(battleId, {
-        turn_number: turnNumber,
-        event_type: "effect_dispel",
-        actor_side: payload.effect.owner_side ?? "self",
-        actor_elf_id: payload.effect.owner_elf_id ?? null,
-        target_side: payload.effect.owner_side ?? null,
-        target_elf_id: payload.effect.owner_elf_id ?? null,
-        manual_override: true,
-        payload_json: JSON.stringify({
-          manual_effect_operations: [
-            {
-              op_type: "clear_effect_layers",
-              target: payload.effect.owner_side ?? "field",
-              selected_effect_instance_layers: [
-                { instance_id: payload.effect.instance_id, layers: payload.layers },
-              ],
-            },
-          ],
-        }),
-        notes: "手动指定消除状态层数",
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["battle-state", battleId] });
-      queryClient.invalidateQueries({ queryKey: ["timeline", battleId] });
-    },
-  });
+  const { definitions: { data: definitions = [] }, removeMutation, clearLayersMutation } = useBattleEffects(battleId, turnNumber);
   const defById = Object.fromEntries(definitions.map((item) => [item.effect_id, item]));
   const hiddenSkillSlotCount = effects.filter((effect) => effect.owner_scope === "skill_slot").length;
 
@@ -106,6 +68,11 @@ export function ActiveEffectsPanel({
 
   return (
     <div className="space-y-3">
+      {(clearLayersMutation.error || removeMutation.error) && (
+        <div role="alert" className="text-xs text-destructive">
+          {clearLayersMutation.error?.message ?? removeMutation.error?.message}
+        </div>
+      )}
       {hiddenSkillSlotCount > 0 ? (
         <div className="rounded-xl border border-info/25 bg-info/10 p-2 text-xs text-info">
           有 {hiddenSkillSlotCount} 个技能槽侧修正已移到对应技能卡展示，不再混入普通状态栏。
@@ -132,11 +99,12 @@ export function ActiveEffectsPanel({
                       <div className="text-muted-foreground">
                         {effectCategoryName(def?.category ?? effect.category)} / {ownerScopeName(effect.owner_scope)} / {effect.owner_side ? sideName(effect.owner_side) : "战场"} / {effect.owner_elf_id ?? effect.field_id ?? "--"}
                       </div>
+                      {def && <div className="text-muted-foreground">{effectRuleHint(def, definitions)}</div>}
                       {summary.finalTexts.length > 0 ? (
                         <div className="mt-1 flex flex-wrap gap-1">
                           {summary.finalTexts.map((text) => (
                             <Badge key={text} variant="outline" className="border-success/25 bg-success/10 text-success">
-                              最终 {text}
+                              按层数 {text}
                             </Badge>
                           ))}
                         </div>
@@ -160,7 +128,7 @@ export function ActiveEffectsPanel({
                       <Button
                         variant="outline"
                         size="sm"
-                        disabled={clearLayersMutation.isPending}
+                        disabled={disabled || clearLayersMutation.isPending}
                         onClick={() =>
                           clearLayersMutation.mutate({
                             effect,
@@ -176,7 +144,7 @@ export function ActiveEffectsPanel({
                       <Button
                         variant="ghost"
                         size="sm"
-                        disabled={removeMutation.isPending}
+                        disabled={disabled || removeMutation.isPending}
                         onClick={() => removeMutation.mutate(effect.instance_id)}
                       >
                         移除
@@ -186,11 +154,6 @@ export function ActiveEffectsPanel({
                 );
               })}
             </div>
-            {clearLayersMutation.error ? (
-              <div className="mt-2 rounded-xl border border-destructive/25 bg-destructive/10 p-2 text-xs text-destructive">
-                消层失败：{String((clearLayersMutation.error as Error).message)}
-              </div>
-            ) : null}
           </div>
         );
       })}

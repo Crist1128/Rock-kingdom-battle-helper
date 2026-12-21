@@ -411,6 +411,7 @@ def test_rocom_import_preserves_existing_avatar_when_cleaned_avatar_is_empty(
             elf_id="elf_avatar",
             elf_name="头像测试",
             avatar="https://example.test/avatar.png",
+            common_natures_json='["开朗"]',
             element_types_json=dumps_json(["normal"]),
             base_hp_talent=100,
             base_physical_attack_talent=100,
@@ -454,6 +455,7 @@ def test_rocom_import_preserves_existing_avatar_when_cleaned_avatar_is_empty(
     assert summary["elves_updated"] == 1
     assert elf is not None
     assert elf.avatar == "https://example.test/avatar.png"
+    assert elf.common_natures_json == '["开朗"]'
     assert elf.base_hp_talent == 110
     assert elf.data_version == "new"
 

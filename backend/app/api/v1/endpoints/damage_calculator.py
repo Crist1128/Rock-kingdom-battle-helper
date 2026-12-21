@@ -16,6 +16,8 @@ from app.schemas.damage_calculator import (
     StarfallComboResultOut,
 )
 from app.services.standalone_damage_service import StandaloneDamageService
+from app.voice.damage_command_service import DamageCommandService
+from app.voice.schemas import VoiceDamageCommandInput, VoiceDamageCommandOut
 
 router = APIRouter()
 
@@ -53,6 +55,19 @@ def calculate_starfall_combo(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
+
+@router.post("/voice-command", response_model=VoiceDamageCommandOut)
+def calculate_voice_command(
+    payload: VoiceDamageCommandInput,
+    db: Session = Depends(get_db),
+) -> VoiceDamageCommandOut:
+    """解析一次性 ASR 文本并全量调用独立伤害计算器。"""
+    try:
+        return DamageCommandService(db).process(payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @router.post("/infer-defender", response_model=DamageCalculatorInferDefenderOut)

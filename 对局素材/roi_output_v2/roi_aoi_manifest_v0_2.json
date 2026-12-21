@@ -1,0 +1,831 @@
+{
+  "schema_version": "roi_aoi_annotation_v0_2",
+  "image_size": {
+    "w": 1280,
+    "h": 720
+  },
+  "generated_from": "original screenshots + paired user manual marked screenshots named *(1).png + note text",
+  "color_legend": {
+    "hud": "stable HUD",
+    "event": "event AOI",
+    "unit": "active elf body",
+    "status": "buff/status icons",
+    "prep": "pre-battle roster",
+    "end": "battle result"
+  },
+  "files": [
+    {
+      "index": 1,
+      "source": "我方使用技能.png",
+      "manual_reference": "我方使用技能(1).png",
+      "annotated": "roi_v2_01.png",
+      "info_from_manual": "Player skill-use banner, both top HUDs, and both active elf body regions were derived from the manual marked image.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_SKILL_USE_BANNER",
+          "kind": "event",
+          "x": 0,
+          "y": 96,
+          "w": 292,
+          "h": 52,
+          "label": "player skill-use banner",
+          "purpose": "player skill name and energy cost",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_ACTIVE_UNIT",
+          "kind": "unit",
+          "x": 330,
+          "y": 276,
+          "w": 255,
+          "h": 316,
+          "label": "player active elf body",
+          "purpose": "player active elf and nearby popups",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_ACTIVE_UNIT",
+          "kind": "unit",
+          "x": 768,
+          "y": 151,
+          "w": 255,
+          "h": 345,
+          "label": "enemy active elf body",
+          "purpose": "enemy active elf and nearby popups",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "source": "我方更换精灵.png",
+      "manual_reference": "我方更换精灵(1).png",
+      "annotated": "roi_v2_02.png",
+      "info_from_manual": "The high-value region is the player switch/summon banner in the upper-left corner.",
+      "rois": [
+        {
+          "id": "P_SWITCH_SUMMON_BANNER",
+          "kind": "event",
+          "x": 0,
+          "y": 99,
+          "w": 280,
+          "h": 46,
+          "label": "player switch/summon banner",
+          "purpose": "switch event text and summoned elf name",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_SWITCH_CUTSCENE_FACE",
+          "kind": "unit",
+          "x": 170,
+          "y": 135,
+          "w": 390,
+          "h": 285,
+          "label": "switch cutscene area",
+          "purpose": "low priority cutscene state confirmation",
+          "confidence": "low",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "source": "我方胜利.png",
+      "manual_reference": "我方胜利(1).png",
+      "annotated": "roi_v2_03.png",
+      "info_from_manual": "Victory detection should primarily use the large top result panel.",
+      "rois": [
+        {
+          "id": "VICTORY_TOP_RESULT_PANEL",
+          "kind": "end",
+          "x": 52,
+          "y": 0,
+          "w": 1176,
+          "h": 200,
+          "label": "victory result panel",
+          "purpose": "battle-end and victory result detection",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "VICTORY_CENTER_TEXT",
+          "kind": "end",
+          "x": 653,
+          "y": 204,
+          "w": 162,
+          "h": 50,
+          "label": "victory center text",
+          "purpose": "secondary result prompt",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "source": "我方造成伤害，属性抵抗.png",
+      "manual_reference": "我方造成伤害，属性抵抗(1).png",
+      "annotated": "roi_v2_04.png",
+      "info_from_manual": "Enemy damage area and the smaller damage-text core were derived from the manual marked red/blue boxes.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_SKILL_USE_BANNER",
+          "kind": "event",
+          "x": 2,
+          "y": 99,
+          "w": 284,
+          "h": 49,
+          "label": "player skill-use banner",
+          "purpose": "player skill event",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_DAMAGE_EFFECT_AREA",
+          "kind": "event",
+          "x": 752,
+          "y": 224,
+          "w": 303,
+          "h": 308,
+          "label": "enemy damage/effect area",
+          "purpose": "enemy damage number, resist/weakness text, hit effect",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_DAMAGE_TEXT_CORE",
+          "kind": "event",
+          "x": 886,
+          "y": 265,
+          "w": 122,
+          "h": 53,
+          "label": "enemy damage text core",
+          "purpose": "OCR/template core for damage number and resist text",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "source": "战斗准备阶段.png",
+      "manual_reference": "战斗准备阶段(1).png",
+      "annotated": "roi_v2_05.png",
+      "info_from_manual": "Preparation-stage roster recognition should focus on the two marked six-elf lists.",
+      "rois": [
+        {
+          "id": "PREP_PLAYER_TEAM_LIST",
+          "kind": "prep",
+          "x": 73,
+          "y": 141,
+          "w": 224,
+          "h": 403,
+          "label": "player six-elf roster",
+          "purpose": "player roster in preparation stage",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "PREP_ENEMY_TEAM_LIST",
+          "kind": "prep",
+          "x": 1010,
+          "y": 144,
+          "w": 203,
+          "h": 398,
+          "label": "enemy six-elf roster",
+          "purpose": "enemy roster in preparation stage",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "PREP_CONFIRM_START_BUTTON",
+          "kind": "prep",
+          "x": 565,
+          "y": 646,
+          "w": 150,
+          "h": 45,
+          "label": "confirm starter button",
+          "purpose": "preparation state confirmation",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "PREP_COUNTDOWN",
+          "kind": "prep",
+          "x": 505,
+          "y": 14,
+          "w": 270,
+          "h": 67,
+          "label": "pre-battle countdown",
+          "purpose": "countdown state detection",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "source": "敌方使用技能.png",
+      "manual_reference": "敌方使用技能(1).png",
+      "annotated": "roi_v2_06.png",
+      "info_from_manual": "Enemy skill identification should use the upper-right black banner.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_SKILL_USE_BANNER",
+          "kind": "event",
+          "x": 957,
+          "y": 99,
+          "w": 323,
+          "h": 39,
+          "label": "enemy skill-use banner",
+          "purpose": "enemy skill name and energy cost",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_SKILL_USE_TEXT_AREA",
+          "kind": "event",
+          "x": 902,
+          "y": 150,
+          "w": 318,
+          "h": 50,
+          "label": "enemy skill-use text area",
+          "purpose": "secondary event cue",
+          "confidence": "low",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "source": "敌方使用防御成功应对我方攻击.png",
+      "manual_reference": "敌方使用防御成功应对我方攻击(1).png",
+      "annotated": "roi_v2_07.png",
+      "info_from_manual": "Enemy defense/response should primarily use the upper-right response banner; the center effect area is secondary.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_RESPONSE_DEFENSE_BANNER",
+          "kind": "event",
+          "x": 881,
+          "y": 95,
+          "w": 399,
+          "h": 47,
+          "label": "enemy defense response banner",
+          "purpose": "enemy defense skill, energy cost, response cue",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_DEFENSE_UNIT_EFFECT_AREA",
+          "kind": "event",
+          "x": 486,
+          "y": 130,
+          "w": 555,
+          "h": 330,
+          "label": "enemy defense effect area",
+          "purpose": "shield/defense visual effect cue",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "source": "敌方受到伤害并死亡.png",
+      "manual_reference": "敌方受到伤害并死亡(1).png",
+      "annotated": "roi_v2_08.png",
+      "info_from_manual": "Enemy faint should combine enemy HP-zero HUD with the fatal damage/effect region.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_FAINT_DAMAGE_AREA",
+          "kind": "event",
+          "x": 831,
+          "y": 234,
+          "w": 284,
+          "h": 286,
+          "label": "enemy faint damage area",
+          "purpose": "fatal damage and faint effect",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_DAMAGE_TEXT_CORE",
+          "kind": "event",
+          "x": 885,
+          "y": 265,
+          "w": 176,
+          "h": 53,
+          "label": "enemy fatal damage text core",
+          "purpose": "fatal damage OCR/template core",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_HP_ZERO_HUD",
+          "kind": "event",
+          "x": 1051,
+          "y": 19,
+          "w": 218,
+          "h": 72,
+          "label": "enemy HP zero HUD",
+          "purpose": "confirm enemy hp reaches 0 percent",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "source": "敌方对我方造成伤害.png",
+      "manual_reference": "敌方对我方造成伤害(1).png",
+      "annotated": "roi_v2_09.png",
+      "info_from_manual": "Player damage should use the player hit/effect area and the smaller text core.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_DAMAGE_EFFECT_AREA",
+          "kind": "event",
+          "x": 320,
+          "y": 314,
+          "w": 268,
+          "h": 310,
+          "label": "player damage/effect area",
+          "purpose": "player damage number, resist/weakness text, hit effect",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_DAMAGE_TEXT_CORE",
+          "kind": "event",
+          "x": 392,
+          "y": 360,
+          "w": 196,
+          "h": 48,
+          "label": "player damage text core",
+          "purpose": "OCR/template core for damage and weakness text",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "source": "敌方技能成功应对我方技能.png",
+      "manual_reference": "敌方技能成功应对我方技能(1).png",
+      "annotated": "roi_v2_10.png",
+      "info_from_manual": "Response recognition should compare player action banner with enemy response banner.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_SKILL_USE_BANNER",
+          "kind": "event",
+          "x": 0,
+          "y": 96,
+          "w": 348,
+          "h": 50,
+          "label": "player action banner",
+          "purpose": "player skill/effect banner",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_RESPONSE_SKILL_BANNER",
+          "kind": "event",
+          "x": 881,
+          "y": 96,
+          "w": 393,
+          "h": 45,
+          "label": "enemy response skill banner",
+          "purpose": "enemy response cue, skill name and cost",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "CENTER_RESPONSE_TEXT_AREA",
+          "kind": "event",
+          "x": 518,
+          "y": 144,
+          "w": 328,
+          "h": 50,
+          "label": "center response cue",
+          "purpose": "secondary response state cue",
+          "confidence": "low",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "source": "敌方精灵已经死亡，思考更换中.png",
+      "manual_reference": "敌方精灵已经死亡，思考更换中(1).png",
+      "annotated": "roi_v2_11.png",
+      "info_from_manual": "Enemy switch-waiting state is represented by the centered thinking banner; player status icons are separately marked.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "ENEMY_THINKING_SWITCH_BANNER",
+          "kind": "event",
+          "x": 449,
+          "y": 91,
+          "w": 389,
+          "h": 45,
+          "label": "enemy thinking/switch banner",
+          "purpose": "enemy fainted and waiting for switch",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_ACTIVE_UNIT",
+          "kind": "unit",
+          "x": 283,
+          "y": 350,
+          "w": 270,
+          "h": 266,
+          "label": "player active elf body",
+          "purpose": "player current elf after enemy faint",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_STATUS_BAR_NEAR_UNIT",
+          "kind": "status",
+          "x": 489,
+          "y": 521,
+          "w": 128,
+          "h": 44,
+          "label": "player status icon strip",
+          "purpose": "player buff/debuff/status icons",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "source": "敌方获得增益，能耗减少.png",
+      "manual_reference": "敌方获得增益，能耗减少(1).png",
+      "annotated": "roi_v2_12.png",
+      "info_from_manual": "Buff recognition should split trait panel, popup text area, and exact status icon strips.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TRAIT_PANEL",
+          "kind": "event",
+          "x": 1093,
+          "y": 99,
+          "w": 185,
+          "h": 40,
+          "label": "enemy trait panel",
+          "purpose": "enemy trait trigger text",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_BUFF_GAIN_AREA",
+          "kind": "event",
+          "x": 746,
+          "y": 174,
+          "w": 287,
+          "h": 303,
+          "label": "enemy buff gain popup area",
+          "purpose": "enemy buff text such as energy-cost reduction",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_STATUS_BAR_NEAR_UNIT",
+          "kind": "status",
+          "x": 909,
+          "y": 401,
+          "w": 175,
+          "h": 53,
+          "label": "enemy status icon strip",
+          "purpose": "enemy buff/debuff icons and layer display",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_ACTIVE_UNIT",
+          "kind": "unit",
+          "x": 232,
+          "y": 260,
+          "w": 409,
+          "h": 365,
+          "label": "player active elf body",
+          "purpose": "player current elf reference",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_STATUS_BAR_NEAR_UNIT",
+          "kind": "status",
+          "x": 510,
+          "y": 552,
+          "w": 178,
+          "h": 42,
+          "label": "player status icon strip",
+          "purpose": "player buff/debuff icons and layer display",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "source": "首发精灵登场.png",
+      "manual_reference": "首发精灵登场(1).png",
+      "annotated": "roi_v2_13.png",
+      "info_from_manual": "Normal battle UI should keep top HUDs, skill-card stack, active bodies, and player status icon strip.",
+      "rois": [
+        {
+          "id": "P_TOP_HUD",
+          "kind": "hud",
+          "x": 18,
+          "y": 14,
+          "w": 208,
+          "h": 82,
+          "label": "player top HUD",
+          "purpose": "active player elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_TOP_HUD",
+          "kind": "hud",
+          "x": 1048,
+          "y": 12,
+          "w": 218,
+          "h": 82,
+          "label": "enemy top HUD",
+          "purpose": "active enemy elf avatar/name/types/hp/energy/status icons",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_SKILL_CARD_STACK",
+          "kind": "hud",
+          "x": 148,
+          "y": 208,
+          "w": 178,
+          "h": 410,
+          "label": "player four skill cards",
+          "purpose": "skill names, cost, type, current power and resist/weakness cue",
+          "confidence": "high",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_ACTIVE_UNIT",
+          "kind": "unit",
+          "x": 331,
+          "y": 277,
+          "w": 255,
+          "h": 315,
+          "label": "player active elf body",
+          "purpose": "player starter/current elf body",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "E_ACTIVE_UNIT",
+          "kind": "unit",
+          "x": 768,
+          "y": 151,
+          "w": 255,
+          "h": 345,
+          "label": "enemy active elf body",
+          "purpose": "enemy starter/current elf body",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        },
+        {
+          "id": "P_STATUS_BAR_NEAR_UNIT",
+          "kind": "status",
+          "x": 470,
+          "y": 537,
+          "w": 194,
+          "h": 35,
+          "label": "player status icon strip",
+          "purpose": "player trait/buff/debuff icons",
+          "confidence": "medium",
+          "coordinate_basis": "1280x720 screenshot, adjusted from paired user manual marked image"
+        }
+      ]
+    }
+  ]
+}

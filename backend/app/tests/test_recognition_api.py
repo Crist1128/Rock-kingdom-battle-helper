@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from io import BytesIO
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -180,6 +182,29 @@ def test_recognition_api_returns_confirmable_candidates(api_client: TestClient) 
     assert "不会自动写入阵容" in body["warnings"][0]
 
 
+def test_recognition_api_uses_custom_slot_boxes(api_client: TestClient) -> None:
+    """校准页的 ROI 应被用作识别槽位，并在响应中标记来源。"""
+    custom_boxes = [
+        {
+            "x1": 100 + index * 10,
+            "y1": 80 + index * 60,
+            "x2": 164 + index * 10,
+            "y2": 144 + index * 60,
+        }
+        for index in range(6)
+    ]
+    response = api_client.post(
+        "/api/v1/recognition/enemy-lineup?top_k=1&include_debug=false",
+        files={"file": ("screenshot.png", _build_default_size_screenshot(), "image/png")},
+        data={"slot_boxes_json": json.dumps(custom_boxes)},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["slots"][0]["box"] == custom_boxes[0]
+    assert body["slots"][0]["location_method"] == "custom_boxes"
+
+
 def test_recognition_api_accepts_frontend_top5_request(api_client: TestClient) -> None:
     """前端准备页默认请求 Top5，应通过参数校验并返回可确认候选。"""
     response = api_client.post(
@@ -223,3 +248,55 @@ def test_recognition_api_can_skip_debug_artifacts(api_client: TestClient) -> Non
 
     assert response.status_code == 200
     assert response.json()["debug_artifacts"] is None
+
+
+def test_capture_agent_status_returns_not_run_when_missing(api_client: TestClient) -> None:
+    """未运行桌面捕获 Agent 时，状态接口应返回可展示的 not_run。"""
+    response = api_client.get("/api/v1/recognition/capture-agent/status")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status_exists"] is False
+    assert body["probe_status"] == "not_run"
+    assert body["preview_image_url"] is None
+
+
+def test_capture_agent_status_returns_preview_url(api_client: TestClient) -> None:
+    """存在 Agent 输出时，状态接口应返回最近截图的可访问 URL。"""
+    capture_dir = Path(settings.rocom_data_dir).parent / "capture_agent"
+    assert capture_dir
+    capture_dir.mkdir(parents=True, exist_ok=True)
+    image_path = capture_dir / "latest_capture.png"
+    Image.new("RGBA", (8, 8), (100, 100, 100, 255)).save(image_path)
+    (capture_dir / "status.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "capture_agent_status_v1",
+                "checked_at_unix_ms": 1785038400000,
+                "graphics_capture_supported": True,
+                "probe_status": "captured",
+                "target_keyword": "洛克",
+                "window_found_count": 1,
+                "selected_window": {"title": "洛克王国世界", "width": 8, "height": 8},
+                "capture": {
+                    "method": "gdi_window_dc_bitblt",
+                    "image_path": str(image_path),
+                    "width": 8,
+                    "height": 8,
+                    "elapsed_ms": 1,
+                    "stats": {"non_black_ratio": 1.0},
+                },
+                "message": "已读取窗口。",
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+
+    response = api_client.get("/api/v1/recognition/capture-agent/status")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status_exists"] is True
+    assert body["probe_status"] == "captured"
+    assert body["preview_image_url"] == "/api/v1/assets/capture-agent/latest_capture.png"

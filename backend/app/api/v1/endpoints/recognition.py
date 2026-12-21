@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import shutil
@@ -10,12 +11,14 @@ import uuid
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 import cv2
 import numpy as np
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from PIL import Image, ImageOps, UnidentifiedImageError
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
@@ -26,16 +29,19 @@ from app.recognition.avatar.full_library import (
     AlphaTemplateRecognizer,
     AvatarMatchCandidate,
     RecognitionRunResult,
+    SlotBox,
     get_avatar_recognizer,
     save_debug_artifacts,
 )
 from app.schemas.recognition import (
+    CaptureAgentStatusOut,
     EnemyAvatarCandidateOut,
     EnemyAvatarMatchedElfOut,
     EnemyAvatarSlotDebugOut,
     EnemyAvatarSlotRecognitionOut,
     EnemyLineupRecognitionDebugOut,
     EnemyLineupRecognitionOut,
+    RecognitionBoxIn,
     RecognitionBoxOut,
 )
 from app.utils.json import loads_json
@@ -120,9 +126,57 @@ def _recognize_screenshot(image: Image.Image, icons_dir: Path) -> RecognitionRun
     return recognizer.recognize_screenshot(_image_to_bgr(image))
 
 
+def _parse_custom_slot_boxes(
+    raw_value: str | None,
+    image_size: tuple[int, int],
+) -> list[SlotBox] | None:
+    """解析并校验前端按原图坐标提交的六个头像 ROI。"""
+    if raw_value is None or not raw_value.strip():
+        return None
+    try:
+        boxes = TypeAdapter(list[RecognitionBoxIn]).validate_json(raw_value)
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="slot_boxes_json must contain six valid ROI boxes",
+        ) from exc
+    if len(boxes) != 6:
+        raise HTTPException(
+            status_code=422,
+            detail="slot_boxes_json must contain exactly six ROI boxes",
+        )
+    width, height = image_size
+    parsed: list[SlotBox] = []
+    for index, box in enumerate(boxes, start=1):
+        if box.x2 <= box.x1 or box.y2 <= box.y1:
+            raise HTTPException(status_code=422, detail=f"slot {index} ROI must have positive size")
+        if box.x2 > width or box.y2 > height:
+            raise HTTPException(
+                status_code=422,
+                detail=f"slot {index} ROI is outside the uploaded image",
+            )
+        parsed.append(SlotBox(slot=index, x1=box.x1, y1=box.y1, x2=box.x2, y2=box.y2))
+    return parsed
+
+
 def _debug_root() -> Path:
     """返回头像识别调试产物根目录。"""
     return Path(settings.rocom_data_dir) / DEBUG_RUNS_RELATIVE_DIR
+
+
+def _capture_agent_dir() -> Path:
+    """返回桌面捕获 Agent 调试输出目录。"""
+    return Path(settings.rocom_data_dir).parent / "capture_agent"
+
+
+def _capture_agent_status_path() -> Path:
+    """返回桌面捕获 Agent 最近状态文件。"""
+    return _capture_agent_dir() / "status.json"
+
+
+def _capture_agent_image_url(file_name: str) -> str:
+    """把 capture-agent 调试图转换成前端可访问 URL。"""
+    return f"/api/v1/assets/capture-agent/{quote(file_name)}"
 
 
 def _cleanup_debug_artifacts(now: float | None = None) -> None:
@@ -380,14 +434,16 @@ async def recognize_enemy_lineup_from_screenshot(
     file: UploadFile = File(..., description="战斗准备页截图"),
     top_k: int = Query(default=2, ge=1, le=5, description="每个槽位返回的候选数量"),
     include_debug: bool = Query(default=True, description="是否保存并返回调试图片 URL"),
+    slot_boxes_json: str | None = Form(default=None),
     db: Session = Depends(get_db),
 ) -> EnemyLineupRecognitionOut:
     """识别战斗准备页右侧敌方阵容头像。"""
     file_bytes = await file.read(MAX_SCREENSHOT_BYTES + 1)
     image = _load_uploaded_image(file_bytes)
     screenshot_bgr = _image_to_bgr(image)
+    custom_slot_boxes = _parse_custom_slot_boxes(slot_boxes_json, image.size)
     recognizer = _load_recognizer(_icons_dir())
-    raw_result = recognizer.recognize_screenshot(screenshot_bgr)
+    raw_result = recognizer.recognize_screenshot(screenshot_bgr, slot_boxes=custom_slot_boxes)
     debug_artifacts = (
         _save_recognition_debug_artifacts(screenshot_bgr, raw_result, recognizer)
         if include_debug
@@ -396,6 +452,11 @@ async def recognize_enemy_lineup_from_screenshot(
 
     warnings: list[str] = [
         "截图识别结果仅供候选确认，不会自动写入阵容；请逐槽确认。",
+        (
+            "Using calibrated ROI boxes"
+            if custom_slot_boxes is not None
+            else "Using fixed preparation layout boxes"
+        ),
         *raw_result.warnings,
     ]
     slots: list[EnemyAvatarSlotRecognitionOut] = []
@@ -410,7 +471,9 @@ async def recognize_enemy_lineup_from_screenshot(
                     x2=slot.box.x2,
                     y2=slot.box.y2,
                 ),
-                location_method="fixed_reference",
+                location_method=(
+                    "custom_boxes" if custom_slot_boxes is not None else "fixed_reference"
+                ),
                 location_confidence=1.0,
                 candidates=candidates,
             )
@@ -422,4 +485,48 @@ async def recognize_enemy_lineup_from_screenshot(
         slots=slots,
         warnings=list(dict.fromkeys(warnings)),
         debug_artifacts=debug_artifacts,
+    )
+
+
+@router.get("/capture-agent/status", response_model=CaptureAgentStatusOut)
+def get_capture_agent_status() -> CaptureAgentStatusOut:
+    """读取桌面捕获 Agent 最近一次窗口读取测试状态。"""
+    status_path = _capture_agent_status_path()
+    if not status_path.is_file():
+        return CaptureAgentStatusOut(
+            status_exists=False,
+            status_path=str(status_path),
+            probe_status="not_run",
+            message="尚未运行桌面捕获 Agent 读取测试。",
+        )
+
+    try:
+        raw_status: dict[str, Any] = json.loads(status_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=500, detail=f"读取 capture-agent 状态失败：{exc}") from exc
+
+    capture = raw_status.get("capture")
+    preview_image_url = None
+    if isinstance(capture, dict):
+        image_path = capture.get("image_path")
+        if isinstance(image_path, str):
+            image_file = Path(image_path)
+            latest_file = _capture_agent_dir() / image_file.name
+            if latest_file.is_file():
+                preview_image_url = _capture_agent_image_url(latest_file.name)
+
+    return CaptureAgentStatusOut(
+        status_exists=True,
+        status_path=str(status_path),
+        schema_version=raw_status.get("schema_version"),
+        checked_at_unix_ms=raw_status.get("checked_at_unix_ms"),
+        graphics_capture_supported=raw_status.get("graphics_capture_supported"),
+        probe_status=str(raw_status.get("probe_status") or "unknown"),
+        target_keyword=raw_status.get("target_keyword"),
+        window_found_count=int(raw_status.get("window_found_count") or 0),
+        selected_window=raw_status.get("selected_window"),
+        capture=capture if isinstance(capture, dict) else None,
+        preview_image_url=preview_image_url,
+        message=str(raw_status.get("message") or ""),
+        raw_status=raw_status,
     )

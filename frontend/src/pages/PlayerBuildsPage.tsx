@@ -45,14 +45,25 @@ export function PlayerBuildsPage() {
 
   const builds = useQuery({ queryKey: ["player-builds"], queryFn: () => api.playerBuilds.list() });
   const natures = useQuery({ queryKey: ["natures"], queryFn: () => api.natures.list({ limit: 100 }) });
-  const skills = useQuery({ queryKey: ["skills", "all-for-builds"], queryFn: () => api.skills.list({ limit: 500 }) });
+  const skills = useQuery({
+    queryKey: ["skills", "all-for-builds"],
+    enabled: Boolean(builds.data?.some((build) => build.skill_ids.length)),
+    queryFn: async () => {
+      const names = new Map<string, string>();
+      const limit = 500;
+      for (let offset = 0; ; offset += limit) {
+        const page = await api.skills.list({ limit, offset });
+        for (const skill of page) names.set(skill.skill_id, skill.skill_name);
+        if (page.length < limit) return names;
+      }
+    },
+  });
   const selectedElfQuery = useQuery({
-    queryKey: ["elf", form.elf_id, "build-form"],
+    queryKey: ["elf", form.elf_id],
     queryFn: () => api.elves.get(form.elf_id),
     enabled: Boolean(form.elf_id),
   });
 
-  const skillMap = useMemo(() => new Map((skills.data ?? []).map((skill) => [skill.skill_id, skill])), [skills.data]);
   const natureMap = useMemo(() => new Map((natures.data ?? []).map((nature) => [nature.nature_id, nature])), [natures.data]);
 
   const selectedElf = selectedElfQuery.data;
@@ -208,8 +219,7 @@ export function PlayerBuildsPage() {
                   <div className="mt-4"><StatGrid statsJson={build.final_stats_json} /></div>
                   <div className="mt-3 flex flex-wrap gap-2 text-xs">
                     {build.skill_ids.length > 0 ? build.skill_ids.map((id, index) => {
-                      const skill = skillMap.get(id);
-                      return <Badge key={`${id}-${index}`} variant="outline">{index + 1}. {skill?.skill_name ?? compactId(id)}</Badge>;
+                      return <Badge key={`${id}-${index}`} variant="outline">{index + 1}. {skills.data?.get(id) ?? compactId(id)}</Badge>;
                     }) : <Badge variant="secondary">未配置技能</Badge>}
                   </div>
                 </div>
@@ -229,8 +239,11 @@ export function PlayerBuildsPage() {
               <div ref={elfSectionRef}>
                 <ElfSearchSelect
                   label="精灵"
+                  resultsMode="focus"
                   value={form.elf_id}
-                  onChange={(id) => setForm({ ...form, elf_id: id, skill_ids: [] })}
+                  onChange={(id) => {
+                    if (id !== form.elf_id) setForm({ ...form, elf_id: id, skill_ids: [] });
+                  }}
                 />
               </div>
               {selectedElf ? (
@@ -276,9 +289,9 @@ export function PlayerBuildsPage() {
                   <label className="text-sm font-medium">技能组</label>
                   {form.elf_id ? <span className="text-xs text-muted-foreground">当前精灵：{selectedElf?.elf_name ?? compactId(form.elf_id)}</span> : <span className="text-xs text-muted-foreground">请先选择精灵</span>}
                 </div>
-                {[0, 1, 2, 3].map((slot) => (
-                  <div key={slot} className="rounded-2xl border p-3">
-                    <SkillSearchSelect label={`技能槽 ${slot + 1}`} value={form.skill_ids[slot]} elfId={form.elf_id} onChange={(id) => selectSkill(slot, id)} />
+                {form.elf_id && [0, 1, 2, 3].map((slot) => (
+                  <div key={`${form.elf_id}-${slot}`} className="rounded-2xl border p-3">
+                    <SkillSearchSelect resultsMode="focus" label={`技能槽 ${slot + 1}`} value={form.skill_ids[slot]} elfId={form.elf_id} onChange={(id) => selectSkill(slot, id)} />
                     {form.skill_ids[slot] ? <Button className="mt-2 w-full" variant="ghost" size="sm" type="button" onClick={() => removeSkill(slot)}>清空该槽</Button> : null}
                   </div>
                 ))}
@@ -523,6 +536,7 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
                   ) : (
                     <ElfSearchSelect
                       label="敌方精灵"
+                      resultsMode="focus"
                       value={slot.elf_id}
                       onChange={(id) => setSlot(index, { build_id: "", elf_id: id })}
                     />

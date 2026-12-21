@@ -43,6 +43,7 @@ ENV/
 **/data/rocom/raw/
 **/data/rocom/cleaned/
 **/data/rocom/images/
+data/capture_agent/
 **/sprites_raw.json
 **/image_urls.json
 **/failed_urls.txt
@@ -66,3 +67,7 @@ logs/
 # Node placeholder
 node_modules/
 dist/
+
+# Rust
+target/
+**/target/

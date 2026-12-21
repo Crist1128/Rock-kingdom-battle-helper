@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
+import { AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
-import { ElfCard } from "@/components/ElfCard";
+import { Select } from "@/components/ui/select";
+import { SpeedPreviewPanel } from "@/components/battle/SpeedPreviewPanel";
+import { BattleEffectBar } from "@/components/battle/BattleEffectBar";
+import { SkillDamagePreview, type SkillView } from "@/components/battle/SkillDamagePreview";
 import { EnergyPips } from "@/components/EnergyPips";
-import { StatGrid } from "@/components/StatGrid";
 import { EstimatePanel, type EstimatePanelSelection } from "@/components/EstimatePanel";
 import { EventTimeline } from "@/components/EventTimeline";
 import { ActiveEffectsPanel } from "@/components/ActiveEffectsPanel";
@@ -21,41 +24,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { cn, elementTypeName, phaseName, sideName, skillCategoryName } from "@/lib/utils";
-import type { BattleEffectInstanceDict, BattleElfStateDict, BattleEventOut, BattleSkillSlotDict, BattleSpeedPreview, DamageEventCreateResult, ElfEvolutionStageOut, EndTurnResult, Side, SkillDefinitionOut, SpeedPreviewRow, SpeedPreviewTarget, StatBlock } from "@/types/api";
-
-type PlannedActionKind = "unknown" | "attack_skill" | "defense_skill" | "status_skill" | "switch";
-
-interface PlannedAction {
-  kind: PlannedActionKind;
-  skillId: string | null;
-  skillName: string | null;
-  switchElfId: string | null;
-  switchElfName: string | null;
-  cancelled: boolean;
-  cancelReason: string | null;
-}
-
-type PlannedActions = Record<Side, PlannedAction>;
-type DrawerActionMode = "skill" | "damage" | "resource" | "effect" | "switch";
-
-function createEmptyAction(): PlannedAction {
-  return {
-    kind: "unknown",
-    skillId: null,
-    skillName: null,
-    switchElfId: null,
-    switchElfName: null,
-    cancelled: false,
-    cancelReason: null,
-  };
-}
-
-function createEmptyActions(): PlannedActions {
-  return {
-    self: createEmptyAction(),
-    enemy: createEmptyAction(),
-  };
-}
+import type { BattleOut, BattleEffectInstanceDict, BattleElfStateDict, BattleEventOut, BattleSkillSlotDict, DamageEventCreateResult, ElfEvolutionStageOut, EndTurnResult, Side, SkillDefinitionOut, StatBlock } from "@/types/api";
+import {
+  createEmptyActions,
+  createEmptyAction,
+  plannedKindFromSkillCategory,
+  TurnActionPlanner,
+  TurnResolutionPanel,
+  type PlannedActions,
+} from "@/components/battle/TurnPlanningPanels";
 
 export function BattleWorkbenchPage() {
   const queryClient = useQueryClient();
@@ -67,7 +44,10 @@ export function BattleWorkbenchPage() {
   const [lastDamageEventResult, setLastDamageEventResult] = useState<DamageEventCreateResult | null>(null);
   const [plannedActions, setPlannedActions] = useState<PlannedActions>(() => createEmptyActions());
   const [enemyEstimateSelection, setEnemyEstimateSelection] = useState<EstimatePanelSelection | null>(null);
-  const [damagePreviewRefreshing, setDamagePreviewRefreshing] = useState(false);
+  const effectsChanging = useIsMutating({ mutationKey: ["battle-effects", currentBattleId] }) > 0;
+  const damagePreviewRefreshing = useIsMutating({
+    mutationKey: ["enemy-default-config", currentBattleId],
+  }) > 0 || effectsChanging;
   const stateQuery = useQuery({
     queryKey: ["battle-state", currentBattleId],
     queryFn: () => api.battles.state(currentBattleId!),
@@ -80,12 +60,10 @@ export function BattleWorkbenchPage() {
   const selfActive = selfElves.find((elf) => elf.elf_id === state?.battle.self_active_elf_id);
   const enemyActive = enemyElves.find((elf) => elf.elf_id === state?.battle.enemy_active_elf_id);
   const estimateElfId = estimatePanelElfId ?? state?.battle.enemy_active_elf_id;
-  const canEndTurn = Boolean(currentBattleId && state && state.battle.phase === "battle");
+  const estimateTarget = enemyElves.find((elf) => elf.elf_id === estimateElfId);
   const activeEnemyEstimate =
     enemyEstimateSelection?.elfId === state?.battle.enemy_active_elf_id ? enemyEstimateSelection : null;
   const enemyEstimatedStats = activeEnemyEstimate?.stats ?? null;
-  const activeDamagePreviewRefreshing =
-    damagePreviewRefreshing && estimateElfId === state?.battle.enemy_active_elf_id;
 
   useEffect(() => {
     setPlannedActions(createEmptyActions());
@@ -93,21 +71,28 @@ export function BattleWorkbenchPage() {
 
   const finishBattle = useMutation({
     mutationFn: () => api.battles.finish(currentBattleId!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["battle-state", currentBattleId] });
+    onError: (error) => toast(`结束战斗失败：${apiErrorText(error)}`, "error"),
+    onSuccess: (finished) => {
+      queryClient.setQueryData(["battle", currentBattleId], finished);
       queryClient.invalidateQueries({ queryKey: ["battles"] });
+      return queryClient.invalidateQueries({ queryKey: ["battle-state", currentBattleId] });
     },
   });
 
+  const refreshBattle = () => {
+    queryClient.invalidateQueries({ queryKey: ["timeline", currentBattleId] });
+    queryClient.invalidateQueries({ queryKey: ["enemy-estimate", currentBattleId] });
+    queryClient.invalidateQueries({ queryKey: ["enemy-estimate-evidence", currentBattleId] });
+    return queryClient.invalidateQueries({ queryKey: ["battle-state", currentBattleId] });
+  };
+
   const endTurn = useMutation({
     mutationFn: () => api.battles.endTurn(currentBattleId!, {}),
+    onError: (error) => toast(`结束回合失败：${apiErrorText(error)}`, "error"),
     onSuccess: (result) => {
       setLastEndTurnResult(result);
-      queryClient.invalidateQueries({ queryKey: ["battle-state", currentBattleId] });
-      queryClient.invalidateQueries({ queryKey: ["timeline", currentBattleId] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate"] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate-evidence"] });
       queryClient.invalidateQueries({ queryKey: ["battles"] });
+      return refreshBattle();
     },
   });
 
@@ -119,12 +104,8 @@ export function BattleWorkbenchPage() {
         turn_number: state?.battle.turn_number,
         notes: "手动返场：离场清除后立即入场",
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["battle-state", currentBattleId] });
-      queryClient.invalidateQueries({ queryKey: ["timeline", currentBattleId] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate"] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate-evidence"] });
-    },
+    onSuccess: refreshBattle,
+    onError: (error) => toast(`返场失败：${apiErrorText(error)}`, "error"),
   });
 
   const switchActiveElf = useMutation({
@@ -134,12 +115,8 @@ export function BattleWorkbenchPage() {
         elf_id: elfId,
         turn_number: state?.battle.turn_number,
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["battle-state", currentBattleId] });
-      queryClient.invalidateQueries({ queryKey: ["timeline", currentBattleId] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate"] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate-evidence"] });
-    },
+    onSuccess: refreshBattle,
+    onError: (error) => toast(`切换精灵失败：${apiErrorText(error)}`, "error"),
   });
 
   const changeRuntimeForm = useMutation({
@@ -150,16 +127,15 @@ export function BattleWorkbenchPage() {
         reason: effectiveElfId ? "manual_runtime_form_change" : "restore_original_form",
         notes: "手动调整当前有效形态；不触发切换/返场副作用",
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["battle-state", currentBattleId] });
-      queryClient.invalidateQueries({ queryKey: ["timeline", currentBattleId] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate"] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate-evidence"] });
-    },
+    onSuccess: refreshBattle,
     onError: (error) => {
       toast(`切换有效形态失败：${apiErrorText(error)}`, "error");
     },
   });
+
+  const busy = effectsChanging || finishBattle.isPending || endTurn.isPending || switchActiveElf.isPending
+    || returnToField.isPending || changeRuntimeForm.isPending;
+  const canAct = state?.battle.phase === "battle" && !busy && !stateQuery.isError;
 
   const requestEndTurn = async () => {
     if (!currentBattleId || !state) return;
@@ -215,21 +191,39 @@ export function BattleWorkbenchPage() {
     }));
   };
 
+  const activeSlots = (side: Side, elf?: BattleElfStateDict) =>
+    (state?.skill_slots ?? [])
+      .filter((slot) => slot.side === side && slot.elf_id === elf?.elf_id && slot.skill_id)
+      .sort((a, b) => a.slot_index - b.slot_index);
+  const slots = { self: activeSlots("self", selfActive), enemy: activeSlots("enemy", enemyActive) };
+  const skillView = (side: Side, defender?: BattleElfStateDict): SkillView => ({
+    defender,
+    bench: (side === "self" ? enemyElves : selfElves).filter((elf) => elf.elf_id !== defender?.elf_id),
+    refreshing: damagePreviewRefreshing,
+    selectedSkillId: plannedActions[side].cancelled ? null : plannedActions[side].skillId,
+    onSelect: (skill) => quickSelectSkillAction(side, skill),
+  });
+  const views = { self: skillView("self", enemyActive), enemy: skillView("enemy", selfActive) };
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between">
+    <div className="space-y-4 [container-type:inline-size]">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold">战斗工作台</h1>
-          <p className="mt-1 text-muted-foreground">当前 battle_id：{currentBattleId ?? "未选择"}</p>
+          {currentBattleId && (
+            <details className="mt-1 text-xs text-muted-foreground">
+              <summary className="cursor-pointer">查看战斗 ID</summary>
+              <code className="select-all">{currentBattleId}</code>
+            </details>
+          )}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Badge variant="outline">{phaseName(state?.battle.phase)}</Badge>
           <Badge variant="secondary">回合 {state?.battle.turn_number ?? "--"}</Badge>
-          <Badge variant="success">realtime estimate</Badge>
           <Button
             variant="outline"
             size="sm"
-            disabled={!canEndTurn || endTurn.isPending}
+            disabled={!canAct}
             onClick={requestEndTurn}
           >
             {endTurn.isPending ? "结算中..." : "结束回合"}
@@ -237,7 +231,7 @@ export function BattleWorkbenchPage() {
           <Button
             variant="destructive"
             size="sm"
-            disabled={!currentBattleId || !state || state.battle.phase === "finished" || state.battle.phase === "archived" || finishBattle.isPending}
+            disabled={!canAct}
             onClick={requestFinishBattle}
           >
             {finishBattle.isPending ? "结束中..." : "结束战斗"}
@@ -245,9 +239,18 @@ export function BattleWorkbenchPage() {
         </div>
       </div>
 
-      {!currentBattleId ? <Card><CardContent className="pt-5 text-sm text-muted-foreground">请先在首页创建或选择战斗。</CardContent></Card> : null}
+      {!currentBattleId && <Link to="/" className="text-primary underline">去首页创建或选择战斗</Link>}
+      {stateQuery.isError && (
+        <div role="alert" className="flex items-center gap-3 rounded-xl border border-destructive/40 p-3 text-sm">
+          {state ? "战斗状态刷新失败，当前显示上次数据。" : "战斗状态读取失败。"}{apiErrorText(stateQuery.error)}
+          <Button variant="outline" disabled={stateQuery.isFetching} onClick={() => stateQuery.refetch()}>重试</Button>
+        </div>
+      )}
+      {state?.battle.phase === "preparation" && (
+        <Link to="/preparation" className="text-primary underline">继续准备阵容并设置首发</Link>
+      )}
       {currentBattleId && stateQuery.isLoading ? (
-        <div className="grid grid-cols-[220px_minmax(0,1fr)_280px] gap-4">
+        <div className="battle-analysis-grid">
           <Skeleton className="h-96" />
           <div className="space-y-4">
             <Skeleton className="h-64" />
@@ -258,56 +261,48 @@ export function BattleWorkbenchPage() {
         </div>
       ) : null}
 
-      {state ? (
-        <div className="grid grid-cols-[220px_minmax(0,1fr)_280px] gap-4">
-          <div className="space-y-4">
-            <TeamPanel title="我方队伍" side="self" elves={selfElves} activeElfId={state.battle.self_active_elf_id} onSwitch={(elfId) => { setEstimatePanelElfId(null); requestSwitchActiveElf("self", elfId); }} onReturn={(elfId) => requestReturnToField("self", elfId)} />
-            <TeamPanel title="敌方队伍" side="enemy" elves={enemyElves} activeElfId={state.battle.enemy_active_elf_id} onSwitch={(elfId) => requestSwitchActiveElf("enemy", elfId)} onReturn={(elfId) => requestReturnToField("enemy", elfId)} onSelectEstimate={setEstimatePanelElfId} />
+      {state && state.battle.phase !== "preparation" ? (
+        <div className="battle-analysis-grid">
+          <div aria-label="双方队伍" className="battle-rosters min-w-0">
+            <TeamPanel disabled={!canAct} title="我方队伍" side="self" elves={selfElves} activeElfId={state.battle.self_active_elf_id} onSwitch={(elfId) => { setEstimatePanelElfId(null); requestSwitchActiveElf("self", elfId); }} onReturn={(elfId) => requestReturnToField("self", elfId)} />
+            <TeamPanel disabled={!canAct} title="敌方队伍" side="enemy" elves={enemyElves} activeElfId={state.battle.enemy_active_elf_id} onSwitch={(elfId) => requestSwitchActiveElf("enemy", elfId)} onReturn={(elfId) => requestReturnToField("enemy", elfId)} onSelectEstimate={setEstimatePanelElfId} />
           </div>
-
-          <div className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>当前对位</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <SpeedPreviewPanel preview={state.speed_preview} />
-                <div className="relative grid grid-cols-2 gap-4">
-                  <span className="font-num pointer-events-none absolute left-1/2 top-1/2 z-10 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-[11px] font-bold tracking-widest text-muted-foreground shadow-lg">
-                    VS
-                  </span>
+          <div className="min-w-0 space-y-3">
+            <Card id="matchup" className="scroll-mt-14">
+              <CardContent className="space-y-2 p-2">
+                <BattleEffectBar key={state.battle.battle_id} battle={state.battle} effects={state.active_effects} disabled={!canAct} />
+                <SpeedPreviewPanel preview={state.speed_preview} refreshing={damagePreviewRefreshing} />
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,212px),1fr))] items-start gap-2">
                   <ActiveSide
                     battleId={state.battle.battle_id}
+                    battle={state.battle}
+                    effects={state.active_effects}
                     title="我方上场"
                     elf={selfActive}
-                    skillSlots={state.skill_slots.filter(
-                      (slot) => slot.side === "self" && slot.elf_id === state.battle.self_active_elf_id,
-                    )}
-                    damagePreviewRefreshing={activeDamagePreviewRefreshing}
-                  onRuntimeFormChange={(stateId, effectiveElfId) =>
-                    changeRuntimeForm.mutate({ stateId, effectiveElfId })
-                  }
-                  runtimeFormChanging={changeRuntimeForm.isPending}
-                  onSkillQuickSelect={(skill) => quickSelectSkillAction("self", skill)}
-                />
+                    skillSlots={slots.self}
+                    view={views.self}
+                    onRuntimeFormChange={(stateId, effectiveElfId) =>
+                      changeRuntimeForm.mutate({ stateId, effectiveElfId })
+                    }
+                    runtimeFormChanging={!canAct}
+                  />
                   <ActiveSide
                     battleId={state.battle.battle_id}
+                    battle={state.battle}
+                    effects={state.active_effects}
                     title="敌方上场"
                     elf={enemyActive}
-                    skillSlots={state.skill_slots.filter(
-                      (slot) => slot.side === "enemy" && slot.elf_id === state.battle.enemy_active_elf_id,
-                    )}
+                    skillSlots={slots.enemy}
+                    view={views.enemy}
                     estimatedStats={enemyEstimatedStats}
                     estimateSource={activeEnemyEstimate?.source ?? "unknown"}
                     estimateMatchedCount={activeEnemyEstimate?.matchedCount ?? 0}
                     estimateNatureName={activeEnemyEstimate?.natureName}
-                    damagePreviewRefreshing={activeDamagePreviewRefreshing}
-                  onRuntimeFormChange={(stateId, effectiveElfId) =>
-                    changeRuntimeForm.mutate({ stateId, effectiveElfId })
-                  }
-                  runtimeFormChanging={changeRuntimeForm.isPending}
-                  onSkillQuickSelect={(skill) => quickSelectSkillAction("enemy", skill)}
-                />
+                    onRuntimeFormChange={(stateId, effectiveElfId) =>
+                      changeRuntimeForm.mutate({ stateId, effectiveElfId })
+                    }
+                    runtimeFormChanging={!canAct}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -320,7 +315,7 @@ export function BattleWorkbenchPage() {
 
             <TurnResolutionPanel
               plannedActions={plannedActions}
-              canEndTurn={canEndTurn}
+              canEndTurn={canAct}
               endingTurn={endTurn.isPending}
               onOpenDrawer={openDrawer}
               onChange={setPlannedActions}
@@ -328,48 +323,48 @@ export function BattleWorkbenchPage() {
               onRefresh={() => stateQuery.refetch()}
             />
 
-            <Card>
-              <CardHeader><CardTitle>统一状态系统</CardTitle></CardHeader>
-              <CardContent>
-                <ActiveEffectsPanel
-                  battleId={currentBattleId!}
-                  effects={state.active_effects}
-                  turnNumber={state.battle.turn_number}
-                />
-              </CardContent>
-            </Card>
+            <details className="rounded-xl">
+              <summary className="cursor-pointer list-none text-sm font-semibold">
+                <ChevronRight className="mr-1 inline h-4 w-4" />状态、详细统计与事件记录
+              </summary>
+              <p className="my-2 text-xs text-muted-foreground">手动录入 · 语音识别、截图识别待接入</p>
+              <Card>
+                <CardHeader><CardTitle>统一状态系统</CardTitle></CardHeader>
+                <CardContent>
+                  <ActiveEffectsPanel
+                    disabled={!canAct}
+                    battleId={currentBattleId!}
+                    effects={state.active_effects}
+                    turnNumber={state.battle.turn_number}
+                  />
+                </CardContent>
+              </Card>
 
-            {lastEndTurnResult ? <EndTurnSummary result={lastEndTurnResult} /> : null}
-            {lastSkillEvent ? <SkillOperationSummary event={lastSkillEvent} /> : null}
-            {lastDamageEventResult ? <DamageEventSummary result={lastDamageEventResult} /> : null}
+              {lastEndTurnResult ? <EndTurnSummary result={lastEndTurnResult} /> : null}
+              {lastSkillEvent ? <SkillOperationSummary event={lastSkillEvent} /> : null}
+              {lastDamageEventResult ? <DamageEventSummary result={lastDamageEventResult} /> : null}
 
-            <EventTimeline battleId={currentBattleId} compact />
+              <EventTimeline battleId={currentBattleId} compact />
+            </details>
           </div>
 
-          <div className="space-y-4">
+          <div aria-label="敌方配置与推算" className="battle-estimate min-w-0 [overflow-wrap:anywhere]">
             <EstimatePanel
+              key={`${currentBattleId}:${estimateElfId}`}
               battleId={currentBattleId}
               elfId={estimateElfId}
+              elfName={estimateTarget?.elf_name}
+              onReturnToActive={estimateElfId !== enemyActive?.elf_id && enemyActive
+                ? () => setEstimatePanelElfId(null) : undefined}
               onEstimateChange={setEnemyEstimateSelection}
-              onDefaultConfigRefreshingChange={setDamagePreviewRefreshing}
             />
-            <Card>
-              <CardHeader><CardTitle>测试能力</CardTitle></CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <Capability label="普通攻击" value="最小公式可测" />
-                <Capability label="状态/星陨" value="自动结算可测" />
-                <Capability label="应对/防御" value="减伤上下文可测" />
-                <Capability label="面板反推" value="实时估计" />
-                <Capability label="实时估计" value="已接入" />
-              </CardContent>
-            </Card>
           </div>
         </div>
       ) : null}
 
       <ManualEventDrawer
         battleId={currentBattleId}
-        state={state ? { battle: state.battle, elves: state.elves } : undefined}
+        state={state}
         onSkillEventResult={setLastSkillEvent}
         onDamageEventResult={setLastDamageEventResult}
         plannedActionBySide={{
@@ -387,371 +382,6 @@ export function BattleWorkbenchPage() {
       />
     </div>
   );
-}
-
-function TurnActionPlanner({
-  state,
-  plannedActions,
-  onChange,
-}: {
-  state: {
-    battle: {
-      self_active_elf_id?: string | null;
-      enemy_active_elf_id?: string | null;
-      turn_number: number;
-    };
-    elves: BattleElfStateDict[];
-  };
-  plannedActions: PlannedActions;
-  onChange: (actions: PlannedActions) => void;
-}) {
-  const updateAction = (side: Side, action: PlannedAction) => {
-    onChange({ ...plannedActions, [side]: action });
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle>本回合行动选择</CardTitle>
-          <Badge variant="outline">第 {state.battle.turn_number} 回合</Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <ActionDraftEditor
-            side="self"
-            title="我方行动"
-            state={state}
-            action={plannedActions.self}
-            onChange={(action) => updateAction("self", action)}
-          />
-          <ActionDraftEditor
-            side="enemy"
-            title="敌方行动"
-            state={state}
-            action={plannedActions.enemy}
-            onChange={(action) => updateAction("enemy", action)}
-          />
-        </div>
-        <div className="rounded-xl border bg-raised/60 p-3 text-xs text-muted-foreground">
-          这里先记录双方本回合选择了什么，不会立刻写入后端事件。真正的伤害、状态、天气、切换和未出手结果，在下面“结算本回合”里按实际发生顺序录入。
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ActionDraftEditor({
-  side,
-  title,
-  state,
-  action,
-  onChange,
-}: {
-  side: Side;
-  title: string;
-  state: {
-    battle: {
-      self_active_elf_id?: string | null;
-      enemy_active_elf_id?: string | null;
-    };
-    elves: BattleElfStateDict[];
-  };
-  action: PlannedAction;
-  onChange: (action: PlannedAction) => void;
-}) {
-  const activeElfId = side === "self" ? state.battle.self_active_elf_id : state.battle.enemy_active_elf_id;
-  const activeElf = state.elves.find((elf) => elf.side === side && elf.elf_id === activeElfId);
-  const switchCandidates = state.elves.filter((elf) => elf.side === side && elf.elf_id !== activeElfId);
-  const needsSkill = action.kind === "attack_skill" || action.kind === "defense_skill" || action.kind === "status_skill";
-
-  const updateKind = (kind: PlannedActionKind) => {
-    onChange({
-      ...createEmptyAction(),
-      kind,
-    });
-  };
-
-  const updateSkill = (id: string, skill: SkillDefinitionOut) => {
-    onChange({
-      ...action,
-      skillId: id,
-      skillName: skill.skill_name,
-      cancelled: false,
-      cancelReason: null,
-    });
-  };
-
-  const updateSwitchTarget = (elfId: string) => {
-    const elf = switchCandidates.find((item) => item.elf_id === elfId);
-    onChange({
-      ...action,
-      switchElfId: elfId || null,
-      switchElfName: elf?.elf_name ?? null,
-      cancelled: false,
-      cancelReason: null,
-    });
-  };
-
-  return (
-    <div className="space-y-3 rounded-xl border bg-raised/60 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="font-semibold">{title}</div>
-          <div className="text-xs text-muted-foreground">{battleElfDisplayName(activeElf) ?? activeElfId ?? "未选择上场精灵"}</div>
-        </div>
-        <Badge variant={action.kind === "unknown" ? "secondary" : "success"}>{plannedActionKindName(action.kind)}</Badge>
-      </div>
-
-      <div>
-        <label className="text-sm font-medium">行动类型</label>
-        <div className="mt-1.5 grid grid-cols-5 gap-1 rounded-lg border border-border/70 bg-raised/40 p-1">
-          {ACTION_KIND_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => updateKind(option.value)}
-              className={cn(
-                "rounded-md px-1 py-1.5 text-[11px] font-medium transition-colors",
-                action.kind === option.value
-                  ? "bg-primary/15 text-primary shadow-glow-sm"
-                  : "text-muted-foreground hover:bg-raised hover:text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {needsSkill ? (
-        <SkillSearchSelect
-          label="计划使用技能"
-          value={action.skillId}
-          onChange={updateSkill}
-          elfId={activeElfId}
-          resultsMode="focus"
-        />
-      ) : null}
-
-      {action.kind === "switch" ? (
-        <div>
-          <label className="text-sm font-medium">计划切换到</label>
-          <Select value={action.switchElfId ?? ""} onChange={(event) => updateSwitchTarget(event.target.value)}>
-            <option value="">未选择</option>
-            {switchCandidates.map((elf) => (
-              <option key={elf.elf_id} value={elf.elf_id}>
-                {elf.elf_name ?? elf.elf_id}
-              </option>
-            ))}
-          </Select>
-        </div>
-      ) : null}
-
-      {action.cancelled ? (
-        <div className="rounded-xl border border-warning/25 bg-warning/10 p-2 text-xs text-warning">
-          已标记未执行：{action.cancelReason ?? "未填写原因"}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function TurnResolutionPanel({
-  plannedActions,
-  canEndTurn,
-  endingTurn,
-  onOpenDrawer,
-  onChange,
-  onEndTurn,
-  onRefresh,
-}: {
-  plannedActions: PlannedActions;
-  canEndTurn: boolean;
-  endingTurn: boolean;
-  onOpenDrawer: (mode: DrawerActionMode, side?: Side | null) => void;
-  onChange: (actions: PlannedActions) => void;
-  onEndTurn: () => void;
-  onRefresh: () => void;
-}) {
-  const updateAction = (side: Side, action: PlannedAction) => {
-    onChange({ ...plannedActions, [side]: action });
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle>结算本回合</CardTitle>
-          <Badge variant="secondary">按实际发生顺序录入</Badge>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <ResolutionActionItem
-            side="self"
-            title="我方实际结果"
-            action={plannedActions.self}
-            onOpenDrawer={onOpenDrawer}
-            onChange={(action) => updateAction("self", action)}
-          />
-          <ResolutionActionItem
-            side="enemy"
-            title="敌方实际结果"
-            action={plannedActions.enemy}
-            onOpenDrawer={onOpenDrawer}
-            onChange={(action) => updateAction("enemy", action)}
-          />
-        </div>
-
-        <div className="rounded-xl border bg-info/10 p-3 text-xs text-info">
-          如果一方先手击杀、切换导致攻击没发生，先把对应行动标记为“未执行”，不要录入伤害。防御技能先按技能事件录入；之后另一方攻击伤害会继续使用后端自动继承的防御上下文。
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
-          <Button variant="outline" onClick={() => onOpenDrawer("resource", "self")}>治疗 / 能量</Button>
-          <Button variant="outline" onClick={() => onOpenDrawer("effect", "self")}>我方状态</Button>
-          <Button variant="outline" onClick={() => onOpenDrawer("effect", "enemy")}>敌方状态</Button>
-          <Button variant="ghost" onClick={onRefresh}>刷新</Button>
-        </div>
-        <Button className="w-full" variant="secondary" disabled={!canEndTurn || endingTurn} onClick={onEndTurn}>
-          {endingTurn ? "结算中..." : "结束回合并处理回合末效果"}
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ResolutionActionItem({
-  side,
-  title,
-  action,
-  onOpenDrawer,
-  onChange,
-}: {
-  side: Side;
-  title: string;
-  action: PlannedAction;
-  onOpenDrawer: (mode: DrawerActionMode, side?: Side | null) => void;
-  onChange: (action: PlannedAction) => void;
-}) {
-  const cancelled = action.cancelled;
-  const markCancelled = (reason: string) => {
-    onChange({
-      ...action,
-      cancelled: true,
-      cancelReason: reason,
-    });
-  };
-  const clearCancelled = () => {
-    onChange({
-      ...action,
-      cancelled: false,
-      cancelReason: null,
-    });
-  };
-
-  return (
-    <div className="space-y-3 rounded-xl border bg-raised/60 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="font-semibold">{title}</div>
-          <div className="text-xs text-muted-foreground">{plannedActionSummary(action)}</div>
-        </div>
-        <Badge variant={cancelled ? "warning" : action.kind === "unknown" ? "secondary" : "outline"}>
-          {cancelled ? "未执行" : plannedActionKindName(action.kind)}
-        </Badge>
-      </div>
-
-      {cancelled ? (
-        <div className="space-y-2">
-          <div className="rounded-xl border border-warning/25 bg-warning/10 p-2 text-xs text-warning">
-            原计划未写入真实技能/伤害事件。原因：{action.cancelReason ?? "--"}
-          </div>
-          <Button variant="outline" size="sm" onClick={clearCancelled}>恢复为待结算</Button>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {action.kind === "attack_skill" ? (
-            <>
-              <Button className="w-full" onClick={() => onOpenDrawer("damage", side)}>
-                录入攻击伤害结果
-              </Button>
-              <Button className="w-full" variant="outline" onClick={() => onOpenDrawer("effect", side)}>
-                补充攻击附带状态 / 天气
-              </Button>
-            </>
-          ) : null}
-
-          {action.kind === "defense_skill" ? (
-            <Button className="w-full" onClick={() => onOpenDrawer("skill", side)}>
-              记录防御 / 应对已发动
-            </Button>
-          ) : null}
-
-          {action.kind === "status_skill" ? (
-            <>
-              <Button className="w-full" onClick={() => onOpenDrawer("skill", side)}>
-                记录状态技能已发动
-              </Button>
-              <Button className="w-full" variant="outline" onClick={() => onOpenDrawer("effect", side)}>
-                补充最终状态 / 天气结果
-              </Button>
-            </>
-          ) : null}
-
-          {action.kind === "switch" ? (
-            <Button className="w-full" onClick={() => onOpenDrawer("switch", side)}>
-              记录切换已发生
-            </Button>
-          ) : null}
-
-          {action.kind === "unknown" ? (
-            <div className="rounded-xl border bg-raised/60 p-3 text-xs text-muted-foreground">
-              这方行动未知时可以先不录；等观察到真实结果后，再补充技能、伤害、状态或切换事件。
-            </div>
-          ) : null}
-
-          {action.kind !== "unknown" ? (
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" size="sm" onClick={() => markCancelled("被先手击倒")}>被击倒未出手</Button>
-              <Button variant="outline" size="sm" onClick={() => markCancelled("目标变化或行动未发生")}>目标变化 / 未发生</Button>
-            </div>
-          ) : null}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function plannedActionKindName(kind: PlannedActionKind) {
-  if (kind === "attack_skill") return "攻击";
-  if (kind === "defense_skill") return "防御";
-  if (kind === "status_skill") return "状态";
-  if (kind === "switch") return "切换";
-  return "未知";
-}
-
-const ACTION_KIND_OPTIONS: { value: PlannedActionKind; label: string }[] = [
-  { value: "unknown", label: "未知" },
-  { value: "attack_skill", label: "攻击" },
-  { value: "defense_skill", label: "防御" },
-  { value: "status_skill", label: "状态" },
-  { value: "switch", label: "切换" },
-];
-
-function plannedKindFromSkillCategory(category?: string | null): PlannedActionKind {
-  if (category === "physical" || category === "magic") return "attack_skill";
-  return "status_skill";
-}
-
-function plannedActionSummary(action: PlannedAction) {
-  if (action.kind === "switch") return action.switchElfName ?? action.switchElfId ?? "计划切换，目标未选";
-  if (action.kind === "attack_skill" || action.kind === "defense_skill" || action.kind === "status_skill") {
-    return action.skillName ?? action.skillId ?? "计划使用技能，技能未选";
-  }
-  return "暂未记录行动意图";
 }
 
 function SkillOperationSummary({ event }: { event: BattleEventOut }) {
@@ -1075,16 +705,8 @@ function Metric({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function Capability({ label, value, muted = false }: { label: string; value: string; muted?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border bg-raised/60 p-3">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={muted ? "font-semibold text-warning" : "font-semibold text-success"}>{value}</span>
-    </div>
-  );
-}
-
 function TeamPanel({
+  disabled,
   title,
   side,
   elves,
@@ -1093,6 +715,7 @@ function TeamPanel({
   onReturn,
   onSelectEstimate,
 }: {
+  disabled: boolean;
   title: string;
   side: Side;
   elves: BattleElfStateDict[];
@@ -1103,18 +726,19 @@ function TeamPanel({
 }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+      <CardHeader className="p-1.5 pb-1">
+        <CardTitle className="flex items-center gap-1.5 text-xs">
           <span className={cn("h-2 w-2 rounded-full", side === "self" ? "bg-self shadow-glow-sm" : "bg-enemy")} />
           {title}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-1 p-1 pt-0">
         {elves.map((elf) => (
-          <ElfCard
+          <TeamRosterItem
             key={elf.elf_id}
             elf={elf}
             active={elf.elf_id === activeElfId}
+            disabled={disabled}
             onSwitch={() => onSwitch(elf.elf_id)}
             onReturn={onReturn ? () => onReturn(elf.elf_id) : undefined}
             onSelectEstimate={onSelectEstimate ? () => onSelectEstimate(elf.elf_id) : undefined}
@@ -1125,54 +749,120 @@ function TeamPanel({
   );
 }
 
+function TeamRosterItem({
+  elf,
+  active,
+  disabled,
+  onSwitch,
+  onReturn,
+  onSelectEstimate,
+}: {
+  elf: BattleElfStateDict;
+  active: boolean;
+  disabled: boolean;
+  onSwitch: () => void;
+  onReturn?: () => void;
+  onSelectEstimate?: () => void;
+}) {
+  const name = battleElfDisplayName(elf) ?? elf.elf_id;
+  const avatar = elf.effective_form_source === "runtime_form" && elf.effective_elf_id !== elf.elf_id
+    ? elf.effective_avatar ?? elf.avatar
+    : elf.avatar;
+  const maxHp = statBlockFromUnknown(elf.effective_panel_stats)?.hp
+    ?? statBlockFromStatsJson(elf.panel_stats_json)?.hp;
+  const isSelf = elf.side === "self";
+  const hpPercent = typeof elf.current_hp_percent === "number"
+    ? Math.max(0, Math.min(100, elf.current_hp_percent))
+    : null;
+  const hpFillClass = hpPercent === null
+    ? "bg-muted-foreground/40"
+    : hpPercent <= 20
+      ? "bg-destructive"
+      : hpPercent <= 50
+        ? "bg-warning"
+        : "bg-success";
+  const hpTitle = `${elf.current_hp_value ?? "--"} / ${maxHp ?? "--"} HP`;
+  return (
+    <details className={cn(
+      "overflow-hidden rounded-md border bg-raised/30",
+      active && (isSelf ? "border-self/45 bg-self/5" : "border-enemy/45 bg-enemy/5"),
+    )}>
+      <summary title={`${active ? "上场 · " : ""}${name} · ${hpTitle}`} className="flex cursor-pointer list-none items-center gap-1 p-1 [&::-webkit-details-marker]:hidden">
+        <span className="relative shrink-0">
+          <AvatarImage src={avatar} alt="" fallback={name} className="h-6 w-6 whitespace-nowrap rounded-md text-[10px]" />
+          {active ? <span className={cn("absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border border-card", isSelf ? "bg-self" : "bg-enemy")} /> : null}
+        </span>
+        <span className="min-w-0 flex-1">
+          {active && <span className="sr-only">上场</span>}
+          <span className="mb-0.5 flex items-center justify-between gap-1">
+            <span className="truncate text-[10px] font-medium">{name}</span>
+            <span className="shrink-0 text-[9px] tabular-nums text-muted-foreground">
+              {hpPercent === null ? "--" : `${Math.ceil(hpPercent)}%`}
+            </span>
+          </span>
+          <span className="block h-1 overflow-hidden rounded-full bg-background/80">
+            <span className={cn("block h-full rounded-full", hpFillClass)} style={{ width: `${hpPercent ?? 0}%` }} />
+          </span>
+        </span>
+      </summary>
+      <div className="space-y-1 border-t p-1">
+        <div className="text-[10px] text-muted-foreground"><EnergyPips compact value={elf.energy ?? 0} /></div>
+        <div className="grid gap-1">
+          {!active ? <Button disabled={disabled} className="h-7 px-1 text-xs" size="sm" variant="outline" onClick={onSwitch}>切换上场</Button> : null}
+          {active && onReturn ? <Button disabled={disabled} className="h-7 px-1 text-xs" size="sm" variant="outline" onClick={onReturn}>返场</Button> : null}
+          {onSelectEstimate ? <Button className="h-7 px-1 text-xs" size="sm" variant="ghost" onClick={onSelectEstimate}>查看估算</Button> : null}
+        </div>
+      </div>
+    </details>
+  );
+}
+
 function SkillSlotRuntimeList({
   battleId,
   ownerSide,
+  ownerElfId,
   skillSlots,
-  damagePreviewRefreshing = false,
-  onSkillQuickSelect,
+  view,
 }: {
   battleId: string;
   ownerSide?: Side;
+  ownerElfId: string;
   skillSlots: BattleSkillSlotDict[];
-  damagePreviewRefreshing?: boolean;
-  onSkillQuickSelect?: (skill: Pick<BattleSkillSlotDict, "skill_id" | "skill_name" | "skill_category">) => void;
+  view: SkillView;
 }) {
   const [extraSkillId, setExtraSkillId] = useState<string | null>(null);
   const [extraSkill, setExtraSkill] = useState<SkillDefinitionOut | null>(null);
   const isEnemy = ownerSide === "enemy";
-  const sortedSlots = [...skillSlots].sort((a, b) => a.slot_index - b.slot_index);
   const primarySlots = Array.from({ length: 4 }, (_, index) => {
-    return sortedSlots.find((slot) => slot.slot_index === index) ?? null;
+    return skillSlots.find((slot) => slot.slot_index === index) ?? null;
   });
-  const runtimeExtraSlots = sortedSlots.filter((slot) => slot.slot_index >= 4);
+  const runtimeExtraSlots = skillSlots.filter((slot) => slot.slot_index >= 4);
   const attackerElementTypes = skillSlots.find((slot) => slot.attacker_element_types)?.attacker_element_types ?? [];
   const extraPreview = extraSkill ? buildStaticSkillPreview(extraSkill, attackerElementTypes) : null;
-  const emptyText = isEnemy ? "开局未知；录入敌方使用技能或敌方伤害事件后会自动填入。" : "未配置携带技能";
+  const discovered = primarySlots.filter(Boolean).length;
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex min-h-5 items-center justify-between gap-2">
         <span className="text-xs font-semibold">{isEnemy ? "敌方技能槽" : "携带技能"}</span>
-        {isEnemy ? <Badge variant="outline">开局未知</Badge> : null}
+        {isEnemy ? <Badge variant="outline">已发现 {discovered}/4</Badge> : null}
       </div>
-      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-        {primarySlots.map((slot, index) => (
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,164px),1fr))] items-start gap-2">
+        {primarySlots.map((slot, index) => slot ? (
           <SkillSlotCard
-            key={slot?.slot_id ?? `empty-${index}`}
-            label={isEnemy ? (slot ? `已发现 ${index + 1}` : `未知 ${index + 1}`) : `携带 ${index + 1}`}
+            key={slot.slot_id}
+            label={`${isEnemy ? "已发现" : "携带"} ${index + 1}`}
             slot={slot}
             battleId={battleId}
-            emptyText={emptyText}
-            damagePreviewRefreshing={damagePreviewRefreshing}
-            onSkillQuickSelect={onSkillQuickSelect}
+            view={view}
           />
-        ))}
+        ) : null)}
       </div>
-      <div className="rounded-xl border bg-raised/60 p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold">{isEnemy ? "敌方额外技能" : "临时技能"}</span>
-          <Badge variant="outline">第 5 槽</Badge>
-        </div>
+      {discovered < 4 && (
+        <p className="text-xs text-muted-foreground">
+          {isEnemy ? "录入敌方使用的技能或伤害后，自动补充未知技能。" : `还有 ${4 - discovered} 个空技能槽`}
+        </p>
+      )}
+      <div>
         {runtimeExtraSlots.length > 0 ? (
           <div className="mb-3 space-y-2">
             {runtimeExtraSlots.map((slot, index) => (
@@ -1181,62 +871,55 @@ function SkillSlotRuntimeList({
                 label={`${isEnemy ? "已发现额外" : "已确认额外"} ${index + 1}`}
                 slot={slot}
                 battleId={battleId}
-                emptyText={emptyText}
-                damagePreviewRefreshing={damagePreviewRefreshing}
-                onSkillQuickSelect={onSkillQuickSelect}
+                view={view}
               />
             ))}
           </div>
         ) : null}
-        <SkillSearchSelect
-          label={isEnemy ? "选择敌方额外技能" : "选择临时技能"}
-          value={extraSkillId}
-          onChange={(id, item) => {
-            setExtraSkillId(id);
-            setExtraSkill(item);
-          }}
-          placeholder={isEnemy ? "搜索敌方战斗中额外获得或变换出的技能" : "搜索战斗中额外获得或变换出的技能"}
-          resultsMode="focus"
-        />
-        {extraPreview ? (
-          <div className="mt-2 space-y-2">
-            {shouldShowSkillEffectPreview(
-              extraSkill?.skill_category,
-              extraSkill?.raw_description,
-              extraSkill?.effect_operations_json,
-            ) ? (
-              <SkillEffectPreviewPanel
-                description={extraSkill?.raw_description}
-                rawOperationsJson={extraSkill?.effect_operations_json}
-              />
-            ) : null}
-            <SkillPowerPreviewLine preview={extraPreview} />
-            {onSkillQuickSelect ? (
+        <details className="rounded-lg border bg-raised/50 p-2 text-xs">
+          <summary className="cursor-pointer font-medium">{isEnemy ? "预览敌方额外技能" : "预览临时技能"}{extraSkill ? ` · ${extraSkill.skill_name}` : ""}</summary>
+          <SkillSearchSelect
+            elfId={ownerElfId}
+            label={isEnemy ? "选择敌方额外技能" : "选择临时技能"}
+            value={extraSkillId}
+            onChange={(id, item) => {
+              setExtraSkillId(id);
+              setExtraSkill(item);
+            }}
+            placeholder={isEnemy ? "搜索敌方战斗中额外获得或变换出的技能" : "搜索战斗中额外获得或变换出的技能"}
+            resultsMode="focus"
+          />
+          {extraPreview ? (
+            <div className="mt-2 space-y-2">
+              {shouldShowSkillEffectPreview(
+                extraSkill?.skill_category,
+                extraSkill?.raw_description,
+                extraSkill?.effect_operations_json,
+              ) ? (
+                <SkillEffectPreviewPanel
+                  description={extraSkill?.raw_description}
+                  rawOperationsJson={extraSkill?.effect_operations_json}
+                />
+              ) : null}
+              <SkillPowerPreviewLine preview={extraPreview} />
               <Button
                 className="h-7 w-full"
                 size="sm"
                 variant="outline"
                 type="button"
-                onClick={() => {
-                  if (!extraSkill) return;
-                  onSkillQuickSelect({
-                    skill_id: extraSkill.skill_id,
-                    skill_name: extraSkill.skill_name,
-                    skill_category: extraSkill.skill_category,
-                  });
-                }}
+                onClick={() => { if (extraSkill) view.onSelect(extraSkill); }}
               >
                 选为本回合行动
               </Button>
-            ) : null}
-          </div>
-        ) : (
-          <div className="mt-2 text-xs text-muted-foreground">
-            {isEnemy
-              ? "这里只用于手动预览敌方额外技能；真正记录请在敌方使用技能或造成伤害时录入技能。"
-              : "用于记录变换、复制或额外获得的技能；当前仅作为工作台选择槽，不写入战斗状态。"}
-          </div>
-        )}
+            </div>
+          ) : (
+            <div className="mt-2 text-xs text-muted-foreground">
+              {isEnemy
+                ? "这里只用于手动预览敌方额外技能；真正记录请在敌方使用技能或造成伤害时录入技能。"
+                : "用于记录变换、复制或额外获得的技能；当前仅作为工作台选择槽，不写入战斗状态。"}
+            </div>
+          )}
+        </details>
       </div>
     </div>
   );
@@ -1246,16 +929,12 @@ function SkillSlotCard({
   label,
   slot,
   battleId,
-  emptyText = "未配置携带技能",
-  damagePreviewRefreshing = false,
-  onSkillQuickSelect,
+  view,
 }: {
   label: string;
-  slot: BattleSkillSlotDict | null;
+  slot: BattleSkillSlotDict;
   battleId: string;
-  emptyText?: string;
-  damagePreviewRefreshing?: boolean;
-  onSkillQuickSelect?: (skill: Pick<BattleSkillSlotDict, "skill_id" | "skill_name" | "skill_category">) => void;
+  view: SkillView;
 }) {
   const queryClient = useQueryClient();
   const [runtimeExpanded, setRuntimeExpanded] = useState(false);
@@ -1275,87 +954,12 @@ function SkillSlotCard({
     },
   });
 
-  if (!slot) {
-    return (
-      <div className="min-h-28 rounded-xl border border-dashed bg-raised/60 p-3 text-xs text-muted-foreground">
-        <div className="font-medium text-foreground/80">{label}</div>
-        <div className="mt-4">{emptyText}</div>
-      </div>
-    );
-  }
   return (
-    <div
-      className={cn(
-        "min-h-28 rounded-xl border border-border bg-gradient-to-br from-raised/80 to-card p-3 text-xs shadow-sm",
-        onSkillQuickSelect
-          && "cursor-pointer transition hover:scale-[1.015] hover:border-primary/60 hover:from-primary/5 hover:to-info/10 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary/40",
-      )}
-      role={onSkillQuickSelect ? "button" : undefined}
-      tabIndex={onSkillQuickSelect ? 0 : undefined}
-      onClick={() => onSkillQuickSelect?.(slot)}
-      onKeyDown={(event) => {
-        if (!onSkillQuickSelect) return;
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          onSkillQuickSelect(slot);
-        }
-      }}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="inline-flex items-center rounded-full bg-raised px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-            {label}
-          </div>
-          <div className="mt-1.5 truncate text-[13px] font-semibold text-foreground">
-            {slot.skill_name ?? compactEventValue(slot.skill_id)}
-          </div>
-        </div>
-        <Badge
-          variant={slot.is_virtual ? "warning" : "outline"}
-          className="shrink-0 px-1.5 py-0 text-[10px]"
-        >
-          {slot.is_virtual ? "补齐" : "运行"}
-        </Badge>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1 text-muted-foreground">
-        <Badge variant="outline" className="border-border px-1.5 py-0 text-[10px]">
-          {elementTypeName(slot.element_type)}
-        </Badge>
-        <Badge variant="outline" className="border-border px-1.5 py-0 text-[10px]">
-          {skillCategoryName(slot.skill_category)}
-        </Badge>
-        {slot.cooldown_remaining ? (
-          <Badge variant="outline" className="border-warning/25 bg-warning/10 px-1.5 py-0 text-[10px] text-warning">
-            冷却 {slot.cooldown_remaining}
-          </Badge>
-        ) : null}
-      </div>
+    <SkillDamagePreview slot={slot} view={view}>
+      <span className="text-muted-foreground">{label} · {slot.is_virtual ? "补齐" : "运行"}</span>
+      <SkillBasics slot={slot} />
       <SkillSlotEffectBadges effects={slot.skill_slot_effects ?? []} />
-      <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg border border-border bg-raised/80 p-2 text-[10px]">
-        <div>
-          <div className="text-muted-foreground">费用</div>
-          <div className="mt-0.5 font-semibold text-foreground">
-            {slot.effective_energy_cost ?? slot.current_energy_cost ?? slot.base_energy_cost ?? "--"}
-          </div>
-        </div>
-        <div>
-          <div className="text-muted-foreground">威力</div>
-          <div className={cn(
-            "mt-0.5 font-semibold",
-            slot.current_power !== null && slot.current_power !== undefined
-              ? "text-primary"
-              : "text-foreground",
-          )}>
-            {slot.current_power ?? slot.static_base_power ?? "--"}
-            {slot.current_power !== null && slot.current_power !== undefined ? "（覆盖）" : ""}
-          </div>
-        </div>
-      </div>
-      <div
-        className="mt-2"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.stopPropagation()}
-      >
+      <div>
         <button
           type="button"
           className="flex items-center gap-1 text-[10px] font-medium text-primary hover:underline"
@@ -1414,39 +1018,26 @@ function SkillSlotCard({
           </div>
         ) : null}
       </div>
-      {shouldShowSkillEffectPreview(
-        slot.skill_category,
-        slot.skill_description,
-        slot.effect_operations_json,
-      ) ? (
-        <SkillEffectPreviewPanel
-          description={slot.skill_description}
-          rawOperationsJson={slot.effect_operations_json}
-        />
-      ) : null}
       <SkillPowerPreviewLine
         preview={slot.power_preview}
         fallbackPower={slot.current_power ?? slot.static_base_power}
       />
-      {damagePreviewRefreshing ? (
-        <DamagePreviewRefreshingNotice />
-      ) : (
-        <>
-          <SkillDamagePreviewPanel slot={slot} />
-          <SkillTeamDamagePreviewPanel slot={slot} />
-        </>
-      )}
-    </div>
+    </SkillDamagePreview>
   );
 }
 
-function DamagePreviewRefreshingNotice() {
+function SkillBasics({ slot }: { slot: BattleSkillSlotDict }) {
+  const description = slot.skill_description || slot.raw_description;
   return (
-    <div className="mt-2 rounded-lg border border-info/25 bg-info/10 px-2 py-1.5 text-[10px] text-info">
-      <span className="inline-flex items-center gap-2">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-info" />
-        理论伤害刷新中，暂时隐藏旧数值...
-      </span>
+    <div className="mt-1 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap gap-x-2 gap-y-1">
+        <span>{elementTypeName(slot.element_type)} · {skillCategoryName(slot.skill_category)}</span>
+        <span>费用 {slot.effective_energy_cost ?? slot.current_energy_cost ?? slot.base_energy_cost ?? "--"}</span>
+        <span>威力 {slot.current_power ?? slot.static_base_power ?? "--"}{slot.current_power != null && "（覆盖）"}</span>
+      </div>
+      {shouldShowSkillEffectPreview(slot.skill_category, description, slot.effect_operations_json) && (
+        <SkillEffectPreviewPanel description={description} rawOperationsJson={slot.effect_operations_json} />
+      )}
     </div>
   );
 }
@@ -1496,127 +1087,6 @@ function originalDescriptionFromRawOperations(rawOperationsJson?: string | null)
   } catch {
     return null;
   }
-}
-
-function SkillDamagePreviewPanel({ slot }: { slot: BattleSkillSlotDict }) {
-  const [expanded, setExpanded] = useState(false);
-  const preview = slot.damage_preview;
-  const currentTarget = preview?.current_target ?? null;
-
-  if (!preview || preview.status === "skill_definition_missing") {
-    return <div className="mt-2 text-[10px] text-muted-foreground">理论伤害 --</div>;
-  }
-  if (preview.status === "not_attack_skill") {
-    return <div className="mt-2 text-[10px] text-muted-foreground">非攻击技能，暂无理论伤害</div>;
-  }
-  if (!currentTarget) {
-    return (
-      <div className="mt-2 rounded-lg border border-border bg-raised/60 px-2 py-1.5 text-[10px] text-muted-foreground">
-        理论伤害 --{preview.reason ? `（${preview.reason}）` : ""}
-      </div>
-    );
-  }
-
-  return (
-    <div className="mt-2 rounded-lg border border-success/15 bg-success/10 px-2 py-1.5 text-[10px]">
-      <button
-        type="button"
-        className="flex w-full items-center justify-between gap-2 text-left"
-        onClick={(event) => {
-          event.stopPropagation();
-          setExpanded((value) => !value);
-        }}
-      >
-        <span className="flex min-w-0 items-center gap-1 text-success">
-          {expanded ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
-          <span className="font-medium">理论伤害</span>
-        </span>
-        <span className="font-semibold text-success">{damageTargetText(currentTarget)}</span>
-      </button>
-      {expanded ? (
-        <div className="mt-2 space-y-2 border-t border-success/15 pt-2">
-          <div className="flex flex-wrap gap-x-2 gap-y-1 text-muted-foreground">
-            <span>{currentTarget.elf_name ?? compactEventValue(currentTarget.elf_id)}</span>
-            <span>HP {currentTarget.defender_max_hp ?? "--"}</span>
-            <span>克制 x{String(currentTarget.multipliers?.type ?? "1")}</span>
-            <span>本系 x{String(currentTarget.multipliers?.stab ?? "1")}</span>
-            {(currentTarget.hit_count ?? 1) > 1 ? (
-              <span>
-                连击 {currentTarget.hit_count} 段
-                {currentTarget.hit_count_source ? `（${currentTarget.hit_count_source}）` : ""}
-              </span>
-            ) : null}
-            {(currentTarget.effective_use_count ?? 1) > 1 ? (
-              <span>技能使用次数 {currentTarget.effective_use_count} 次</span>
-            ) : null}
-          </div>
-          {currentTarget.unknown_factors?.length ? (
-            <div className="text-warning">未纳入：{currentTarget.unknown_factors.join("、")}</div>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function SkillTeamDamagePreviewPanel({ slot }: { slot: BattleSkillSlotDict }) {
-  const [expanded, setExpanded] = useState(false);
-  const preview = slot.damage_preview;
-  const targets = preview?.targets ?? [];
-  if (!preview || preview.status === "skill_definition_missing" || preview.status === "not_attack_skill") {
-    return null;
-  }
-  if (targets.length <= 1) return null;
-
-  return (
-    <div className="mt-2 rounded-lg border border-border bg-raised/60 px-2 py-1.5 text-[10px]">
-      <button
-        type="button"
-        className="flex w-full items-center justify-between gap-2 text-left"
-        onClick={(event) => {
-          event.stopPropagation();
-          setExpanded((value) => !value);
-        }}
-      >
-        <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
-          {expanded ? <ChevronDown className="h-3.5 w-3.5 shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0" />}
-          <span>全场伤害</span>
-        </span>
-      </button>
-      {expanded ? (
-        <div className="mt-2 space-y-1 border-t pt-2">
-          {targets.map((target) => (
-            <div key={target.elf_id} className="flex items-center justify-between gap-2">
-              <span className="min-w-0 truncate">
-                {target.elf_name ?? compactEventValue(target.elf_id)}
-                {target.is_active_target ? "（上场）" : ""}
-              </span>
-              <span className="shrink-0 font-medium text-foreground">{damageTargetText(target)}</span>
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function damageTargetText(target: NonNullable<BattleSkillSlotDict["damage_preview"]>["current_target"]) {
-  if (!target || target.status !== "calculated") {
-    const missing = target?.missing_parts?.length ? `缺 ${target.missing_parts.join("/")}` : "无法计算";
-    return missing;
-  }
-  const percent = typeof target.damage_percent === "number" ? `${target.damage_percent}%` : "--";
-  const useCount = target.effective_use_count ?? 1;
-  if (useCount > 1) {
-    const effectivePercent = typeof target.effective_total_damage_percent === "number"
-      ? `${target.effective_total_damage_percent}%`
-      : percent;
-    return `${target.single_use_total_damage ?? target.damage_value ?? "--"}×${useCount}=${target.effective_total_damage ?? "--"} / ${effectivePercent}`;
-  }
-  if ((target.hit_count ?? 1) > 1) {
-    return `${target.single_damage ?? "--"}×${target.hit_count}=${target.total_damage ?? target.damage_value ?? "--"} / ${percent}`;
-  }
-  return `${target.damage_value ?? "--"} / ${percent}`;
 }
 
 function SkillPowerPreviewLine({
@@ -1816,14 +1286,14 @@ function RuntimeFormControl({
   return (
     <div className="text-xs">
       <Button
-        className="h-7 gap-1 px-2"
+        className="h-auto min-h-6 gap-1 px-1"
         size="sm"
         variant={isRuntimeForm ? "outline" : "ghost"}
         type="button"
         onClick={() => setExpanded((value) => !value)}
       >
         {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        有效形态：{currentEffective}
+        {isRuntimeForm ? currentEffective : "切换形态"}
       </Button>
       {expanded ? (
         <div className="mt-2 rounded-xl border bg-raised/60 p-2">
@@ -1865,7 +1335,7 @@ function RuntimeFormControl({
               disabled={disabled || !selectedElfId}
               onClick={applySelected}
             >
-              {disabled ? "切换中..." : "应用所选形态"}
+              应用所选形态
             </Button>
             <Button
               size="sm"
@@ -1954,6 +1424,8 @@ function RuntimeFormChainSelect({
 
 function ActiveSide({
   battleId,
+  battle,
+  effects,
   title,
   elf,
   skillSlots = [],
@@ -1961,12 +1433,13 @@ function ActiveSide({
   estimateSource = "unknown",
   estimateMatchedCount = 0,
   estimateNatureName,
-  damagePreviewRefreshing = false,
+  view,
   onRuntimeFormChange,
   runtimeFormChanging = false,
-  onSkillQuickSelect,
 }: {
   battleId: string;
+  battle: BattleOut;
+  effects: BattleEffectInstanceDict[];
   title: string;
   elf?: BattleElfStateDict | null;
   skillSlots?: BattleSkillSlotDict[];
@@ -1974,10 +1447,9 @@ function ActiveSide({
   estimateSource?: "default_config" | "expanded_config" | "base_talent" | "unknown";
   estimateMatchedCount?: number;
   estimateNatureName?: string | null;
-  damagePreviewRefreshing?: boolean;
+  view: SkillView;
   onRuntimeFormChange?: (stateId: string, effectiveElfId: string | null) => void;
   runtimeFormChanging?: boolean;
-  onSkillQuickSelect?: (skill: Pick<BattleSkillSlotDict, "skill_id" | "skill_name" | "skill_category">) => void;
 }) {
   const hasRuntimeStats = hasPanelStats(elf?.panel_stats_json);
   const runtimeStats = statBlockFromStatsJson(elf?.panel_stats_json);
@@ -1995,216 +1467,70 @@ function ActiveSide({
   return (
     <div
       className={cn(
-        "rounded-xl border bg-raised/40 p-4",
+        "min-w-0 rounded-xl border bg-raised/40 p-2.5",
         isSelf ? "border-self/35" : "border-enemy/35",
       )}
     >
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-2 font-semibold">
-          <span className={cn("h-2 w-2 rounded-full", isSelf ? "bg-self shadow-glow-sm" : "bg-enemy")} />
-          {title}
-        </div>
-        <span className={cn("text-[11px] font-medium", isSelf ? "text-self" : "text-enemy")}>
-          {sideName(elf?.side)}
-        </span>
-      </div>
       {elf ? (
-        <div className="space-y-3">
-          <div>
-            <div className="text-lg font-semibold">{displayName ?? elf.elf_id}</div>
-            {hasRuntimeFormDisplay(elf) ? (
-              <div className="text-xs text-muted-foreground">原始精灵：{originalName}</div>
-            ) : null}
-          </div>
-          <div className="rounded-xl border bg-raised/60 p-2">
-            <HealthBar
-              currentHpValue={typeof elf.current_hp_value === "number" ? elf.current_hp_value : null}
-              currentHpPercent={typeof elf.current_hp_percent === "number" ? elf.current_hp_percent : null}
-              maxHp={typeof hpStats?.hp === "number" ? hpStats.hp : null}
-              sourceLabel={hpSourceLabel}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <AvatarImage
+              src={elf.effective_avatar || elf.avatar}
+              alt={displayName ?? elf.elf_id}
+              className="h-9 w-9 shrink-0"
             />
-            <div className="mt-2">
-              <EnergyPips value={elf.energy ?? 0} />
+            <div className="min-w-[5rem] flex-1 break-words">
+              <div className={cn("text-[11px] font-medium", isSelf ? "text-self" : "text-enemy")}>{title}</div>
+              <div className="font-semibold">{displayName ?? elf.elf_id}</div>
+              {hasRuntimeFormDisplay(elf) ? (
+                <div className="text-xs text-muted-foreground">原始精灵：{originalName}</div>
+              ) : null}
             </div>
+            <EnergyPips value={elf.energy ?? 0} />
           </div>
-          <div className="rounded-xl border bg-raised/60 p-2 text-xs text-muted-foreground">
-            性格：<span className="font-medium text-foreground">{natureName ?? "未知"}</span>
-            {elf.nature_source ? <span className="ml-2">来源：{natureSourceName(String(elf.nature_source))}</span> : null}
-          </div>
-          <RuntimeFormControl
-            elf={elf}
-            disabled={runtimeFormChanging}
-            onRuntimeFormChange={onRuntimeFormChange}
+          <HealthBar
+            currentHpValue={elf.current_hp_value}
+            currentHpPercent={elf.current_hp_percent}
+            maxHp={hpStats?.hp}
+            sourceLabel={hpSourceLabel}
           />
-          <StatGrid statsJson={hasRuntimeStats ? elf.panel_stats_json : undefined} stats={displayEstimatedStats} compact />
+          <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground">
+            <span title={elf.nature_source ? `来源 · ${natureSourceName(String(elf.nature_source))}` : undefined}>
+              性格 <span className="font-medium text-foreground">{natureName || "未知"}</span>
+            </span>
+            <RuntimeFormControl
+              elf={elf}
+              disabled={runtimeFormChanging}
+              onRuntimeFormChange={onRuntimeFormChange}
+            />
+          </div>
+          <BattleEffectBar key={elf.state_id ?? elf.elf_id} battle={battle} effects={effects} elf={elf} disabled={runtimeFormChanging} />
           <SkillSlotRuntimeList
+            key={`${battleId}:${elf.elf_id}`}
             battleId={battleId}
             ownerSide={elf.side}
+            ownerElfId={elf.effective_elf_id ?? elf.elf_id}
             skillSlots={skillSlots}
-            damagePreviewRefreshing={damagePreviewRefreshing}
-            onSkillQuickSelect={onSkillQuickSelect}
+            view={view}
           />
-          {!hasRuntimeStats && displayEstimatedStats ? (
+          {!isSelf && !hasRuntimeStats && displayEstimatedStats ? (
             <div className="text-xs text-warning">
               {estimateSource === "expanded_config"
-                ? `显示你选择的默认配置，命中 ${estimateMatchedCount} 项约束。`
+                ? `理论伤害按你选择的默认配置计算，命中 ${estimateMatchedCount} 项约束。`
                 : estimateSource === "default_config"
-                  ? "显示玩家默认配置面板，敌方真实六维尚未确认。"
+                  ? "理论伤害使用默认配置估计，敌方真实面板尚未确认。"
                   : estimateSource === "base_talent"
-                    ? "显示种族值占位面板，等待观测或默认配置。"
-                    : "显示实时估计面板，敌方真实六维尚未确认。"}
+                    ? "理论伤害使用种族值占位估计，等待观测或默认配置。"
+                    : "理论伤害使用实时面板估计，敌方真实面板尚未确认。"}
             </div>
           ) : null}
-          {!hasRuntimeStats && !displayEstimatedStats ? (
-            <div className="text-xs text-muted-foreground">敌方真实六维未知，设置默认配置后可显示估计面板；后端会按当前推导约束校验保存。</div>
+          {!isSelf && !hasRuntimeStats && !displayEstimatedStats ? (
+            <div className="text-xs text-muted-foreground">敌方面板未知，可在右侧设置默认配置。</div>
           ) : null}
         </div>
-      ) : <div className="text-sm text-muted-foreground">未选择上场精灵。</div>}
+      ) : <div className="text-sm text-muted-foreground">{title} · 未选择上场精灵。</div>}
     </div>
   );
-}
-
-function SpeedPreviewPanel({ preview }: { preview?: BattleSpeedPreview | null }) {
-  const [expanded, setExpanded] = useState(false);
-  if (!preview || preview.status !== "resolved" || !preview.self) {
-    return (
-      <div className="rounded-xl border border-info/25 bg-info/10 p-2 text-xs text-muted-foreground">
-        速度观察：当前信息不足。
-      </div>
-    );
-  }
-
-  const activeRows = preview.active_enemy?.rows ?? [];
-  const activeSummary = activeRows.length > 0
-    ? activeRows
-        .filter((row) =>
-          row.source === "assumption_neutral_speed_10"
-          || row.source === "assumption_positive_speed_10"
-          || row.source === "enemy_default_panel"
-          || row.source === "enemy_estimated_panel"
-          || row.source === "runtime_state",
-        )
-        .slice(0, 2)
-        .map((row) => `${row.label}：${speedRelationText(row)}`)
-        .join("；")
-    : "暂无敌方速度档位";
-
-  return (
-    <div className="rounded-xl border border-info/25 bg-info/10 p-2 text-xs">
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="h-auto w-full justify-start gap-1 px-1 py-1 text-left"
-        onClick={() => setExpanded((value) => !value)}
-      >
-        {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        <span className="font-medium text-foreground">
-          速度观察：我方 {preview.self.current_speed ?? "--"}
-        </span>
-        <span className="truncate text-muted-foreground">{activeSummary}</span>
-      </Button>
-
-      {expanded ? (
-        <div className="mt-2 space-y-3">
-          <div className="flex flex-wrap gap-2 text-muted-foreground">
-            <span>基础 {preview.self.base_speed ?? "--"}</span>
-            <span>状态修正 {formatSigned(preview.self.speed_modifier ?? 0)}</span>
-            <span>当前 {preview.self.current_speed ?? "--"}</span>
-            {preview.self.unknown_factors?.length ? (
-              <span className="text-warning">存在未计入速度因素</span>
-            ) : null}
-          </div>
-
-          {preview.active_enemy ? (
-            <SpeedPreviewTargetBlock title="当前敌方" target={preview.active_enemy} compact />
-          ) : (
-            <div className="text-muted-foreground">暂无当前敌方速度对比。</div>
-          )}
-
-          {(preview.enemy_team ?? []).length > 0 ? (
-            <div className="space-y-2">
-              <div className="font-medium text-foreground">敌方全队</div>
-              <div className="grid gap-2 md:grid-cols-2">
-                {(preview.enemy_team ?? []).map((target) => (
-                  <SpeedPreviewTargetBlock key={target.elf_id} target={target} compact />
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          <div className="text-muted-foreground">
-            默认按敌方速度资质 10，分别比较未加速性格和加速性格；这里只做观察，不写入速度反推。
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function SpeedPreviewTargetBlock({
-  title,
-  target,
-  compact = false,
-}: {
-  title?: string;
-  target: SpeedPreviewTarget;
-  compact?: boolean;
-}) {
-  const rows = compact
-    ? target.rows.filter((row) =>
-        row.source === "enemy_default_panel"
-        || row.source === "enemy_estimated_panel"
-        || row.source === "runtime_state"
-        || row.source === "assumption_neutral_speed_10"
-        || row.source === "assumption_positive_speed_10",
-      )
-    : target.rows;
-  return (
-    <div className="rounded-lg border bg-raised/60 p-2">
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <div className="font-medium text-foreground">
-          {title ? `${title}：` : ""}
-          {target.effective_elf_name ?? target.elf_name ?? target.elf_id}
-        </div>
-        {target.is_active_target ? <Badge variant="secondary">上场</Badge> : null}
-      </div>
-      <div className="space-y-1">
-        {rows.map((row) => (
-          <div key={`${target.elf_id}-${row.source}`} className="flex justify-between gap-2">
-            <span className="truncate text-muted-foreground">
-              {row.label}
-              {row.enemy_speed_modifier ? `（修正${formatSigned(row.enemy_speed_modifier)}）` : ""}
-            </span>
-            <span className={speedRelationClassName(row)}>{speedRelationText(row)}</span>
-          </div>
-        ))}
-      </div>
-      {target.unknown_factors?.length ? (
-        <div className="mt-1 text-warning">有未计入速度因素</div>
-      ) : null}
-    </div>
-  );
-}
-
-function speedRelationText(row: SpeedPreviewRow) {
-  const closeText = row.is_close ? "（接近）" : "";
-  if (row.relation === "speed_tie") return `同速 ${row.enemy_current_speed}`;
-  if (row.relation === "self_faster") return `我方快 ${formatSigned(row.delta)}${closeText}`;
-  if (row.relation === "enemy_faster") return `敌方快 ${formatSigned(row.delta)}${closeText}`;
-  return `未知 ${row.enemy_current_speed}`;
-}
-
-function speedRelationClassName(row: SpeedPreviewRow) {
-  if (row.relation === "self_faster") return "font-medium text-self";
-  if (row.relation === "enemy_faster") return "font-medium text-enemy";
-  if (row.relation === "speed_tie") return "font-medium text-warning";
-  return "font-medium text-muted-foreground";
-}
-
-function formatSigned(value: number) {
-  if (!Number.isFinite(value)) return "--";
-  return value > 0 ? `+${value}` : String(value);
 }
 
 function hasPanelStats(rawJson?: string | null): boolean {

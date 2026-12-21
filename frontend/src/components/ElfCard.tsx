@@ -3,16 +3,18 @@ import { Button } from "@/components/ui/button";
 import { AvatarImage } from "@/components/ui/avatar";
 import { HealthBar } from "@/components/HealthBar";
 import { EnergyPips } from "@/components/EnergyPips";
-import { cn, compactId } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { BattleElfStateDict } from "@/types/api";
 
 export function ElfCard({
+  disabled,
   elf,
   active,
   onSwitch,
   onReturn,
   onSelectEstimate,
 }: {
+  disabled?: boolean;
   elf: BattleElfStateDict;
   active?: boolean;
   onSwitch?: () => void;
@@ -27,9 +29,6 @@ export function ElfCard({
     ? elf.effective_elf_name ?? elf.effective_elf_id ?? elf.elf_name ?? elf.elf_id
     : elf.elf_name ?? elf.elf_id;
   const avatar = runtimeFormActive ? elf.effective_avatar ?? elf.avatar : elf.avatar;
-  const secondaryText = runtimeFormActive
-    ? `原始：${elf.elf_name ?? compactId(elf.elf_id)}`
-    : compactId(elf.elf_id);
   const maxHp = maxHpFromBattleElf(elf);
   const isSelf = elf.side === "self";
   return (
@@ -43,8 +42,8 @@ export function ElfCard({
       <div className="flex items-center gap-2">
         <AvatarImage src={typeof avatar === "string" ? avatar : null} alt={name} fallback={name} className="h-9 w-9 rounded-lg" />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-medium">{name}</div>
-          <div className="truncate text-[11px] text-muted-foreground">{secondaryText}</div>
+          <div className="truncate text-sm font-medium" title={`${name} · ${elf.elf_id}`}>{name}</div>
+          {runtimeFormActive && <div className="truncate text-[11px] text-muted-foreground">原始：{elf.elf_name ?? elf.elf_id}</div>}
         </div>
         {runtimeFormActive ? <Badge variant="outline">形态</Badge> : null}
         {active ? (
@@ -73,8 +72,8 @@ export function ElfCard({
         </div>
       </div>
       <div className="mt-2 flex gap-1">
-        {!active && onSwitch ? <Button className="h-7 flex-1 px-2 text-xs" variant="outline" size="sm" onClick={onSwitch}>切换</Button> : null}
-        {active && onReturn ? <Button className="h-7 flex-1 px-2 text-xs" variant="outline" size="sm" onClick={onReturn}>返场</Button> : null}
+        {!active && onSwitch ? <Button disabled={disabled} className="h-7 flex-1 px-2 text-xs" variant="outline" size="sm" onClick={onSwitch}>切换</Button> : null}
+        {active && onReturn ? <Button disabled={disabled} className="h-7 flex-1 px-2 text-xs" variant="outline" size="sm" onClick={onReturn}>返场</Button> : null}
         {onSelectEstimate ? <Button className="h-7 flex-1 px-2 text-xs" variant="ghost" size="sm" onClick={onSelectEstimate}>估计</Button> : null}
       </div>
     </div>

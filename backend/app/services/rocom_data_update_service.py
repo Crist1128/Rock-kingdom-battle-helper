@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import traceback
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -26,14 +27,24 @@ from sqlalchemy.orm import Session
 
 from app.core.config import BACKEND_DIR, settings
 from app.data_pipeline.effects.importer import import_effect_definitions, read_effect_rows
-from app.data_pipeline.evolution_chains.importer import (
-    DEFAULT_SEED_PATH as EVOLUTION_CHAIN_SEED_FILE,
+from app.data_pipeline.rocom.cleaner import (
+    CleanedDataset,
+    clean_from_raw_sprites,
+    write_cleaned_dataset,
 )
-from app.data_pipeline.evolution_chains.importer import (
-    import_evolution_chain_seed,
+from app.data_pipeline.rocom.importer import (
+    BILIGAME_ROCOM_SOURCE,
+    import_dataset,
+    load_cleaned_dataset,
 )
-from app.data_pipeline.rocom.cleaner import clean_from_raw_sprites, write_cleaned_dataset
-from app.data_pipeline.rocom.importer import import_dataset, load_cleaned_dataset
+from app.data_pipeline.rocom.nrc_avatar_source import (
+    download_nrc_avatars,
+    fetch_nrc_avatar_list,
+    fetch_nrc_skills,
+    match_nrc_records,
+    merge_nrc_avatars_into_sprites,
+    nrc_sprite_entry,
+)
 from app.data_pipeline.rocom.scraper import parse_list_page, scrape_rocom_sprites
 from app.data_pipeline.skill_rule_reviews.importer import (
     import_skill_rule_reviews,
@@ -309,11 +320,26 @@ def _local_rocom_source_identity_keys() -> set[str]:
         db.close()
 
 
-def _new_remote_sprite_entries(limit: int = 0) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def _combined_index(
+    records: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """先按完整索引绑定身份，再执行限量或只新增筛选。"""
+    entries = parse_list_page()
+    if not entries:
+        raise ValueError("旧站图鉴列表为空，停止同步以保护现有精灵 ID")
+    matched, extra = match_nrc_records(entries, records)
+    for entry, record in zip(entries, matched, strict=True):
+        entry["nrc_record"] = record
+    entries.extend({**nrc_sprite_entry(row), "nrc_record": row} for row in extra)
+    return entries
+
+
+def _new_remote_sprite_entries(
+    entries: list[dict[str, Any]], limit: int = 0
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Fetch the remote sprite list and keep entries that do not exist locally."""
     from app.data_pipeline.rocom.cleaner import make_elf_id, make_elf_source_identity_key
 
-    entries = parse_list_page()
     local_ids = _local_rocom_elf_ids()
     local_source_keys = _local_rocom_source_identity_keys()
     new_entries = [
@@ -354,7 +380,7 @@ def check_rocom_remote_updates(params: RocomCheckParams) -> dict[str, Any]:
     # 延迟导入 make_elf_id，避免 service 顶部暴露过多清洗细节。
     from app.data_pipeline.rocom.cleaner import make_elf_id, make_elf_source_identity_key
 
-    entries = parse_list_page()
+    entries = _combined_index(fetch_nrc_avatar_list())
     if params.limit > 0:
         entries = entries[: params.limit]
 
@@ -432,15 +458,24 @@ def run_rocom_update_job(job_id: str) -> None:
 
     data_root = Path(settings.rocom_data_dir)
     raw_dir = data_root / "raw"
-    cleaned_name = "cleaned_new_only" if params.update_mode == "new_only" else "cleaned"
+    partial = params.limit > 0 or params.update_mode == "new_only"
+    cleaned_name = "cleaned_new_only" if partial else "cleaned"
     cleaned_dir = data_root / cleaned_name
-    raw_output = raw_dir / (
-        "sprites_raw_new_only.json" if params.update_mode == "new_only" else "sprites_raw.json"
-    )
+    raw_output = raw_dir / ("sprites_raw_new_only.json" if partial else "sprites_raw.json")
 
     try:
         _validate_update_params(params)
-        entries_override: list[dict[str, Any]] | None = None
+        _update_job_progress(
+            job_id,
+            {
+                "stage": "fetch_nrc_avatar_list",
+                "message": "核对图鉴编号和详情页",
+                "current": 0,
+                "total": 1,
+                "percent": 0,
+            },
+        )
+        entries_override = _combined_index(fetch_nrc_avatar_list())
         remote_check: dict[str, Any] | None = None
         skip_skill_catalog = False
         if params.update_mode == "new_only":
@@ -454,7 +489,9 @@ def run_rocom_update_job(job_id: str) -> None:
                     "percent": 0,
                 },
             )
-            entries_override, remote_check = _new_remote_sprite_entries(params.limit)
+            entries_override, remote_check = _new_remote_sprite_entries(
+                entries_override, params.limit
+            )
             _update_job_progress(
                 job_id,
                 {
@@ -494,18 +531,67 @@ def run_rocom_update_job(job_id: str) -> None:
                 )
                 return
 
+        if params.limit > 0:
+            entries_override = entries_override[: params.limit]
+        nrc_avatar_records = [entry.pop("nrc_record") for entry in entries_override]
+        rocom_entries = [entry for entry in entries_override if not entry.get("nrc_only")]
+        full = params.refresh_static or params.update_mode == "full"
         scrape_result = scrape_rocom_sprites(
             output=raw_output,
             limit=params.limit,
             delay=params.delay,
             with_images=params.with_images,
-            force=params.force,
+            force=params.force or full,
             debug_images=False,
             repair_images=False,
             skip_skill_catalog=skip_skill_catalog,
             progress_callback=lambda progress: _update_job_progress(job_id, progress),
-            entries=entries_override,
+            entries=rocom_entries,
+            include_sprite_images=False,
         )
+        if scrape_result["failed_urls"] or len(scrape_result["sprites"]) != len(rocom_entries):
+            raise RuntimeError("精灵详情抓取不完整，已停止同步")
+        if full and (
+            not scrape_result["skills"]
+            or scrape_result["failed_skill_urls"]
+            or any(row.get("parse_status") == "unresolved" for row in scrape_result["skills"])
+        ):
+            raise RuntimeError("技能图鉴抓取不完整，已停止全量更新")
+        matched, extra = match_nrc_records(scrape_result["sprites"], nrc_avatar_records)
+        missing_skills = [
+            nrc
+            for sprite, nrc in zip(scrape_result["sprites"], matched, strict=True)
+            if not sprite.get("skills")
+        ]
+        fetch_nrc_skills(
+            extra + missing_skills,
+            delay=params.delay,
+            progress_callback=lambda progress: _update_job_progress(job_id, progress),
+        )
+        avatar_download_summary = download_nrc_avatars(
+            nrc_avatar_records,
+            output_dir=raw_dir / "images" / "nrc_avatars",
+            force=full or params.force,
+            delay_seconds=min(max(params.delay * 0.2, 0.1), 0.5),
+            progress_callback=lambda progress: _update_job_progress(job_id, progress),
+        )
+        if avatar_download_summary["failed"]:
+            raise RuntimeError(
+                "新来源头像下载不完整，已停止导入以保护旧数据。"
+                f"失败 {avatar_download_summary['failed']}/{avatar_download_summary['total']} 张。"
+            )
+        avatar_merge_summary = merge_nrc_avatars_into_sprites(
+            scrape_result["sprites"], nrc_avatar_records
+        )
+        if params.write_artifacts:
+            avatar_file = "nrc_avatars_new_only.json" if partial else "nrc_avatars_raw.json"
+            (raw_dir / avatar_file).write_text(
+                json.dumps(nrc_avatar_records, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            raw_output.write_text(
+                json.dumps(scrape_result["sprites"], ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
         _update_job_progress(
             job_id,
             {
@@ -523,6 +609,8 @@ def run_rocom_update_job(job_id: str) -> None:
             data_version=params.data_version,
             image_mode="local" if params.with_images else "remote",
         )
+        if full:
+            validate_full_refresh(dataset, nrc_avatar_records)
         if params.write_artifacts:
             write_cleaned_dataset(dataset, cleaned_dir)
         _update_job_progress(
@@ -550,6 +638,7 @@ def run_rocom_update_job(job_id: str) -> None:
             dataset=dataset,
             commit=params.commit,
             refresh_static=params.refresh_static or params.update_mode == "full",
+            validate_nrc=full,
         )
         _update_job_progress(
             job_id,
@@ -570,6 +659,8 @@ def run_rocom_update_job(job_id: str) -> None:
             "cleaned_dir": str(cleaned_dir.resolve()) if params.write_artifacts else None,
             "remote_check": remote_check,
             "scrape_stats": scrape_result["stats"],
+            "nrc_avatar_download": avatar_download_summary,
+            "nrc_avatar_merge": avatar_merge_summary,
             "clean_stats": dataset.stats,
             "import_summary": import_summary,
             "project_rule_summary": project_rule_summary,
@@ -624,7 +715,6 @@ def get_project_bootstrap_status(cleaned_dir: str | None = None) -> dict[str, An
         for path in [
             *PROJECT_EFFECT_SEED_FILES,
             *PROJECT_SKILL_REVIEW_SEED_FILES,
-            EVOLUTION_CHAIN_SEED_FILE,
         ]
     ]
 
@@ -653,13 +743,11 @@ def get_project_bootstrap_status(cleaned_dir: str | None = None) -> dict[str, An
         and counts["type_effectiveness_rules"] > 0
     )
     has_project_rules = (
-        counts["effects"] > 0
-        and int(seed_rule_status.get("pending_count") or 0) == 0
+        counts["effects"] > 0 and int(seed_rule_status.get("pending_count") or 0) == 0
     )
-    has_evolution_chains = counts["evolution_chains"] > 0 and counts["evolution_stages"] > 0
     local_package_ready = all(item["exists"] for item in cleaned_files)
     seed_files_ready = all(item["exists"] for item in seed_files)
-    ready = has_static_data and has_project_rules and has_evolution_chains
+    ready = has_static_data and has_project_rules
     missing_required = []
     if counts["natures"] == 0:
         missing_required.append("核心性格")
@@ -669,8 +757,6 @@ def get_project_bootstrap_status(cleaned_dir: str | None = None) -> dict[str, An
         missing_required.append("BWIKI 静态数据：精灵、技能、可学习技能、属性克制")
     if not has_project_rules:
         missing_required.append("项目规则 seed：状态定义与人工技能分支")
-    if not has_evolution_chains:
-        missing_required.append("精灵进化链 seed：工作台形态切换候选")
     if not seed_files_ready:
         missing_required.append("仓库内项目 seed 文件")
 
@@ -731,13 +817,6 @@ def get_project_bootstrap_status(cleaned_dir: str | None = None) -> dict[str, An
                 "import_path": "一键初始化、本地 cleaned 导入和远程同步都会并入导入事务",
                 "auto_on_startup": False,
             },
-            {
-                "key": "evolution_chains",
-                "name": "精灵进化链 seed",
-                "source": "backend/app/seed/elf_evolution_chains.json",
-                "import_path": "一键初始化、本地 cleaned 导入和远程同步会并入导入事务",
-                "auto_on_startup": False,
-            },
         ],
     }
 
@@ -774,8 +853,7 @@ def run_project_bootstrap_local_job(job_id: str) -> None:
         ]
         if missing_seed_files:
             raise FileNotFoundError(
-                "项目 seed 文件缺失，无法完成初始化："
-                + "、".join(missing_seed_files)
+                "项目 seed 文件缺失，无法完成初始化：" + "、".join(missing_seed_files)
             )
 
         _update_job_progress(
@@ -936,6 +1014,7 @@ def _import_dataset_with_transaction(
     commit: bool,
     refresh_static: bool = False,
     ensure_core: bool = False,
+    validate_nrc: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any], str]:
     """导入数据集和项目规则种子，并按 commit 决定提交或回滚。"""
     init_db()
@@ -952,6 +1031,23 @@ def _import_dataset_with_transaction(
             dataset,
             refresh_static=refresh_static,
         )
+        if validate_nrc:
+            written = import_summary["elves_created"] + import_summary["elves_updated"]
+            if written != len(dataset.elves):
+                raise ValueError("精灵身份冲突或数据不完整，已回滚")
+            rows = list(
+                db.scalars(
+                    select(ElfDefinition).where(
+                        ElfDefinition.data_source == BILIGAME_ROCOM_SOURCE,
+                    )
+                )
+            )
+            for elf in rows:
+                if elf.deleted_at is not None:
+                    elf.avatar = ""
+            actual = [elf.avatar for elf in rows if elf.deleted_at is None]
+            if sorted(actual) != sorted(row["avatar"] for row in dataset.elves):
+                raise ValueError("数据库头像与本次精灵列表不一致，已回滚")
         project_rule_summary = import_project_seed_rules(db)
         if core_rule_summary is not None:
             project_rule_summary = {
@@ -970,6 +1066,34 @@ def _import_dataset_with_transaction(
         raise
     finally:
         db.close()
+
+
+def validate_full_refresh(dataset: CleanedDataset, records: list[dict[str, Any]]) -> None:
+    """避免不完整图鉴、重复映射或空技能池覆盖有效旧库。"""
+    expected = {
+        record[
+            "identity_key"
+        ]: f"/api/v1/assets/rocom/raw/images/nrc_avatars/{record['avatar_path']}"
+        for record in records
+    }
+    actual = {
+        json.loads(elf["forms_json"])["avatar_source"]["identity_key"]: elf["avatar"]
+        for elf in dataset.elves
+    }
+    elf_ids = {row["elf_id"] for row in dataset.elves}
+    if (
+        not records
+        or actual != expected
+        or len(expected) != len(records)
+        or len(set(expected.values())) != len(records)
+        or len(elf_ids) != len(records)
+        or len(dataset.elves) != len(records)
+    ):
+        raise ValueError("全量更新要求精灵、头像与来源记录一一对应")
+    if elf_ids != {row["elf_id"] for row in dataset.elf_skills}:
+        raise ValueError("存在空技能池，已停止全量更新")
+    if not dataset.type_effectiveness_rules:
+        raise ValueError("属性克制数据缺失，已停止全量更新")
 
 
 def _import_project_seed_rules_with_transaction(*, commit: bool) -> tuple[dict[str, Any], str]:
@@ -1011,12 +1135,10 @@ def import_project_seed_rules(db: Session) -> dict[str, Any]:
         summary = import_skill_rule_reviews(db, rows)
         review_summaries.append({"path": str(path), **summary})
 
-    evolution_chain_summary = import_evolution_chain_seed(db)
-
     return {
         "effect_seed_files": effect_summaries,
         "skill_review_seed_files": review_summaries,
-        "evolution_chains": evolution_chain_summary,
+        "evolution_chains": {"skipped": True},
     }
 
 

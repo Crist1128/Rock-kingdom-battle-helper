@@ -842,8 +842,8 @@
     "reviewed_at": "2026-07-05"
   },
   {
-    "skill_id": "rocom_skill_caa21aff33",
-    "skill_name": "冰封",
+    "skill_id": "rocom_skill_0f0429d168",
+    "skill_name": "冷凝",
     "review_status": "structured",
     "review_notes": "Structured: gain energy equal to enemy active freeze layers.",
     "hit_rule": {

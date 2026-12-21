@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
+  Crosshair,
   Database,
   Home,
   ListChecks,
@@ -37,6 +38,7 @@ const toolNavItems = [
 const secondaryNavItems = [
   { to: "/events", label: "事件日志", icon: Activity },
   { to: "/rules", label: "规则库", icon: Database },
+  { to: "/capture-calibration", label: "识屏校准", icon: Crosshair },
   { to: "/settings", label: "设置", icon: Settings },
 ];
 
@@ -286,6 +288,7 @@ export function Layout() {
 
 /** 顶栏战斗状态 HUD：有当前战斗时展示战斗名、回合数与阶段，并在战斗中轮询最新状态。 */
 function BattleHud() {
+  const { pathname } = useLocation();
   const { currentBattleId } = useAppStore();
   const battleQuery = useQuery({
     queryKey: ["battle", currentBattleId],
@@ -298,7 +301,8 @@ function BattleHud() {
     queryKey: ["battle-state", currentBattleId],
     queryFn: () => api.battles.state(currentBattleId!),
     enabled: Boolean(currentBattleId) && phase === "battle",
-    refetchInterval: 15_000,
+    // 工作台已按 10 秒刷新同一份状态，顶栏只在其他页面轮询。
+    refetchInterval: pathname === "/battle" ? false : 15_000,
     retry: false,
   });
 
@@ -306,6 +310,7 @@ function BattleHud() {
     battleQuery.data?.battle_name ??
     (currentBattleId ? compactId(currentBattleId) : null);
   const turnNumber = stateQuery.data?.battle.turn_number;
+  const destination = phase === "preparation" ? "/preparation" : "/battle";
 
   return (
     <header className="sticky top-0 z-40 flex h-12 items-center justify-between gap-4 border-b border-border/70 bg-background/70 px-6 backdrop-blur-md transition-colors duration-150">
@@ -339,13 +344,13 @@ function BattleHud() {
           </span>
         )}
       </div>
-      {currentBattleId ? (
+      {currentBattleId && pathname !== destination ? (
         <Link
-          to="/battle"
+          to={destination}
           className="flex shrink-0 items-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
         >
-          <Sword className="h-3.5 w-3.5" />
-          进入工作台
+          {phase === "preparation" ? <ListChecks className="h-3.5 w-3.5" /> : <Sword className="h-3.5 w-3.5" />}
+          {phase === "preparation" ? "继续准备" : "进入工作台"}
         </Link>
       ) : null}
     </header>

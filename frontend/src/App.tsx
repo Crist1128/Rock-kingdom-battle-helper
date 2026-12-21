@@ -20,6 +20,7 @@ const StarfallCalculatorPage = lazyPage(() => import("@/pages/StarfallCalculator
 const EventLogPage = lazyPage(() => import("@/pages/EventLogPage"), "EventLogPage");
 const RulesPage = lazyPage(() => import("@/pages/RulesPage"), "RulesPage");
 const SettingsPage = lazyPage(() => import("@/pages/SettingsPage"), "SettingsPage");
+const CaptureCalibrationPage = lazyPage(() => import("@/pages/CaptureCalibrationPage"), "CaptureCalibrationPage");
 
 function page(element: React.ReactNode) {
   return <Suspense fallback={<PageLoadingSkeleton />}>{element}</Suspense>;
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="starfall-calculator" element={page(<StarfallCalculatorPage />)} />
         <Route path="events" element={page(<EventLogPage />)} />
         <Route path="rules" element={page(<RulesPage />)} />
+        <Route path="capture-calibration" element={page(<CaptureCalibrationPage />)} />
         <Route path="settings" element={page(<SettingsPage />)} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

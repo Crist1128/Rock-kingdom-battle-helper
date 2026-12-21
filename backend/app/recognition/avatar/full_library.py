@@ -938,16 +938,20 @@ class AlphaTemplateRecognizer:
             warnings=warnings,
         )
 
-    def recognize_screenshot(self, screenshot_bgr: np.ndarray) -> RecognitionRunResult:
+    def recognize_screenshot(
+        self,
+        screenshot_bgr: np.ndarray,
+        slot_boxes: list[SlotBox] | None = None,
+    ) -> RecognitionRunResult:
         """识别整张准备页截图。"""
         if screenshot_bgr.ndim != 3 or screenshot_bgr.shape[2] != 3:
             raise ValueError("截图必须是 BGR 三通道图像")
         asset_map = {asset.visual_id: asset for asset in self.assets}
         screenshot_h, screenshot_w = screenshot_bgr.shape[:2]
-        slot_boxes = build_slot_boxes((screenshot_w, screenshot_h))
+        resolved_slot_boxes = slot_boxes or build_slot_boxes((screenshot_w, screenshot_h))
         slot_rois = [
             _prepare_slot_roi_features(screenshot_bgr, box)
-            for box in slot_boxes
+            for box in resolved_slot_boxes
         ]
         candidate_sizes = self._candidate_sizes((screenshot_w, screenshot_h))
         candidate_variants = self._variants_for_sizes(candidate_sizes)

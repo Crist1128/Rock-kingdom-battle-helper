@@ -282,7 +282,7 @@ def test_scrape_rocom_sprites_reports_progress(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(
         scraper,
         "parse_sprite_detail",
-        lambda entry, data_dir=None, force=False: {
+        lambda entry, data_dir=None, force=False, include_sprite_image=True: {
             **entry,
             "attributes": ["normal"],
             "stats": {},
@@ -300,7 +300,7 @@ def test_scrape_rocom_sprites_reports_progress(monkeypatch, tmp_path) -> None:
     monkeypatch.setattr(
         scraper,
         "parse_skill_detail",
-        lambda entry, data_dir=None, force=False: {
+        lambda entry, data_dir=None, force=False, include_sprite_image=True: {
             **entry,
             "attribute": "normal",
             "category": "physical",
@@ -338,7 +338,7 @@ def test_scrape_rocom_sprites_can_use_prefiltered_entries(monkeypatch, tmp_path)
     monkeypatch.setattr(
         scraper,
         "parse_sprite_detail",
-        lambda entry, data_dir=None, force=False: {
+        lambda entry, data_dir=None, force=False, include_sprite_image=True: {
             **entry,
             "attributes": ["normal"],
             "stats": {},

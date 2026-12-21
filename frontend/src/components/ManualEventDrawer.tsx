@@ -78,7 +78,7 @@ export function ManualEventDrawer({
         />
       ) : null}
       {battleId && state && activeDrawer === "resource" ? <ResourceForm battleId={battleId} state={state} defaultSide={drawerSide} onDone={() => { invalidate(); closeDrawer(); }} /> : null}
-      {battleId && state && activeDrawer === "effect" ? <EffectForm battleId={battleId} state={state} defaultSide={drawerSide} onDone={() => { invalidate(); closeDrawer(); }} /> : null}
+      {battleId && state && activeDrawer === "effect" ? <EffectForm battleId={battleId} state={state} defaultSide={drawerSide} onDone={async () => { await invalidate(); closeDrawer(); }} /> : null}
       {battleId && state && activeDrawer === "switch" ? <SwitchForm battleId={battleId} state={state} defaultSide={drawerSide ?? "self"} plannedAction={drawerSide ? plannedActionBySide?.[drawerSide] : undefined} onDone={() => { invalidate(); closeDrawer(); }} /> : null}
       {!battleId || !state ? <div className="text-sm text-muted-foreground">请先选择战斗并进入工作台。</div> : null}
     </Sheet>
@@ -129,6 +129,7 @@ function SkillUseForm({
   const [hitCountManuallyEdited, setHitCountManuallyEdited] = useState(false);
   const [hitCountPrefilledSkillId, setHitCountPrefilledSkillId] = useState<string | null>(null);
   const actorElfId = actorSide === "self" ? state.battle.self_active_elf_id : state.battle.enemy_active_elf_id;
+  const actor = state.elves.find((elf) => elf.side === actorSide && elf.elf_id === actorElfId);
   const targetElfId = targetSide === "self" ? state.battle.self_active_elf_id : state.battle.enemy_active_elf_id;
   const statusDamageDefenderElfId = statusDamageDefenderSide === "self" ? state.battle.self_active_elf_id : state.battle.enemy_active_elf_id;
   const statusDamageSourceSide: Side = actorSide === statusDamageDefenderSide ? (actorSide === "self" ? "enemy" : "self") : actorSide;
@@ -340,7 +341,7 @@ function SkillUseForm({
           setStatusDamageLayers(1);
           setRecordStatusDamage(false);
         }}
-        elfId={actorElfId}
+        elfId={actor?.effective_elf_id ?? actorElfId}
         resultsMode="focus"
       />
       {comboPrefill.isCombo ? (
@@ -939,6 +940,7 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
       <SideSelect label="攻击方" value={attackerSide} onChange={setAttackerSide} />
       <SideSelect label="防御方" value={defenderSide} onChange={setDefenderSide} />
       <SkillSearchSelect
+        elfId={attackerElf?.effective_elf_id ?? attackerElfId}
         label="技能"
         value={skillId}
         onChange={(id, item) => {
@@ -965,7 +967,7 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
             label="防御/应对技能"
             value={defenseSkillId}
             onChange={(id) => setDefenseSkillId(id)}
-            elfId={defenderElfId}
+            elfId={defenderElf?.effective_elf_id ?? defenderElfId}
             resultsMode="focus"
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1232,7 +1234,7 @@ function EffectForm({ battleId, state, defaultSide, onDone }: { battleId: string
     const normalized = Math.max(1, value || 1);
     setLayers(selectedEffect?.max_layers ? Math.min(normalized, selectedEffect.max_layers) : normalized);
   };
-  const mutation = useMutation({ mutationFn: () => api.effects.apply({
+  const mutation = useMutation({ mutationKey: ["battle-effects", battleId], mutationFn: () => api.effects.apply({
     battle_id: battleId,
     effect_id: effectId!,
     owner_scope: ownerScope,
@@ -1275,7 +1277,7 @@ function EffectForm({ battleId, state, defaultSide, onDone }: { battleId: string
           {layerSummary.hasStructuredRule ? (
             <div className="mt-1 space-y-1">
               <div>规则：{layerSummary.ruleTexts.join("；")}</div>
-              <div>当前：{layerSummary.layerText}，最终 {layerSummary.finalTexts.join("；")}</div>
+              <div>本次输入 {layerSummary.layerText}，对应 {layerSummary.finalTexts.join("；")}</div>
             </div>
           ) : (
             <div className="mt-1 text-muted-foreground">

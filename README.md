@@ -17,6 +17,7 @@
 - 使用静态规则、状态规则、技能分支和伤害公式估算理论伤害；
 - 将 Observation、手动伤害事件和自动结算写入实时估计 evidence，用于推算敌方默认配置与可能面板；
 - 提供独立于战斗工作台的伤害计算器，支持手动选择攻防双方、技能、性格资质、状态修正和扣血百分比反推；
+- 独立伤害计算器支持一次性中文语音/文本全量填充：本地词典先归一火狗/翼王/法攻等口语，随后按数据库实体和统一默认配置调用只读伤害计算；DeepSeek 可选启用以处理更复杂的模糊表述。
 - 为后续图像识别、自动识别头像/状态/技能信息预留数据与流程基础。
 
 本仓库仍处于开发阶段，伤害公式、状态结算和复杂技能规则会持续校正。涉及未确认机制时，系统应保留 `unknown_factors` 或低置信说明，避免用伪公式硬排除候选。
@@ -109,6 +110,8 @@ Rock-kingdom-battle-helper/
   docs/                    # 需求、设计、规则、复杂分支清单
   data/                    # 本地数据库和爬虫数据，通常不应提交大体积数据
   scripts/                 # 开发脚本
+  tools/
+    capture-agent/         # Rust 桌面识屏捕获 Agent 原型
 ```
 
 ---
@@ -149,6 +152,27 @@ http://127.0.0.1:5173
 - 独立伤害计算器：侧边栏“伤害计算器”，也可访问 `/damage-calculator`。
 - 透明模板库头像识别原型：`python recognize_full_library.py --screenshot ... --avatars ... --output ...`；输出目录会包含 `comparison/slot_{n}_detail.png` 和 `comparison/slot_{n}_top2.png` 方便人工看抠像效果。
 
+### 桌面捕获 Agent 原型
+
+高频识屏不直接放在浏览器前端中执行。当前新增独立 Rust 原型 `tools/capture-agent`，先用于验证 Windows Graphics Capture 支持和窗口枚举：
+
+```powershell
+cd tools/capture-agent
+$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
+cargo run -- env-check
+cargo run -- list-windows
+```
+
+后续稳定帧流阶段应由该 Agent 负责锁定游戏窗口、抓帧、裁剪 ROI 和变化检测；现有 FastAPI/React/SQLite 继续负责识别调度、人工确认、战斗记录和持久化摘要。
+
+如需测试当前是否能读取到游戏窗口，可先启动游戏窗口，再运行：
+
+```powershell
+scripts\test_capture_agent.cmd 洛克王国：世界
+```
+
+脚本默认按游戏进程名 `NRC-Win64-Shipping` 匹配，避免 `.cmd` 默认中文参数在部分 CMD 环境变成问号；也可以显式传入 `洛克王国：世界` 或窗口 PID。脚本结束前会停留，方便双击运行时查看结果；如需命令行自动返回，可追加 `/nopause`。脚本会把最近一次读取状态写入 `data/capture_agent/status.json`，把单帧截图写入 `data/capture_agent/latest_capture.png`。前端设置页的“桌面识屏读取测试”卡片可以刷新并展示该状态和截图。该测试仅验证读屏链路，不会自动识别或写入战斗事件。
+
 ### 一键启动（Windows）
 
 仓库根目录下可双击：
@@ -173,6 +197,7 @@ python -m pytest -q
 
 ```powershell
 cd frontend
+npm.cmd test
 npm.cmd run typecheck
 npm.cmd run build
 ```

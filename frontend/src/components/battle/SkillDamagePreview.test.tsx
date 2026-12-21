@@ -1,0 +1,143 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { EnergyPips } from "@/components/EnergyPips";
+import type { BattleElfStateDict, BattleSkillSlotDict, SkillDamageTargetPreview } from "@/types/api";
+import { damageDisplay } from "./damageDisplay";
+import { SkillDamagePreview } from "./SkillDamagePreview";
+
+const active: SkillDamageTargetPreview = {
+  side: "enemy", elf_id: "enemy1", elf_name: "场上精灵", is_active_target: true,
+  status: "calculated", single_damage: 20, hit_count: 3, total_damage: 60, damage_percent: 30,
+};
+const bench: SkillDamageTargetPreview = {
+  side: "enemy", elf_id: "enemy2", elf_name: "场下精灵",
+  status: "calculated", single_use_total_damage: 45, effective_use_count: 2,
+  effective_total_damage: 90, effective_total_damage_percent: 50,
+};
+const slot: BattleSkillSlotDict = {
+  slot_id: "slot1", battle_id: "battle", side: "self", elf_id: "self1", slot_index: 0, skill_id: "skill1", skill_name: "三连击",
+  damage_preview: { status: "resolved", current_target: active, targets: [active, bench] },
+};
+
+afterEach(cleanup);
+
+describe("工作台伤害预览", () => {
+  const enemy: BattleElfStateDict = {
+    battle_id: "battle", side: "enemy", elf_id: active.elf_id, elf_name: active.elf_name,
+    current_hp_percent: 30,
+  };
+  const reserve = { ...enemy, elf_id: bench.elf_id, elf_name: bench.elf_name, current_hp_percent: 55 };
+
+  function card(refreshing = false, skill = slot, onSelect = vi.fn()) {
+    const bench = [
+      { ...reserve, elf_id: "missing", elf_name: "未知精灵" },
+      { ...reserve, effective_elf_id: "form", effective_elf_name: "变化形态", current_hp_percent: 50 },
+      { ...reserve, elf_id: "defeated", elf_name: "退场精灵", is_defeated: true },
+    ];
+    return <SkillDamagePreview slot={skill} view={{ defender: enemy, bench, refreshing, onSelect }}>
+      技能描述
+    </SkillDamagePreview>;
+  }
+
+  it("按整次行动的总伤害判断，恰好等于剩余血量也提示", () => {
+    expect(damageDisplay(active, { current_hp_value: 60 }).knockout).toBe("estimated");
+    expect(damageDisplay(active, { current_hp_value: 61 }).knockout).toBe("short");
+    expect(damageDisplay(bench, { current_hp_value: 90 }).knockout).toBe("estimated");
+    expect(damageDisplay({ ...bench, effective_total_damage: null, effective_total_damage_percent: null },
+      { current_hp_value: 40 }).knockout).toBe("unknown");
+    expect(damageDisplay(active, enemy).knockout).toBe("estimated");
+  });
+
+  it("倒下、血量不明、估算冲突或存在未知因素时不提示理论斩杀", () => {
+    expect(damageDisplay(active, { current_hp_value: 0 }).knockout).toBe("defeated");
+    expect(damageDisplay(active, { is_defeated: true }).knockout).toBe("defeated");
+    expect(damageDisplay(active).knockout).toBe("unknown");
+    expect(damageDisplay(active, { current_hp_value: 61, current_hp_percent: 20 }).knockout).toBe("unknown");
+    expect(damageDisplay({ ...active, unknown_factors: ["天气"] }, enemy).knockout).toBe("uncertain");
+    expect(damageDisplay({ ...active, status: "formula_unavailable" }, enemy).knockout).toBe("unknown");
+  });
+
+  it("按总伤害与最大生命比较，避免显示百分比四舍五入造成误判", () => {
+    expect(damageDisplay({ ...active, total_damage: 10000, defender_max_hp: 30001, damage_percent: 33.33 },
+      { current_hp_percent: 33.333 }).knockout).toBe("short");
+  });
+
+  it("技能卡突出当前伤害，明细和行动选择互不干扰", () => {
+    const onSelect = vi.fn();
+    render(<SkillDamagePreview slot={slot} view={{ defender: enemy, refreshing: false, onSelect }}>
+      技能描述
+    </SkillDamagePreview>);
+    expect(screen.getByText("理论斩杀")).toBeTruthy();
+    expect(screen.getByText("30%")).toBeTruthy();
+    expect(screen.getByText("60 HP")).toBeTruthy();
+    expect(screen.queryByText("场下精灵")).toBeNull();
+    fireEvent.click(screen.getByText("技能信息"));
+    expect(screen.getByText(/单段 20 × 3 段/).closest("details")?.open).toBe(true);
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("三连击"));
+    expect(onSelect).toHaveBeenCalledWith(slot);
+  });
+
+  it("悬停才展示场下，按原始 ID 对应形态，查看伤害不选择技能", () => {
+    const onSelect = vi.fn();
+    render(card(false, slot, onSelect));
+    const trigger = screen.getByRole("button", { name: "场下伤害" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.mouseEnter(trigger);
+    const popup = screen.getByRole("tooltip");
+    const rows = within(popup).getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    expect(rows[0].textContent).toContain("暂无可用伤害");
+    expect(rows[1].textContent).toContain("变化形态");
+    expect(within(rows[1]).getByText("50%")).toBeTruthy();
+    expect(within(rows[1]).getByText("90 HP")).toBeTruthy();
+    expect(within(rows[1]).getByText("理论斩杀")).toBeTruthy();
+    expect(rows[2].textContent).toContain("已倒下");
+    fireEvent.mouseLeave(trigger, { relatedTarget: popup });
+    expect(screen.getByRole("tooltip")).toBeTruthy();
+    fireEvent.mouseLeave(popup);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("聚焦或点按均能查看，重算不残留威胁或伤害，Esc 和外部点击可关闭", () => {
+    const incoming = { ...slot, side: "enemy" as const };
+    const { rerender } = render(card(false, incoming));
+    const trigger = screen.getByText("场下伤害");
+    fireEvent.focus(trigger);
+    const popup = within(screen.getByRole("tooltip"));
+    expect(popup.getByText("斩杀威胁")).toBeTruthy();
+    rerender(card(true, incoming));
+    expect(popup.queryByText("90 HP")).toBeNull();
+    expect(popup.queryByText("斩杀威胁")).toBeNull();
+    rerender(card(false, { ...incoming, damage_preview: { status: "resolved", targets: [
+      { ...bench, unknown_factors: ["天气"] },
+    ] } }));
+    expect(popup.getByText("可能斩杀")).toBeTruthy();
+    fireEvent.keyDown(trigger, { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    fireEvent.click(trigger);
+    expect(screen.getByRole("tooltip")).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("当前面板缺失时仍可查看场下伤害，非攻击技能不显示入口", () => {
+    const missing = { ...active, status: "formula_unavailable", missing_parts: ["防御面板"] };
+    const { rerender } = render(card(false, { ...slot, damage_preview: { status: "resolved", targets: [bench, missing] } }));
+    expect(screen.getAllByText("缺 防御面板").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByText("场下伤害"));
+    expect(screen.getByText("90 HP")).toBeTruthy();
+    rerender(card(false, { ...slot, damage_preview: { status: "not_attack_skill" } }));
+    expect(screen.queryByText("场下伤害")).toBeNull();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("能量到 99 时图形数量固定", () => {
+    const { container, rerender } = render(<EnergyPips value={1} />);
+    const count = container.querySelectorAll("span").length;
+    rerender(<EnergyPips value={99} />);
+    expect(screen.getByText("99/99")).toBeTruthy();
+    expect(container.querySelectorAll("span")).toHaveLength(count);
+  });
+});

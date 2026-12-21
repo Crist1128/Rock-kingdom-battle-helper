@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -40,16 +40,24 @@ const STAT_KEYS = [
 
 const TALENT_OPTIONS = [0, 7, 8, 9, 10] as const;
 
+interface DefaultConfigPayload {
+  preset: "custom_auto_talents" | "custom_manual_talents";
+  nature_id: string;
+  individual_talent_distribution: IndividualTalentInput;
+}
+
 export function EstimatePanel({
   battleId,
   elfId,
+  elfName,
+  onReturnToActive,
   onEstimateChange,
-  onDefaultConfigRefreshingChange,
 }: {
   battleId?: string | null;
   elfId?: string | null;
+  elfName?: string | null;
+  onReturnToActive?: () => void;
   onEstimateChange?: (selection: EstimatePanelSelection) => void;
-  onDefaultConfigRefreshingChange?: (refreshing: boolean) => void;
 }) {
   const queryClient = useQueryClient();
   const [defaultNatureId, setDefaultNatureId] = useState("");
@@ -57,6 +65,9 @@ export function EstimatePanel({
   const [talentMode, setTalentMode] = useState<"auto" | "manual">("auto");
   const [defaultFormTouched, setDefaultFormTouched] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [autoSaveRetryNonce, setAutoSaveRetryNonce] = useState(0);
+  const [autoSaveScheduled, setAutoSaveScheduled] = useState(false);
+  const lastAutoSaveKey = useRef<string | null>(null);
   const enabled = Boolean(battleId && elfId);
   const estimateQuery = useQuery({
     queryKey: ["enemy-estimate", battleId, elfId],
@@ -71,26 +82,22 @@ export function EstimatePanel({
   const natures = useQuery({ queryKey: ["natures", "estimate-panel"], queryFn: () => api.natures.list({ limit: 100 }) });
   const natureMap = useMemo(() => new Map((natures.data ?? []).map((nature) => [nature.nature_id, nature.nature_name])), [natures.data]);
   const updateDefaultConfigMutation = useMutation({
-    onMutate: () => {
-      onDefaultConfigRefreshingChange?.(true);
-    },
-    mutationFn: () =>
-      api.estimates.updateDefaultConfig(battleId!, elfId!, {
+    mutationKey: ["enemy-default-config", battleId, elfId],
+    mutationFn: (payload: DefaultConfigPayload) =>
+      api.estimates.updateDefaultConfig(battleId!, elfId!, payload),
+    onSuccess: async (result, payload) => {
+      queryClient.setQueryData(["enemy-estimate", battleId, elfId], result);
+      const currentPayload: DefaultConfigPayload = {
         preset: talentMode === "auto" ? "custom_auto_talents" : "custom_manual_talents",
         nature_id: defaultNatureId,
         individual_talent_distribution: defaultTalents,
-      }),
-    onSuccess: async (result) => {
-      queryClient.setQueryData(["enemy-estimate", battleId, elfId], result);
-      setDefaultFormTouched(false);
+      };
+      if (JSON.stringify(payload) === JSON.stringify(currentPayload)) setDefaultFormTouched(false);
       await queryClient.invalidateQueries({
         queryKey: ["battle-state", battleId],
         refetchType: "active",
       });
       queryClient.invalidateQueries({ queryKey: ["enemy-estimate", battleId, elfId] });
-    },
-    onSettled: () => {
-      onDefaultConfigRefreshingChange?.(false);
     },
   });
 
@@ -109,7 +116,7 @@ export function EstimatePanel({
       ? "base_talent"
       : "unknown";
   const evidenceItems = (estimateEvidenceQuery.data ?? []).slice(0, 6);
-const disallowedPositiveStats = useMemo(
+  const disallowedPositiveStats = useMemo(
     () => disallowedPositiveStatsForSelection(estimate?.stat_constraints),
     [estimate?.stat_constraints],
   );
@@ -144,10 +151,6 @@ const disallowedPositiveStats = useMemo(
     () => buildConstraintItems(estimate?.stat_constraints),
     [estimate?.stat_constraints],
   );
-  const defaultPanelItems = useMemo(
-    () => buildPanelItems(estimate?.default_panel),
-    [estimate?.default_panel],
-  );
   const recommendedBloodlines = useMemo(
     () => stringListFromUnknown(estimate?.default_config?.recommended_bloodlines),
     [estimate?.default_config],
@@ -156,8 +159,41 @@ const disallowedPositiveStats = useMemo(
     defaultNatureId
     && defaultNatureAllowed
     && defaultTalentAllowed
-    && !updateDefaultConfigMutation.isPending,
   );
+
+  useEffect(() => {
+    if (!defaultFormTouched || !canSaveDefaultConfig || updateDefaultConfigMutation.isPending) {
+      setAutoSaveScheduled(false);
+      return undefined;
+    }
+    const payload: DefaultConfigPayload = {
+      preset: talentMode === "auto" ? "custom_auto_talents" : "custom_manual_talents",
+      nature_id: defaultNatureId,
+      individual_talent_distribution: defaultTalents,
+    };
+    const key = JSON.stringify(payload);
+    if (lastAutoSaveKey.current === key) {
+      setAutoSaveScheduled(false);
+      return undefined;
+    }
+    setAutoSaveScheduled(true);
+    const timer = window.setTimeout(() => {
+      setAutoSaveScheduled(false);
+      if (updateDefaultConfigMutation.isPending) return;
+      lastAutoSaveKey.current = key;
+      updateDefaultConfigMutation.mutate(payload);
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [
+    autoSaveRetryNonce,
+    canSaveDefaultConfig,
+    defaultFormTouched,
+    defaultNatureId,
+    defaultTalents,
+    talentMode,
+    updateDefaultConfigMutation.isPending,
+    updateDefaultConfigMutation.mutate,
+  ]);
 
   useEffect(() => {
     setDefaultNatureId("");
@@ -165,6 +201,8 @@ const disallowedPositiveStats = useMemo(
     setTalentMode("auto");
     setDefaultFormTouched(false);
     setAdvancedOpen(false);
+    setAutoSaveScheduled(false);
+    lastAutoSaveKey.current = null;
   }, [battleId, elfId]);
 
   useEffect(() => {
@@ -261,12 +299,17 @@ const disallowedPositiveStats = useMemo(
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <CardTitle className="text-base">敌方默认配置</CardTitle>
-            <CardDescription className="truncate text-xs">{compactId(elfId)}</CardDescription>
+            <CardDescription className="truncate text-xs" title={elfId}>
+              {elfName ?? compactId(elfId)} · {onReturnToActive ? "场下" : "场上"}
+            </CardDescription>
           </div>
           <Badge variant={estimate?.default_config ? "success" : "outline"}>
             {estimate?.default_config ? "已设置" : "未设置"}
           </Badge>
         </div>
+        {onReturnToActive && (
+          <Button variant="outline" size="sm" onClick={onReturnToActive}>返回场上精灵</Button>
+        )}
       </CardHeader>
       <CardContent className="space-y-3 p-3 pt-0">
         <div className="rounded-xl border bg-raised/60 p-3">
@@ -372,45 +415,55 @@ const disallowedPositiveStats = useMemo(
                 ) : null}
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1">
               {STAT_KEYS.map((statKey) => (
-                <label key={statKey} className="text-xs font-medium">
-                  {statName(statKey)}
-                  <Select
-                    className="mt-1 h-9"
-                    value={String(defaultTalents[statKey])}
-                    onChange={(event) => {
+                <div key={statKey} className="min-w-0 rounded-lg border bg-background/55 p-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={defaultTalents[statKey] > 0 ? "secondary" : "outline"}
+                    aria-pressed={defaultTalents[statKey] > 0}
+                    aria-label={`${statName(statKey)}资质快捷切换`}
+                    className="h-8 w-full justify-between gap-0.5 whitespace-nowrap px-1 text-[11px]"
+                    onClick={() => {
                       setDefaultTalents((current) => ({
                         ...current,
-                        [statKey]: clampTalentInput(
-                          event.target.value,
-                          preferredDefaultStat === statKey ? 7 : 0,
-                        ),
+                        [statKey]: current[statKey] === 0 ? 10 : 0,
                       }));
                       setTalentMode("manual");
                       setDefaultFormTouched(true);
                     }}
                   >
-                    {talentOptionsFor(statKey, preferredDefaultStat).map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
+                    <span>{statName(statKey)}</span>
+                    <Badge variant="outline" className="px-0.5 py-0 text-[10px]">{defaultTalents[statKey]}</Badge>
+                  </Button>
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-center text-[9px] text-muted-foreground hover:text-foreground">
+                      精确选择
+                    </summary>
+                    <label className="mt-1 block text-[10px] text-muted-foreground">
+                      资质
+                      <Select
+                        className="mt-1 h-8 px-1 py-0 text-xs"
+                        value={String(defaultTalents[statKey])}
+                        onChange={(event) => {
+                          setDefaultTalents((current) => ({
+                            ...current,
+                            [statKey]: clampTalentInput(event.target.value),
+                          }));
+                          setTalentMode("manual");
+                          setDefaultFormTouched(true);
+                        }}
+                      >
+                        {TALENT_OPTIONS.map((value) => (
+                          <option key={value} value={value}>{value}</option>
+                        ))}
+                      </Select>
+                    </label>
+                  </details>
+                </div>
               ))}
             </div>
-            {defaultPanelItems.length > 0 ? (
-              <div className="grid grid-cols-3 gap-2">
-                {defaultPanelItems.map((item) => (
-                  <Metric key={item.statKey} label={statName(item.statKey)} value={item.value} />
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border bg-raised/60 p-3 text-xs text-muted-foreground">
-                保存后显示默认六维面板，仅用于展示。
-              </div>
-            )}
             <div className="rounded-xl border bg-raised/60 p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">热门血脉</span>
@@ -432,16 +485,41 @@ const disallowedPositiveStats = useMemo(
                 </div>
               )}
             </div>
-            <Button
-              variant="secondary"
-              disabled={!canSaveDefaultConfig || !defaultNatureAllowed}
-              onClick={() => updateDefaultConfigMutation.mutate()}
-            >
-              {updateDefaultConfigMutation.isPending ? "保存并刷新理论伤害中..." : "保存默认配置"}
-            </Button>
+            <div className="flex items-center justify-between gap-3 rounded-lg border bg-background/70 px-3 py-2 text-xs">
+              <span className="text-muted-foreground">配置修改后自动保存并重算理论伤害</span>
+              {updateDefaultConfigMutation.isPending ? (
+                <Badge variant="secondary" className="shrink-0 animate-pulse">计算中</Badge>
+              ) : autoSaveScheduled ? (
+                <Badge variant="outline" className="shrink-0">待计算</Badge>
+              ) : updateDefaultConfigMutation.isError ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 shrink-0"
+                  onClick={() => {
+                    lastAutoSaveKey.current = null;
+                    setAutoSaveRetryNonce((value) => value + 1);
+                  }}
+                >
+                  重试
+                </Button>
+              ) : canSaveDefaultConfig ? (
+                <Badge variant="success" className="shrink-0">已同步</Badge>
+              ) : !defaultNatureId ? (
+                <Badge variant="outline" className="shrink-0">选择性格后计算</Badge>
+              ) : !defaultTalentAllowed ? (
+                <Badge variant="warning" className="shrink-0">推荐正资质需至少 7</Badge>
+              ) : (
+                <Badge variant="outline" className="shrink-0">等待有效配置</Badge>
+              )}
+            </div>
             {updateDefaultConfigMutation.isPending ? (
               <div className="rounded-xl border border-info/25 bg-info/10 p-2 text-xs text-info">
-                正在用新的默认配置重算工作台理论伤害，刷新完成前会隐藏旧伤害数值。
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-info" />
+                  正在用新配置重算理论伤害，完成前暂时隐藏旧数值。
+                </span>
               </div>
             ) : null}
             {updateDefaultConfigMutation.error ? (
@@ -815,21 +893,6 @@ function formatConstraintConfidence(confidence: string) {
   return confidence;
 }
 
-interface PanelDisplayItem {
-  statKey: string;
-  value: number;
-}
-
-function buildPanelItems(raw: Record<string, unknown> | null | undefined): PanelDisplayItem[] {
-  if (!raw) return [];
-  const items: PanelDisplayItem[] = [];
-  for (const statKey of STAT_KEYS) {
-    const value = asFiniteNumber(raw[statKey]);
-    if (value !== null) items.push({ statKey, value });
-  }
-  return items;
-}
-
 function parseDefaultTalents(raw: unknown): IndividualTalentInput {
   if (!isRecord(raw)) return { ...EMPTY_TALENTS };
   const talents = { ...EMPTY_TALENTS };
@@ -839,24 +902,15 @@ function parseDefaultTalents(raw: unknown): IndividualTalentInput {
   return talents;
 }
 
-function clampTalentInput(value: unknown, minValue = 0): number {
+function clampTalentInput(value: unknown): number {
   const parsed = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(parsed)) return minValue;
+  if (!Number.isFinite(parsed)) return 0;
   const truncated = Math.trunc(parsed);
   if (truncated >= 10) return 10;
   if (truncated >= 9) return 9;
   if (truncated >= 8) return 8;
   if (truncated >= 7) return 7;
-  return minValue >= 7 ? 7 : 0;
-}
-
-function talentOptionsFor(
-  statKey: keyof IndividualTalentInput,
-  preferredStat: keyof IndividualTalentInput | null,
-) {
-  return preferredStat === statKey
-    ? TALENT_OPTIONS.filter((value) => value >= 7)
-    : TALENT_OPTIONS;
+  return 0;
 }
 
 interface NatureGroup {

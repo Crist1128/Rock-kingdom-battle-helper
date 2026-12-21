@@ -121,6 +121,45 @@ def test_setup_lineup_initializes_energy_and_common_skill(
         assert DEFAULT_COMMON_SKILL_ID in loads_json(self_state.confirmed_skill_ids_json, [])
 
 
+def test_existing_battle_uses_current_avatars_without_rewriting_state(
+    session_factory: sessionmaker[Session],
+) -> None:
+    """图鉴换图后，旧对局的原始和局内形态都能加载新图，缺图时保留历史地址。"""
+    with session_factory() as session:
+        _seed_static_rules(session)
+        session.flush()
+        original = session.get(ElfDefinition, "elf_self")
+        form = session.get(ElfDefinition, "elf_enemy")
+        assert original and form
+        original.avatar = "/api/v1/assets/rocom/raw/images/nrc_avatars/base.png"
+        form.avatar = "/api/v1/assets/rocom/raw/images/nrc_avatars/form.png"
+        session.flush()
+        state = BattleElfState(
+            state_id="state_old",
+            battle_id="battle_old",
+            side="self",
+            elf_id=original.elf_id,
+            elf_name=original.elf_name,
+            avatar="old.png",
+            panel_stats_json="{}",
+        )
+        service = BattleService(session)
+        item = service._battle_elf_state_dicts([state], [])[0]
+        assert item["avatar"] == item["effective_avatar"] == original.avatar
+
+        state.runtime_form_elf_id = form.elf_id
+        state.runtime_form_avatar = "old_form.png"
+        item = service._battle_elf_state_dicts([state], [])[0]
+        assert item["avatar"] == original.avatar
+        assert item["runtime_form_avatar"] == item["effective_avatar"] == form.avatar
+        assert (state.avatar, state.runtime_form_avatar) == ("old.png", "old_form.png")
+
+        form.avatar = ""
+        session.flush()
+        item = service._battle_elf_state_dicts([state], [])[0]
+        assert item["effective_avatar"] == "old_form.png"
+
+
 def test_skill_runtime_supports_missing_hp_dynamic_energy_cost(
     session_factory: sessionmaker[Session],
 ) -> None:

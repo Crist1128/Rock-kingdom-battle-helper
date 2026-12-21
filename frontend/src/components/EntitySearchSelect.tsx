@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { buildEffectLayerSummary } from "@/lib/effectLayerSummary";
 import type { EffectDefinitionOut, ElfDefinitionOut, SkillDefinitionOut } from "@/types/api";
@@ -7,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
-import { cn, compactId, dataVersionName, effectCategoryName, elementTypeName, elementTypeNames, elfElementTypes, filterDevElves, ownerScopeName, skillCategoryName } from "@/lib/utils";
+import { ElementTypeChip } from "@/components/ElementTypeChip";
+import { cn, effectCategoryName, elementTypeNames, elfElementTypes, filterDevElves, ownerScopeName, skillCategoryName } from "@/lib/utils";
 
 interface BaseProps<T> {
   label: string;
@@ -21,250 +23,289 @@ interface SkillSearchSelectProps extends BaseProps<SkillDefinitionOut> {
   elfId?: string | null;
 }
 
-export function ElfSearchSelect({
-  label,
-  value,
-  onChange,
-  placeholder,
-  resultsMode = "always",
-}: BaseProps<ElfDefinitionOut>) {
-  const [q, setQ] = useState("");
-  const { data = [], isLoading } = useQuery({ queryKey: ["elves", q], queryFn: () => api.elves.list({ q, limit: 50 }) });
-  const selectedDetail = useQuery({
-    queryKey: ["elf", value],
-    queryFn: () => api.elves.get(value ?? ""),
-    enabled: Boolean(value) && !data.some((item) => item.elf_id === value),
-    retry: false,
-  });
-  const filtered = filterDevElves(data);
-  const displayItems = filtered.length > 0 ? filtered : data;
-  const selected = data.find((item) => item.elf_id === value) ?? selectedDetail.data;
+export function ElfSearchSelect(props: BaseProps<ElfDefinitionOut>) {
   return (
-    <SearchSelectShell
-      label={label}
-      q={q}
-      setQ={setQ}
-      placeholder={placeholder ?? "搜索精灵名称"}
-      selectedText={selected?.elf_name ?? value ?? "未选择"}
-      loading={isLoading}
-      selected={Boolean(selected)}
-      resultsMode={resultsMode}
-    >
-      {displayItems.map((elf) => {
-        const elements = elfElementTypes(elf);
-        const isSelected = elf.elf_id === value;
-        return (
-          <button
-            key={elf.elf_id}
-            className={cn(
-              "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-muted",
-              isSelected && "border border-primary bg-primary/10 shadow-sm",
-            )}
-            onClick={() => onChange(elf.elf_id, elf)}
-            type="button"
-          >
-            <AvatarImage src={elf.avatar} alt={elf.elf_name} fallback={elf.elf_name} className="h-9 w-9" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{elf.elf_name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{elementTypeNames(elements)} · 速度种族 {elf.base_speed_talent}</span>
+    <SearchSelect
+      {...props}
+      placeholder={props.placeholder ?? "搜索精灵名称"}
+      listKey={["elves"]}
+      detailKey="elf"
+      getDetail={api.elves.get}
+      search={async (q) => {
+        const data = await api.elves.list({ q, limit: 50 });
+        const filtered = filterDevElves(data);
+        return filtered.length ? filtered : data;
+      }}
+      getId={(elf) => elf.elf_id}
+      getName={(elf) => elf.elf_name}
+      emptyText="没有匹配精灵"
+      renderItem={(elf) => (
+        <>
+          <AvatarImage src={elf.avatar} alt="" fallback={elf.elf_name} className="h-9 w-9" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium">{elf.elf_name}</span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {elementTypeNames(elfElementTypes(elf))} · 速度种族 {elf.base_speed_talent}
             </span>
-            {isSelected ? <Badge>已选</Badge> : <Badge variant={elf.data_version === "dev" ? "warning" : "outline"}>{dataVersionName(elf.data_version)}</Badge>}
-          </button>
-        );
-      })}
-      {!isLoading && displayItems.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">没有匹配精灵。</div> : null}
-    </SearchSelectShell>
+          </span>
+          {elf.data_version === "dev" && <Badge variant="warning">开发数据</Badge>}
+        </>
+      )}
+    />
   );
 }
 
-export function SkillSearchSelect({
-  label,
-  value,
-  onChange,
-  placeholder,
-  elfId,
-  resultsMode = "always",
-}: SkillSearchSelectProps) {
-  const [q, setQ] = useState("");
-  const globalSkills = useQuery({ queryKey: ["skills", q], queryFn: () => api.skills.list({ q, limit: 100 }) });
-  const learnableSkills = useQuery({
-    queryKey: ["elf", elfId, "skills", q],
-    queryFn: () => api.elves.skills(elfId ?? "", { q, limit: 500 }),
-    enabled: Boolean(elfId),
-    retry: false,
-  });
-  const selectedDetail = useQuery({
-    queryKey: ["skill", value],
-    queryFn: () => api.skills.get(value ?? ""),
-    enabled: Boolean(value),
-    retry: false,
-  });
+type SkillOption = SkillDefinitionOut & { outsidePool?: boolean };
 
-  const canUseLearnableSkills = Boolean(elfId) && !learnableSkills.isError && (learnableSkills.data?.length ?? 0) > 0;
-  const data = canUseLearnableSkills ? learnableSkills.data ?? [] : globalSkills.data ?? [];
-  const selected = data.find((item) => item.skill_id === value) ?? selectedDetail.data;
-  const isLoading = canUseLearnableSkills ? learnableSkills.isLoading : globalSkills.isLoading;
+async function matchingSkills(q: string, elfId?: string | null) {
+  const matches: SkillDefinitionOut[] = [];
+  const limit = 500;
+  while (true) {
+    const params = { q, limit, offset: matches.length };
+    const page = await (elfId ? api.elves.skills(elfId, params) : api.skills.list(params));
+    matches.push(...page);
+    if (page.length < limit) return matches;
+  }
+}
 
+async function skillOptions(q: string, elfId?: string | null): Promise<SkillOption[]> {
+  if (!elfId) return q ? matchingSkills(q) : api.skills.list({ q, limit: 100 });
+  if (!q) return matchingSkills(q, elfId);
+  const [learnable, all] = await Promise.all([matchingSkills(q, elfId), matchingSkills(q)]);
+  const known = new Set(learnable.map((skill) => skill.skill_id));
+  const extra = all.filter((skill) => !known.has(skill.skill_id));
+  return [...learnable, ...extra.map((skill) => ({ ...skill, outsidePool: true }))];
+}
+
+export function SkillSearchSelect({ elfId, ...props }: SkillSearchSelectProps) {
   return (
-    <SearchSelectShell
-      label={label}
-      q={q}
-      setQ={setQ}
-      placeholder={placeholder ?? "搜索技能名称"}
-      selectedText={selected?.skill_name ?? value ?? "未选择"}
-      loading={isLoading}
-      selected={Boolean(selected)}
-      resultsMode={resultsMode}
-    >
-      {elfId ? (
-        <div className="px-3 py-2 text-xs text-muted-foreground">
-          {canUseLearnableSkills ? "当前显示所选精灵的可学习技能。" : "后端未提供精灵可学习技能接口时，会暂时退回全局技能搜索。"}
-        </div>
-      ) : null}
-      {data.map((skill) => {
-        const isSelected = skill.skill_id === value;
-        return (
-          <button
-            key={skill.skill_id}
-            className={cn(
-              "flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-muted",
-              isSelected && "border border-primary bg-primary/10 shadow-sm",
-            )}
-            onClick={() => onChange(skill.skill_id, skill)}
-            type="button"
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{skill.skill_name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{compactId(skill.skill_id)}</span>
+    <SearchSelect<SkillOption>
+      {...props}
+      placeholder={props.placeholder ?? (elfId ? "可学优先，输入名称搜全部技能" : "搜索全部技能")}
+      listKey={["skills", elfId || null]}
+      detailKey="skill"
+      getDetail={api.skills.get}
+      search={(q) => skillOptions(q, elfId)}
+      getId={(skill) => skill.skill_id}
+      getName={(skill) => skill.skill_name}
+      emptyText="没有匹配技能"
+      renderItem={(skill) => (
+        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1">
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-1 text-sm font-semibold">
+              {skill.skill_name}
+              {skill.outsidePool && <span className="rounded bg-warning/10 px-1 text-[10px] font-medium text-warning">池外技能</span>}
             </span>
-            <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-              {isSelected ? <Badge>已选</Badge> : null}
-              {elementTypeName(skill.element_type)} · {skillCategoryName(skill.skill_category)} · 能耗 {skill.base_energy_cost}
+            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <ElementTypeChip type={skill.element_type} className="text-[11px]" />
+              <span className="border-l pl-1.5">{skillCategoryName(skill.skill_category)}</span>
             </span>
-          </button>
-        );
-      })}
-      {!isLoading && data.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">没有匹配技能。</div> : null}
-    </SearchSelectShell>
+          </span>
+          <span className="flex divide-x rounded-md bg-card/80 py-1 text-[11px] text-muted-foreground tabular-nums">
+            {skill.base_power != null && <span className="px-2">威力 <b className="text-foreground">{skill.base_power}</b></span>}
+            <span className="px-2">能耗 <b className="text-primary">{skill.base_energy_cost}</b></span>
+          </span>
+        </span>
+      )}
+    />
   );
 }
 
-export function EffectSearchSelect({
-  label,
-  value,
-  onChange,
-  placeholder,
-  resultsMode = "always",
-}: BaseProps<EffectDefinitionOut>) {
-  const [q, setQ] = useState("");
-  const { data = [], isLoading } = useQuery({ queryKey: ["effects", q], queryFn: () => api.effects.list({ q, limit: 50 }) });
-  const selected = data.find((item) => item.effect_id === value);
-  const selectedSummary = selected ? buildEffectLayerSummary(selected, selected.default_layers) : null;
+export function EffectSearchSelect(props: BaseProps<EffectDefinitionOut>) {
   return (
-    <SearchSelectShell
-      label={label}
-      q={q}
-      setQ={setQ}
-      placeholder={placeholder ?? "搜索状态"}
-      selectedText={selectedSummary?.displayName ?? selected?.effect_name ?? value ?? "未选择"}
-      loading={isLoading}
-      selected={Boolean(selected)}
-      resultsMode={resultsMode}
-    >
-      {data.map((effect) => {
-        const isSelected = effect.effect_id === value;
+    <SearchSelect
+      {...props}
+      placeholder={props.placeholder ?? "搜索状态"}
+      listKey={["effects"]}
+      detailKey="effect"
+      getDetail={api.effects.get}
+      search={(q) => api.effects.list({ q, limit: 50 })}
+      getId={(effect) => effect.effect_id}
+      getName={(effect) => buildEffectLayerSummary(effect, effect.default_layers).displayName ?? effect.effect_name}
+      emptyText="没有匹配状态"
+      renderItem={(effect) => {
         const summary = buildEffectLayerSummary(effect, effect.default_layers);
         return (
-          <button
-            key={effect.effect_id}
-            className={cn("flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition hover:bg-muted", isSelected && "border border-primary bg-primary/10 shadow-sm")}
-            onClick={() => onChange(effect.effect_id, effect)}
-            type="button"
-          >
+          <>
             <span>{summary.displayName ?? effect.effect_name}</span>
             <span className="text-xs text-muted-foreground">
               {effectCategoryName(effect.category)} · {ownerScopeName(effect.owner_scope)}
               {summary.finalTexts.length > 0 ? ` · ${summary.layerText} · ${summary.finalTexts.join("；")}` : ""}
             </span>
-          </button>
+          </>
         );
-      })}
-      {!isLoading && data.length === 0 ? <div className="px-3 py-2 text-sm text-muted-foreground">没有匹配状态。</div> : null}
-    </SearchSelectShell>
+      }}
+    />
   );
 }
 
-function SearchSelectShell({
-  label,
-  q,
-  setQ,
-  placeholder,
-  selectedText,
-  loading,
-  children,
-  selected,
-  resultsMode = "always",
-}: {
-  label: string;
-  q: string;
-  setQ: (value: string) => void;
-  placeholder: string;
-  selectedText: string;
-  loading: boolean;
-  children: React.ReactNode;
-  selected: boolean;
-  resultsMode?: "always" | "focus";
-}) {
-  const [open, setOpen] = useState(resultsMode === "always");
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const mutedSelected = useMemo(() => selectedText === "未选择", [selectedText]);
-  const showResults = resultsMode === "always" || open;
+interface SearchProps<T> extends BaseProps<T> {
+  listKey: (string | null)[];
+  detailKey: string;
+  search: (query: string) => Promise<T[]>;
+  getDetail: (id: string) => Promise<T>;
+  getId: (item: T) => string;
+  getName: (item: T) => string;
+  emptyText: string;
+  renderItem: (item: T) => React.ReactNode;
+}
+
+function SearchSelect<T>({
+  label, value, onChange, placeholder, resultsMode = "always",
+  listKey, detailKey, search, getDetail, getId, getName, emptyText, renderItem,
+}: SearchProps<T>) {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [query, setQuery] = useState("");
+  const [composing, setComposing] = useState(false);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const visible = open || resultsMode === "always";
+  const waiting = composing || text.trim() !== query;
 
   useEffect(() => {
-    if (resultsMode !== "focus" || !open) return undefined;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open, resultsMode]);
+    if (composing || text.trim() === query) return;
+    const timer = window.setTimeout(() => setQuery(text.trim()), 160);
+    return () => window.clearTimeout(timer);
+  }, [text, query, composing]);
+
+  const results = useQuery({
+    queryKey: [...listKey, "search", query],
+    queryFn: () => search(query),
+    enabled: visible && !waiting,
+    retry: false,
+  });
+  const items = waiting || results.isError ? [] : results.data ?? [];
+  const match = items.find((item) => getId(item) === value);
+  const detail = useQuery({
+    queryKey: [detailKey, value],
+    queryFn: () => getDetail(value!),
+    enabled: Boolean(value) && !match,
+    retry: false,
+  });
+  const selected = match ?? detail.data;
+  const activeIndex = items.findIndex((item) => getId(item) === highlight);
+  const activeId = visible && activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined;
+  useEffect(() => {
+    if (!activeId) return;
+    const activeOption = document.getElementById(activeId);
+    if (activeOption && typeof activeOption.scrollIntoView === "function") {
+      activeOption.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeId]);
+
+  const close = () => {
+    setOpen(false);
+    setHighlight(null);
+  };
+  const choose = (item: T) => {
+    onChange(getId(item), item);
+    if (resultsMode === "focus") {
+      close();
+      setText("");
+      setQuery("");
+    }
+  };
 
   return (
-    <div ref={rootRef} className="space-y-2">
+    <div className="space-y-2" onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) close();
+    }}>
       <div className="flex items-center justify-between gap-3">
-        <label className="text-sm font-medium">{label}</label>
-        <span className={mutedSelected ? "max-w-[260px] truncate text-xs text-muted-foreground" : "max-w-[260px] truncate rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary"}>{selectedText}</span>
+        <label htmlFor={id} className="shrink-0 text-sm font-medium">{label}</label>
+        <span className={cn("truncate text-xs text-muted-foreground", value && "rounded-full bg-primary/10 px-2 py-1 font-semibold text-primary")}>
+          {selected ? getName(selected) : value ? (detail.isError ? "已选项读取失败" : "读取中…") : "未选择"}
+        </span>
       </div>
-      {selected ? <div className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-sm font-medium text-primary">当前已选：{selectedText}</div> : null}
-      <Input
-        value={q}
-        onChange={(event) => setQ(event.target.value)}
-        onFocus={() => setOpen(true)}
-        onClick={() => setOpen(true)}
-        placeholder={placeholder}
-      />
-      {showResults ? (
-        <div className="max-h-64 space-y-1 overflow-y-auto rounded-xl border bg-raised/60 p-1">
-          {loading ? <div className="px-3 py-2 text-sm text-muted-foreground">加载中...</div> : children}
-          {!loading ? (
-            <div className="mt-1 grid grid-cols-2 gap-1">
-              <Button variant="ghost" size="sm" type="button" onClick={() => setQ("")}>清空搜索</Button>
-              {resultsMode === "focus" ? (
-                <Button variant="ghost" size="sm" type="button" onClick={() => setOpen(false)}>收起</Button>
-              ) : null}
+      <div className="relative">
+        <Input
+          id={id}
+          ref={input}
+          role="combobox"
+          autoComplete="off"
+          aria-expanded={visible}
+          aria-controls={visible ? `${id}-list` : undefined}
+          aria-activedescendant={activeId}
+          className="pr-9"
+          value={text}
+          onCompositionStart={() => setComposing(true)}
+          onCompositionEnd={() => setComposing(false)}
+          onChange={(event) => {
+            setText(event.target.value);
+            setHighlight(null);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onClick={() => setOpen(true)}
+          onKeyDown={(event) => {
+            if (composing || event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === "Enter") {
+              event.preventDefault();
+              if (visible && activeIndex >= 0) choose(items[activeIndex]);
+              else if (visible && items.length === 1) choose(items[0]);
+              else setOpen(true);
+            } else if (event.key === "Escape" && visible) {
+              event.preventDefault();
+              event.stopPropagation();
+              close();
+            } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              setOpen(true);
+              if (!items.length) return;
+              const next = event.key === "ArrowDown" ? activeIndex + 1 : activeIndex < 0 ? items.length - 1 : activeIndex - 1;
+              setHighlight(getId(items[(next + items.length) % items.length]));
+            }
+          }}
+          placeholder={placeholder}
+        />
+        {text && (
+          <button
+            type="button"
+            className="absolute right-1 top-1 rounded-md p-2 text-muted-foreground hover:bg-muted"
+            aria-label={`清空${label}搜索`}
+            onClick={() => {
+              setText("");
+              setQuery("");
+              setHighlight(null);
+              input.current?.focus();
+              setOpen(true);
+            }}
+          ><X className="h-4 w-4" /></button>
+        )}
+      </div>
+      {visible && (
+        <div className="max-h-64 overflow-y-auto rounded-xl border bg-raised/60 p-1">
+          <div role="listbox" id={`${id}-list`} aria-label={label} className={detailKey === "skill" ? "divide-y" : "space-y-1"}>
+            {items.map((item, index) => (
+              <div
+                key={getId(item)}
+                role="option"
+                id={`${id}-option-${index}`}
+                aria-selected={getId(item) === value}
+                className={cn(
+                  "flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left hover:bg-muted",
+                  detailKey === "skill" && "gap-1 rounded-none px-2",
+                  getId(item) === value && "bg-primary/10",
+                  index === activeIndex && "bg-muted ring-2 ring-inset ring-primary",
+                )}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => choose(item)}
+              >
+                {renderItem(item)}
+                {getId(item) === value && <Badge>已选</Badge>}
+              </div>
+            ))}
+          </div>
+          {!items.length && (
+            <div role="status" className="px-3 py-2 text-sm text-muted-foreground">
+              {waiting || results.isLoading ? "搜索中…" : results.isError ? (
+                <>读取失败 <Button type="button" size="sm" variant="outline" onClick={() => results.refetch()}>重试</Button></>
+              ) : emptyText}
             </div>
-          ) : null}
+          )}
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

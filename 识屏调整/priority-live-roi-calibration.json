@@ -1,0 +1,100 @@
+{
+  "schema_version": "capture_roi_calibration_v1",
+  "base_size": {
+    "width": 1280,
+    "height": 720
+  },
+  "template_key": "priority-live",
+  "regions": [
+    {
+      "id": "P_TOP_HUD",
+      "kind": "hud",
+      "x": 8,
+      "y": 58,
+      "w": 225,
+      "h": 66,
+      "label": "我方顶部 HUD",
+      "purpose": "我方当前精灵头像、名称、属性、HP、能量、状态小图标",
+      "priority": "high"
+    },
+    {
+      "id": "E_TOP_HUD",
+      "kind": "hud",
+      "x": 1050,
+      "y": 60,
+      "w": 218,
+      "h": 60,
+      "label": "敌方顶部 HUD",
+      "purpose": "敌方当前精灵头像、名称、属性、HP、能量、状态小图标",
+      "priority": "high"
+    },
+    {
+      "id": "P_SKILL_USE_BANNER",
+      "kind": "event",
+      "x": 7,
+      "y": 125,
+      "w": 348,
+      "h": 52,
+      "label": "我方技能、特性、应对横幅",
+      "purpose": "我方技能名、能耗、使用、特性、应对事件",
+      "priority": "high"
+    },
+    {
+      "id": "E_SKILL_USE_BANNER",
+      "kind": "event",
+      "x": 917,
+      "y": 126,
+      "w": 352,
+      "h": 50,
+      "label": "敌方技能、特性、应对横幅",
+      "purpose": "敌方技能名、能耗、应对/防御提示",
+      "priority": "high"
+    },
+    {
+      "id": "P_DAMAGE_TEXT_CORE",
+      "kind": "event",
+      "x": 392,
+      "y": 360,
+      "w": 206,
+      "h": 48,
+      "label": "我方伤害文字核心",
+      "purpose": "我方受击伤害数字、抵抗/克制文字",
+      "priority": "high"
+    },
+    {
+      "id": "E_DAMAGE_TEXT_CORE",
+      "kind": "event",
+      "x": 850,
+      "y": 265,
+      "w": 236,
+      "h": 53,
+      "label": "敌方伤害文字核心",
+      "purpose": "敌方受击伤害数字、抵抗/克制文字",
+      "priority": "high"
+    },
+    {
+      "id": "P_STATUS_BAR_NEAR_UNIT",
+      "kind": "status",
+      "x": 484,
+      "y": 508,
+      "w": 212,
+      "h": 57,
+      "label": "我方状态/增益栏",
+      "purpose": "我方状态、增益、减益小图标",
+      "priority": "high"
+    },
+    {
+      "id": "E_STATUS_BAR_NEAR_UNIT",
+      "kind": "status",
+      "x": 900,
+      "y": 391,
+      "w": 175,
+      "h": 53,
+      "label": "敌方状态/增益栏",
+      "purpose": "敌方状态、增益、减益小图标",
+      "priority": "high"
+    }
+  ],
+  "source": "capture_agent_stream",
+  "frame_id": 1387
+}

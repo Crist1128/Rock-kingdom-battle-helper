@@ -79,6 +79,12 @@ class Settings(BaseSettings):
     rocom_auto_update_with_images: bool = False  # MVP 默认不下载图片
     rocom_update_delay: float = 1.5  # 爬虫请求间隔下限
 
+    # 语音伤害计算：ASR 在首版由浏览器完成，DeepSeek 只负责可选的语义归一。
+    deepseek_api_key: str | None = None
+    deepseek_base_url: str = "https://api.deepseek.com"
+    deepseek_model: str = "deepseek-chat"
+    deepseek_timeout_seconds: float = 8.0
+
     # CORS 配置，默认允许前端开发服务器访问
     cors_origins: list[str] = Field(
         default_factory=lambda: [

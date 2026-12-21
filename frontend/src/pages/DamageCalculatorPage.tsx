@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Calculator, RotateCcw } from "lucide-react";
+import { Calculator, Mic, RotateCcw } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -316,6 +316,9 @@ export function DamageCalculatorPage() {
     Partial<Record<keyof ModifierForm, boolean>>
   >({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [voiceText, setVoiceText] = useState("");
+  const [voiceResult, setVoiceResult] = useState<Awaited<ReturnType<typeof api.damageCalculator.voiceCommand>> | null>(null);
+  const [voiceListening, setVoiceListening] = useState(false);
   const lastSuggestedModifiers = useRef<Partial<ModifierForm>>({});
 
   const bootstrap = useQuery({
@@ -372,6 +375,65 @@ export function DamageCalculatorPage() {
   const inferAttackerMutation = useMutation({
     mutationFn: (payload: DamageCalculatorInferAttackerInput) => api.damageCalculator.inferAttacker(payload),
   });
+  const voiceMutation = useMutation({
+    mutationFn: (text: string) => api.damageCalculator.voiceCommand({ transcript: text, auto_calculate: true }),
+    onSuccess: (data) => {
+      setVoiceResult(data);
+      if (!data.resolved_form) return;
+      const resolved = data.resolved_form;
+      const toForm = (participant: typeof resolved.attacker): ParticipantForm => ({
+        elf_id: participant.elf_id,
+        nature_id: participant.nature_id ?? "",
+        talents: { ...emptyTalents, ...(participant.individual_talent_distribution ?? {}) },
+        panel_stats: participant.panel_stats ?? null,
+        use_panel_stats: Boolean(participant.panel_stats),
+        imported_nature_id: "",
+        imported_talents: null,
+      });
+      setAttacker(toForm(resolved.attacker));
+      setDefender(toForm(resolved.defender));
+      setSkillId(resolved.skill_id);
+      setSelectedSkill(null);
+      const nextModifiers = { ...defaultModifiers };
+      const raw = resolved.modifiers ?? {};
+      if (raw.base_power_override != null) nextModifiers.base_power_override = String(raw.base_power_override);
+      if (raw.stat_stage_multiplier != null) nextModifiers.stat_stage_multiplier = String(raw.stat_stage_multiplier);
+      setModifiers(nextModifiers);
+      setManualModifierFields({});
+      setMode("calculate");
+      setFormError(data.missing_fields.length ? data.missing_fields.join("、") : null);
+    },
+  });
+
+  const startVoiceInput = () => {
+    const SpeechRecognitionCtor = (window as unknown as { SpeechRecognition?: new () => {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: (() => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+    }; }).SpeechRecognition;
+    if (!SpeechRecognitionCtor) {
+      setFormError("当前浏览器不支持语音识别，请直接粘贴或输入语音转写文本。");
+      return;
+    }
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = "zh-CN";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = (event) => {
+      const text = event.results[0]?.[0]?.transcript ?? "";
+      setVoiceText(text);
+      if (text) voiceMutation.mutate(text);
+    };
+    recognition.onerror = () => setFormError("语音识别失败，请重试或直接输入文本。");
+    recognition.onend = () => setVoiceListening(false);
+    setVoiceListening(true);
+    recognition.start();
+  };
 
   useEffect(() => {
     if (!effectiveSkill) return;
@@ -662,6 +724,33 @@ export function DamageCalculatorPage() {
               }}
             />
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2"><Mic className="h-5 w-5" />一次性语音全量填充</CardTitle>
+          <CardDescription>说完整的一句话，识别后会整体刷新攻防、技能和修正项；未提及字段使用默认值，之后仍可手动微调。</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex gap-2">
+            <Input value={voiceText} onChange={(event) => setVoiceText(event.target.value)} placeholder="例如：加物攻音速犬用威力一百五的火云车打翼王十层物攻加持" />
+            <Button type="button" variant="outline" onClick={startVoiceInput} disabled={voiceListening || voiceMutation.isPending}>
+              <Mic className="h-4 w-4" />{voiceListening ? "识别中" : "录音"}
+            </Button>
+            <Button type="button" onClick={() => voiceMutation.mutate(voiceText)} disabled={!voiceText.trim() || voiceMutation.isPending}>
+              {voiceMutation.isPending ? "解析中" : "全量填充"}
+            </Button>
+          </div>
+          {voiceResult ? (
+            <div className="space-y-1 rounded-xl border bg-raised/60 p-3 text-xs">
+              <div>归一文本：{voiceResult.normalized_text}（{voiceResult.parse_mode}）</div>
+              {voiceResult.defaults_applied.length > 0 ? <div className="text-muted-foreground">默认项：{voiceResult.defaults_applied.join("；")}</div> : null}
+              {voiceResult.warnings.length > 0 ? <div className="text-warning">提示：{voiceResult.warnings.join("；")}</div> : null}
+              {voiceResult.missing_fields.length > 0 ? <div className="text-destructive">未识别：{voiceResult.missing_fields.join("、")}</div> : null}
+              {voiceResult.calculation_result ? <div className="font-medium text-success">本次结果：{voiceResult.calculation_result.damage_value ?? "—"}（{voiceResult.calculation_result.damage_percent ?? "—"}%）</div> : null}
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

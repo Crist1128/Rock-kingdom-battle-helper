@@ -1,3 +1,4 @@
+import { safeJsonParse } from "@/lib/utils";
 import type { EffectDefinitionOut } from "@/types/api";
 
 type JsonRecord = Record<string, unknown>;
@@ -213,4 +214,55 @@ export function buildEffectLayerSummary(
     displayName: buildDisplayName(definition, targetNames),
     hasStructuredRule: ruleTexts.length > 0 || finalTexts.length > 0,
   };
+}
+
+const hookLabels: Record<string, string> = {
+  weather_skill_cost_modifier: "仅提示能耗规则",
+  end_turn_apply_effect: "回合结束",
+  end_turn_resource_change: "回合结束",
+  end_turn_status_damage: "回合结束结算",
+  switch_in_resource_change: "上场时",
+  switch_in_status_damage: "上场时结算",
+  post_attack_trigger_damage: "攻击后触发",
+  buff_gain_extra_layer_listener: "获得增益时",
+  skill_use_mark_trigger: "使用技能时",
+  elf_stage_regression: "退化层数仅记录",
+};
+
+export function effectRuleHint(def: EffectDefinitionOut, definitions: EffectDefinitionOut[]) {
+  const hooks = safeJsonParse<unknown>(def.formula_hooks_json, []);
+  const labels: string[] = Array.isArray(hooks) ? hooks.map((hook) => hookLabels[hook]).filter(Boolean) : [];
+  const skill = parseRule(def.skill_modifier_json);
+  if (skill?.skill_category === "physical_or_magic" || skill?.skill_category === "attack") {
+    labels.push("仅攻击技能");
+  }
+  if (skill?.required_condition_flag) {
+    labels.push(skill.required_condition_flag === "actor_moves_before_target" ? "先出手时" : "满足条件时");
+  }
+  if (skill?.requires_burst) labels.push("迸发时");
+  labels.push(...buildEffectLayerSummary(def, 1).ruleTexts);
+  if (skill?.rounding === "floor") labels.push("向下取整");
+  // 触发效果说明只描述规则，不能当作本次攻击已计入的修正。
+  if (def.special_rule_id === "starfall_damage") labels.push("受到非幻系攻击后追加幻系伤害，消耗全部层数");
+  if (def.special_rule_id === "dragon_bite_mark") labels.push("实际能耗为 3 时，每层印记获得 3 层双攻提升");
+  if (def.special_rule_id === "cute_mark_extra_buff_layer") labels.push("符合条件的属性或技能增益额外加 1 层");
+  const event = parseRule(def.resource_modifier_json);
+  if (event?.operation === "resource_change" && event.resource_type === "energy"
+    && typeof event.value_per_layer === "number" && (event.change_type === "gain" || event.change_type === "lose")) {
+    labels.push("能量每层 " + signedNumber(event.change_type === "gain" ? event.value_per_layer : -event.value_per_layer));
+  }
+  if (event?.percent_of === "target_max_hp" && typeof event.percent_per_layer === "number") {
+    labels.push(`每层基础伤害为目标最大生命的 ${signedPercent(event.percent_per_layer).replace(/^\+/, "")}`);
+    if (event.uses_type_effectiveness && event.element_type) labels.push(`受${event.element_type}系克制关系影响`);
+    if (event.heal_opponent_by_damage) labels.push("对方按伤害量回复生命");
+    if (asRecord(event.after_settlement)?.layer_change === "halve_floor") labels.push("结算后层数减半向下取整");
+  }
+  if (event?.damage_kind === "threshold_defeat" && typeof event.threshold_percent_per_layer === "number") {
+    labels.push(`生命比例 ≤ 层数 × ${event.threshold_percent_per_layer}% 时触发力竭`);
+  }
+  if (event?.operation === "apply_effect" && event.target === "both_active_elves") {
+    const target = definitions.find((item) => item.effect_id === event.effect_id);
+    if (target && typeof event.layers === "number") labels.push("双方上场精灵获得 " + event.layers + " 层" + target.effect_name);
+  }
+  return labels.join(" · ");
 }

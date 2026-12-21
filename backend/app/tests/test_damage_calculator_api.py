@@ -150,6 +150,90 @@ def seed_static_data(session: Session) -> None:
     session.commit()
 
 
+def test_voice_command_uses_local_aliases_and_returns_read_only_calculation(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """语音首版在没有 DeepSeek 配置时也能走本地确定性链路。"""
+    client, session_factory = api_client
+    with session_factory() as session:
+        session.add_all(
+            [
+                ElfDefinition(
+                    elf_id="elf_fire_dog",
+                    elf_name="音速犬",
+                    avatar="dog.png",
+                    element_types_json=dumps_json(["fire"]),
+                    base_hp_talent=100,
+                    base_physical_attack_talent=120,
+                    base_physical_defense_talent=80,
+                    base_magic_attack_talent=70,
+                    base_magic_defense_talent=80,
+                    base_speed_talent=120,
+                ),
+                ElfDefinition(
+                    elf_id="elf_wing_king",
+                    elf_name="圣羽翼王",
+                    avatar="wing.png",
+                    element_types_json=dumps_json(["wing"]),
+                    base_hp_talent=120,
+                    base_physical_attack_talent=80,
+                    base_physical_defense_talent=100,
+                    base_magic_attack_talent=80,
+                    base_magic_defense_talent=100,
+                    base_speed_talent=110,
+                ),
+                NatureDefinition(
+                    nature_id="nature_voice_attack",
+                    nature_name="固执",
+                    positive_stat="physical_attack",
+                    negative_stat="magic_attack",
+                    positive_multiplier=1.2,
+                    negative_multiplier=0.9,
+                    neutral_multiplier=1.0,
+                ),
+                NatureDefinition(
+                    nature_id="nature_voice_speed",
+                    nature_name="开朗",
+                    positive_stat="speed",
+                    negative_stat="magic_attack",
+                    positive_multiplier=1.2,
+                    negative_multiplier=0.9,
+                    neutral_multiplier=1.0,
+                ),
+                SkillDefinition(
+                    skill_id="skill_fire_cart",
+                    skill_name="火云车",
+                    alias_names_json=dumps_json(["火云车"]),
+                    element_type="fire",
+                    skill_category="physical",
+                    base_power=150,
+                    base_energy_cost=3,
+                    priority_modifier=0,
+                ),
+            ]
+        )
+        session.commit()
+
+    response = client.post(
+        "/api/v1/damage-calculator/voice-command",
+        json={"transcript": "加物攻火狗用威力一百五的火云车打加速度剩余一网十层物攻加持"},
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["parse_mode"] == "local"
+    assert body["normalized_text"].startswith("加物攻音速犬用威力150的火云车打加速度圣羽翼王")
+    assert body["resolved_form"]["attacker"]["elf_id"] == "elf_fire_dog"
+    assert body["resolved_form"]["defender"]["elf_id"] == "elf_wing_king"
+    assert body["resolved_form"]["defender"]["nature_id"] == "nature_voice_speed"
+    assert body["resolved_form"]["skill_id"] == "skill_fire_cart"
+    assert body["resolved_form"]["modifiers"]["base_power_override"] == 150
+    assert body["resolved_form"]["modifiers"]["stat_stage_multiplier"] == 2.0
+    assert body["calculation_result"]["damage_value"] is not None
+    with session_factory() as session:
+        assert session.scalar(select(func.count()).select_from(BattleEvent)) == 0
+
+
 def seed_type_rules(session: Session) -> None:
     """Seed local type-effectiveness rules used only by starfall combo tests."""
     session.add_all(

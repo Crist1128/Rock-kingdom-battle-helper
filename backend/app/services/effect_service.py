@@ -76,6 +76,13 @@ class BattleEffectService:
             notes=payload.notes,
         )
 
+        if (
+            definition.category == "weather"
+            and definition.owner_scope == OwnerScope.FIELD.value
+            and definition.conflict_policy in {"replace", "replace_old"}
+        ):
+            self._replace_weather(battle_event, definition, payload.field_id)
+
         if existing is not None:
             layers_before = existing.layers
             self._update_existing_instance(existing, definition, payload, turn_number)
@@ -135,6 +142,42 @@ class BattleEffectService:
             self.db.commit()
             self.db.refresh(instance)
         return instance
+
+    def _replace_weather(
+        self, event: BattleEvent, definition: EffectDefinition, field_id: str | None
+    ) -> None:
+        """手动切换天气时，在同一事件和快照内替换同场地、同冲突组的旧天气。"""
+        previous = self.db.execute(
+            select(BattleEffectInstance, EffectDefinition)
+            .join(EffectDefinition, BattleEffectInstance.effect_id == EffectDefinition.effect_id)
+            .where(
+                BattleEffectInstance.battle_id == event.battle_id,
+                BattleEffectInstance.is_active.is_(True),
+                BattleEffectInstance.owner_scope == OwnerScope.FIELD.value,
+                BattleEffectInstance.field_id == field_id,
+                EffectDefinition.category == "weather",
+                EffectDefinition.effect_id != definition.effect_id,
+            )
+        )
+        for instance, old in previous:
+            if (old.conflict_group or "weather") != (definition.conflict_group or "weather"):
+                continue
+            instance.is_active = False
+            instance.last_updated_turn = event.turn_number
+            self._create_effect_change_event(
+                battle_id=event.battle_id,
+                battle_event_id=event.event_id,
+                turn_number=event.turn_number,
+                change_type="remove",
+                definition=old,
+                instance=instance,
+                target_side=None,
+                target_elf_id=None,
+                target_skill_slot_id=None,
+                layers_before=instance.layers,
+                layers_after=0,
+                reason="change_weather_replace",
+            )
 
     def remove_effect(
         self,

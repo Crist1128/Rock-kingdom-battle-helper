@@ -35,13 +35,16 @@ export function DashboardPage() {
     mutationFn: () => api.battles.create({ battle_name: battleName, notes }),
     onSuccess: (battle) => {
       addRecentBattle(battle);
+      queryClient.setQueryData(["battle", battle.battle_id], battle);
+      queryClient.invalidateQueries({ queryKey: ["battles"] });
       navigate("/preparation");
     },
+    onError: (error) => toast(`创建战斗失败：${error.message}`, "error"),
   });
 
-  const openBattle = (battleId: string) => {
+  const openBattle = (battleId: string, phase?: string | null) => {
     setCurrentBattleId(battleId);
-    navigate("/battle");
+    navigate(phase === "preparation" ? "/preparation" : "/battle");
   };
 
   const archiveBattle = useMutation({
@@ -214,7 +217,9 @@ export function DashboardPage() {
                 </div>
                 <Badge variant="outline" className="shrink-0">{phaseName(battle.phase)}</Badge>
                 <div className="flex shrink-0 gap-1.5">
-                  <Button size="sm" onClick={() => openBattle(battle.battle_id)}>进入</Button>
+                  <Button size="sm" onClick={() => openBattle(battle.battle_id, battle.phase)}>
+                    {battle.phase === "preparation" ? "继续准备" : "进入"}
+                  </Button>
                   <Button
                     size="sm"
                     variant="ghost"

@@ -11,6 +11,7 @@ import type {
   BattleReplayResult,
   BattleStateOut,
   BattleTimelineTurnOut,
+  CaptureAgentStatusOut,
   DamageEventCreate,
   DamageEventCreateResult,
   DamageCalculatorBootstrapOut,
@@ -20,6 +21,8 @@ import type {
   DamageCalculatorInferDefenderInput,
   DamageCalculatorInferDefenderOut,
   DamageCalculatorResultOut,
+  VoiceDamageCommandInput,
+  VoiceDamageCommandOut,
   EffectApplyInput,
   EffectDefinitionOut,
   EnemyLineupRecognitionOut,
@@ -48,6 +51,7 @@ import type {
   RocomDataUpdateJobStatus,
   RocomDataUpdateRequest,
   RocomLocalImportRequest,
+  RecognitionBoxOut,
   RuntimeFormChangeInput,
   SkillDefinitionOut,
   SkillSlotRuntimeUpdateInput,
@@ -153,14 +157,16 @@ export const api = {
   health: () => request<{ status: string }>("/health"),
 
   recognition: {
-    enemyLineup: (file: File, topK = 2, includeDebug = true) => {
+    enemyLineup: (file: File, topK = 2, includeDebug = true, slotBoxes?: RecognitionBoxOut[]) => {
       const formData = new FormData();
       formData.append("file", file);
+      if (slotBoxes?.length) formData.append("slot_boxes_json", JSON.stringify(slotBoxes));
       return uploadRequest<EnemyLineupRecognitionOut>(
         `/recognition/enemy-lineup${qs({ top_k: topK, include_debug: includeDebug })}`,
         formData,
       );
     },
+    captureAgentStatus: () => request<CaptureAgentStatusOut>("/recognition/capture-agent/status"),
   },
 
   elves: {
@@ -199,6 +205,11 @@ export const api = {
     bootstrap: () => request<DamageCalculatorBootstrapOut>("/damage-calculator/bootstrap"),
     calculate: (payload: DamageCalculatorCalculateInput) =>
       request<DamageCalculatorResultOut>("/damage-calculator/calculate", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    voiceCommand: (payload: VoiceDamageCommandInput) =>
+      request<VoiceDamageCommandOut>("/damage-calculator/voice-command", {
         method: "POST",
         body: JSON.stringify(payload),
       }),

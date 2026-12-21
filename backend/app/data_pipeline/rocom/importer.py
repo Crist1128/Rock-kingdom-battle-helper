@@ -148,10 +148,17 @@ def upsert_elf(db: Session, row: dict[str, Any]) -> ElfUpsertResult:
         elf = ElfDefinition(elf_id=row["elf_id"], **clean_row)
         db.add(elf)
         return ElfUpsertResult(status="created", persisted_elf_id=row["elf_id"])
-    clean_row["avatar"] = _preserved_non_empty_value(
-        current_value=elf.avatar,
-        incoming_value=clean_row.get("avatar"),
-    )
+    # 图鉴不提供本地配置推荐或识别模板，空字段不能抹掉独立维护的数据。
+    for field in (
+        "avatar",
+        "common_skill_sets_json",
+        "common_natures_json",
+        "common_individual_talent_patterns_json",
+        "recognition_templates_json",
+    ):
+        clean_row[field] = _preserved_non_empty_value(
+            current_value=getattr(elf, field), incoming_value=clean_row[field]
+        )
     for field in ELF_FIELDS:
         setattr(elf, field, clean_row.get(field))
     elf.deleted_at = None

@@ -124,6 +124,22 @@ export interface EnemyLineupRecognitionOut {
   debug_artifacts?: EnemyLineupRecognitionDebugOut | null;
 }
 
+export interface CaptureAgentStatusOut {
+  status_exists: boolean;
+  status_path: string;
+  schema_version?: string | null;
+  checked_at_unix_ms?: number | null;
+  graphics_capture_supported?: boolean | null;
+  probe_status: "not_run" | "window_not_found" | "captured" | "capture_failed" | string;
+  target_keyword?: string | null;
+  window_found_count: number;
+  selected_window?: Record<string, unknown> | null;
+  capture?: Record<string, unknown> | null;
+  preview_image_url?: string | null;
+  message: string;
+  raw_status: Record<string, unknown>;
+}
+
 export interface SkillDefinitionOut {
   skill_id: string;
   skill_name: string;
@@ -321,6 +337,34 @@ export interface DamageCalculatorResultOut {
   multipliers: Record<string, unknown>;
   observed_comparison?: DamageCalculatorObservedComparisonOut | null;
   side_effect_policy: string;
+}
+
+export interface VoiceDamageCommandInput {
+  transcript: string;
+  auto_calculate?: boolean;
+}
+
+export interface VoiceEntityMatch {
+  kind: "elf" | "skill" | "nature";
+  text: string;
+  entity_id: string;
+  entity_name: string;
+  confidence: number;
+  source: "exact" | "alias" | "fuzzy" | "deepseek";
+}
+
+export interface VoiceDamageCommandOut {
+  transcript: string;
+  normalized_text: string;
+  parse_mode: "local" | "deepseek";
+  resolved_form?: DamageCalculatorCalculateInput | null;
+  entity_matches: VoiceEntityMatch[];
+  field_sources: Record<string, string>;
+  defaults_applied: string[];
+  warnings: string[];
+  missing_fields: string[];
+  calculation_result?: DamageCalculatorResultOut | null;
+  metadata: Record<string, unknown>;
 }
 
 export interface StarfallComboCalculateInput {

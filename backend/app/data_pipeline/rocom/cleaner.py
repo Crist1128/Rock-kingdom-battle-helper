@@ -382,7 +382,7 @@ def display_name(row: dict[str, Any]) -> str:
     """精灵展示名；有形态时使用中文括号拼接。"""
     name = normalize_text(row.get("name"))
     form = normalize_text(row.get("form"))
-    return f"{name}（{form}）" if form else name
+    return f"{name}（{form}）" if form and not name.endswith(f"（{form}）") else name
 
 
 def parse_sprite_skills(skills_text: Any) -> list[dict[str, Any]]:
@@ -667,6 +667,8 @@ def build_elf_record(
         or image_refs.get((name, "sprite"))
         or ""
     )
+    if avatar.startswith("images/nrc_avatars/"):
+        avatar = f"/api/v1/assets/rocom/raw/{avatar}"
     stats = {target: safe_int(row.get(source)) for source, target in STAT_FIELD_MAP.items()}
 
     forms_payload = {
@@ -697,6 +699,15 @@ def build_elf_record(
     }
     if any(value not in (None, False, "") for value in dex_metadata.values()):
         forms_payload["dex_metadata"] = dex_metadata
+    avatar_source = normalize_text(row.get("avatar_source"))
+    avatar_source_url = normalize_text(row.get("avatar_source_url"))
+    nrc_identity_key = normalize_text(row.get("nrc_identity_key"))
+    if avatar_source or avatar_source_url or nrc_identity_key:
+        forms_payload["avatar_source"] = {
+            "source": avatar_source or None,
+            "source_url": avatar_source_url or None,
+            "identity_key": nrc_identity_key or None,
+        }
 
     return {
         "elf_id": make_elf_id(row),
@@ -825,6 +836,9 @@ def raw_sprite_to_row(sprite: dict[str, Any]) -> dict[str, Any]:
         "form": sprite.get("form") or "",
         "url": sprite.get("url", ""),
         "sprite_image": sprite.get("sprite_image", ""),
+        "avatar_source": sprite.get("avatar_source", ""),
+        "avatar_source_url": sprite.get("avatar_source_url", ""),
+        "nrc_identity_key": sprite.get("nrc_identity_key", ""),
         "has_shiny": sprite.get("has_shiny", False),
         "attributes": ",".join(sprite.get("attributes") or []),
         "total_stats": stats.get("total", ""),
@@ -907,6 +921,14 @@ def clean_from_raw_sprites(
     lineup_rows = read_csv_rows(lineups_csv)
 
     image_refs = load_image_refs(url_rows, image_mode=image_mode)
+    for detail in raw_skill_rows or []:
+        # 多个技能可能共用同一图片 URL，按 URL 去重的索引会漏掉部分技能名。
+        if detail.get("skill_icon") and detail.get("name"):
+            image_refs.setdefault((detail["name"], "skill"), detail["skill_icon"])
+    for sprite in raw_sprites:
+        for card in sprite.get("skills") or []:
+            if card.get("source_format") == "nrc_skill_card" and card.get("skill_icon"):
+                image_refs.setdefault((card["name"], "skill"), card["skill_icon"])
     lineup_usage = build_lineup_usage(lineup_rows)
     skill_catalog = build_skill_catalog(skill_rows, sprite_rows)
     for skill in skill_catalog.values():

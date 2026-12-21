@@ -12,6 +12,15 @@ class RecognitionBoxOut(BaseModel):
     y2: int = Field(..., description="右下角 y 坐标")
 
 
+class RecognitionBoxIn(BaseModel):
+    """前后端共享的单个 ROI 框坐标。"""
+
+    x1: int = Field(..., ge=0, description="左上角 x 坐标")
+    y1: int = Field(..., ge=0, description="左上角 y 坐标")
+    x2: int = Field(..., ge=0, description="右下角 x 坐标")
+    y2: int = Field(..., ge=0, description="右下角 y 坐标")
+
+
 class EnemyAvatarMatchedElfOut(BaseModel):
     """识别候选映射到数据库中的精灵定义。"""
 
@@ -108,3 +117,27 @@ class EnemyLineupRecognitionOut(BaseModel):
         default=None,
         description="可选调试图片产物；用于前端查看截图框选和抄像实际效果",
     )
+
+
+class CaptureAgentStatusOut(BaseModel):
+    """桌面捕获 Agent 最近一次读取测试状态。"""
+
+    status_exists: bool = Field(..., description="是否存在 Agent 状态文件")
+    status_path: str = Field(..., description="后端读取的状态文件路径")
+    schema_version: str | None = Field(default=None, description="状态文件 schema 版本")
+    checked_at_unix_ms: int | None = Field(default=None, description="Agent 检查时间戳，毫秒")
+    graphics_capture_supported: bool | None = Field(
+        default=None,
+        description="本机是否支持 Windows Graphics Capture",
+    )
+    probe_status: str = Field(
+        ...,
+        description="读取状态：not_run/window_not_found/captured/capture_failed",
+    )
+    target_keyword: str | None = Field(default=None, description="本次匹配窗口标题关键词")
+    window_found_count: int = Field(default=0, description="匹配到的可见窗口数量")
+    selected_window: dict | None = Field(default=None, description="被选中的窗口信息")
+    capture: dict | None = Field(default=None, description="单帧读取结果与采样统计")
+    preview_image_url: str | None = Field(default=None, description="最近一次截图的前端可访问 URL")
+    message: str = Field(..., description="状态说明")
+    raw_status: dict = Field(default_factory=dict, description="原始状态 JSON，便于调试")

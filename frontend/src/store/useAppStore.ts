@@ -51,7 +51,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   setCurrentBattleId: (battleId) => {
     if (battleId) localStorage.setItem("rock-pvp-helper.currentBattleId", battleId);
     else localStorage.removeItem("rock-pvp-helper.currentBattleId");
-    set({ currentBattleId: battleId });
+    if (get().currentBattleId !== battleId) {
+      set({
+        currentBattleId: battleId,
+        activeDrawer: null,
+        drawerSide: null,
+        selectedEventId: null,
+        estimatePanelElfId: null,
+      });
+    }
   },
   openDrawer: (mode, side = null) => set({ activeDrawer: mode, drawerSide: side }),
   closeDrawer: () => set({ activeDrawer: null, drawerSide: null }),
@@ -63,8 +71,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       ...get().recentBattles.filter((item) => item.battle_id !== battle.battle_id),
     ].slice(0, 20);
     saveRecentBattles(next);
-    set({ recentBattles: next, currentBattleId: battle.battle_id });
-    localStorage.setItem("rock-pvp-helper.currentBattleId", battle.battle_id);
+    get().setCurrentBattleId(battle.battle_id);
+    set({ recentBattles: next });
   },
   removeRecentBattle: (battleId) => {
     const next = get().recentBattles.filter((item) => item.battle_id !== battleId);

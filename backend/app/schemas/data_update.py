@@ -14,7 +14,7 @@ class RocomDataUpdateRequest(BaseModel):
     force: bool = Field(default=False, description="是否强制重新爬取已缓存精灵")
     limit: int = Field(default=0, ge=0, description="只更新前 N 条；0 表示全量")
     delay: float = Field(default=1.5, ge=0.5, description="请求间隔下限秒数")
-    with_images: bool = Field(default=False, description="是否下载图片；MVP 默认仅记录图片 URL")
+    with_images: bool = Field(default=False, description="额外下载图标，精灵头像始终同步")
     data_version: str | None = Field(
         default=None,
         description="写入数据版本号；为空则按 UTC 日期生成",

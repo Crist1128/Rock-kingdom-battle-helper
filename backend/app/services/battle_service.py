@@ -1028,12 +1028,30 @@ class BattleService:
     ) -> list[dict[str, Any]]:
         """返回带性格和当前可计算面板来源的精灵状态。"""
         estimate_by_elf_id = {estimate.elf_id: estimate for estimate in estimates}
+        # 旧对局保存的图片可能已随图鉴更新被删除。仅替换响应中的展示地址。
+        elf_ids = {state.elf_id for state in elves}
+        elf_ids.update(state.runtime_form_elf_id for state in elves if state.runtime_form_elf_id)
+        avatars = {
+            elf_id: avatar
+            for elf_id, avatar in self.db.execute(
+                select(ElfDefinition.elf_id, ElfDefinition.avatar).where(
+                    ElfDefinition.elf_id.in_(elf_ids),
+                    ElfDefinition.deleted_at.is_(None),
+                )
+            )
+            if avatar
+        }
         result: list[dict[str, Any]] = []
         for state in elves:
             item = model_to_dict(state)
+            item["avatar"] = avatars.get(state.elf_id, state.avatar)
+            if state.runtime_form_elf_id:
+                item["runtime_form_avatar"] = avatars.get(
+                    state.runtime_form_elf_id, state.runtime_form_avatar
+                )
             item["effective_elf_id"] = self._effective_elf_id_for_state(state)
             item["effective_elf_name"] = state.runtime_form_elf_name or state.elf_name
-            item["effective_avatar"] = state.runtime_form_avatar or state.avatar
+            item["effective_avatar"] = item["runtime_form_avatar"] or item["avatar"]
             item["effective_form_source"] = (
                 "runtime_form" if state.runtime_form_elf_id else "original"
             )

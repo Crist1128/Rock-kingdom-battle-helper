@@ -1427,7 +1427,13 @@ def _has_complete_stats(stats: dict) -> bool:
     return all(isinstance(stats.get(key), int) for key in stat_keys)
 
 
-def parse_sprite_detail(entry: dict, data_dir: Path | None = None, force: bool = False) -> dict:
+def parse_sprite_detail(
+    entry: dict,
+    data_dir: Path | None = None,
+    force: bool = False,
+    *,
+    include_sprite_image: bool = True,
+) -> dict:
     """
     爬取并解析单个精灵的详情页。
 
@@ -1471,7 +1477,7 @@ def parse_sprite_detail(entry: dict, data_dir: Path | None = None, force: bool =
     if data_dir:
         sprite_url = extract_sprite_image_url(content)
         sprite_label = f"{entry['name']}{'_' + entry['form'] if entry.get('form') else ''}"
-        if sprite_url:
+        if sprite_url and include_sprite_image:
             sprite_image_path = _add_url(sprite_label, "sprite", sprite_url, data_dir, force)
 
         # 克制表属性图标
@@ -1523,6 +1529,7 @@ def scrape_rocom_sprites(
     skip_skill_catalog: bool = False,
     progress_callback: ProgressCallback | None = None,
     entries: list[dict] | None = None,
+    include_sprite_images: bool = True,
 ) -> dict:
     """
     执行爬取并返回原始 JSON 数据。
@@ -1614,7 +1621,9 @@ def scrape_rocom_sprites(
         if key in existing and repair_images:
             _debug_image(f"补下载已有精灵图片: NO.{entry['no']:03d} {name_display}")
             try:
-                repaired_data = parse_sprite_detail(entry, data_dir, False)
+                repaired_data = parse_sprite_detail(
+                    entry, data_dir, False, include_sprite_image=include_sprite_images
+                )
                 merged = dict(existing[key])
                 merged["sprite_image"] = repaired_data.get(
                     "sprite_image", merged.get("sprite_image", "")
@@ -1634,7 +1643,9 @@ def scrape_rocom_sprites(
             continue
 
         try:
-            data = parse_sprite_detail(entry, data_dir, force)
+            data = parse_sprite_detail(
+                entry, data_dir, force, include_sprite_image=include_sprite_images
+            )
             results.append(data)
             if i % 10 == 0:
                 _save(results, out_path)
@@ -1694,6 +1705,7 @@ def scrape_rocom_sprites(
                 )
             _save(skill_results, skills_out_path)
         except Exception as e:
+            skill_failed.append(SKILL_LIST_URL)
             print(f"\n  [!] 技能图鉴爬取失败: {e}")
 
     image_rows = sorted(
