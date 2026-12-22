@@ -1472,6 +1472,92 @@ export interface EvolutionChainSyncResponse {
   transaction: string;
 }
 
+export type PackageKind = "public" | "personal" | "auto";
+
+export interface DataPackageInfo {
+  package_id: string;
+  kind: PackageKind;
+  package_version: string;
+  season_id: string;
+  created_at: string;
+  modules: string[];
+  counts: Record<string, number>;
+  size: number;
+}
+
+export interface ModuleVersion {
+  module: string;
+  package_id: string;
+  package_version: string;
+  season_id: string;
+  created_at: string;
+  installed_at: string;
+  strategy: "merge" | "replace";
+}
+
+export interface ArchiveUsage {
+  total_bytes: number;
+  unmanaged_bytes: number;
+  free_bytes: number;
+  by_kind: Record<PackageKind, number>;
+  auto_keep: number | null;
+  protected_id: string | null;
+}
+
+export interface ArchiveCleanup {
+  ids?: string[];
+  keep?: number | null;
+  save_policy?: boolean;
+}
+
+export interface PackageImportOptions {
+  season_mode?: "merge" | "replace";
+  acknowledge_battles?: boolean;
+  acknowledge_downgrade?: boolean;
+  acknowledge_removal?: boolean;
+}
+
+export interface DataPackageStatus {
+  storage: ArchiveUsage;
+  versions: Record<string, ModuleVersion>;
+  source_versions: Record<string, string>;
+  modules: Record<string, string>;
+  counts: Record<string, number>;
+  schema: string;
+  history: DataPackageInfo[];
+}
+
+export interface DataPackageExport {
+  kind: "public" | "personal";
+  modules?: string[];
+  version?: string;
+  season?: string;
+}
+
+export interface DataPackageResult {
+  issues?: Record<string, string[]>;
+  version_changes?: { module: string; before: ModuleVersion | null; after: ModuleVersion | null; older: boolean }[];
+  details?: { module: string; name: string; field: string; before: string; after: string }[];
+  active_battles?: { battle_id: string; battle_name: string | null; phase: string; turn_number: number }[];
+  removed_presets?: { elf_id: string; elf_name: string }[];
+  season_mode?: "merge" | "replace";
+  cleanup_items?: DataPackageInfo[];
+  cleanup_bytes?: number;
+  cleanup_token?: string;
+  cleaned?: number;
+  keep?: number | null;
+  save_policy?: boolean;
+  package?: DataPackageInfo;
+  diff?: Record<string, { added: number; updated: number; removed: number; unchanged: number }>;
+  selected?: string[];
+  changed?: boolean;
+  committed?: boolean;
+  preview_token?: string;
+  backup_id?: string;
+  image_count?: number;
+  warnings: string[];
+}
+
 export interface RocomDataUpdateAccepted {
   job_id: string;
   status: "queued" | "running" | "succeeded" | "failed";

@@ -489,3 +489,17 @@ class TeamPresetSlot(Base):
         nullable=True,
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class PackageModuleVersion(Base):
+    """最后确认安装的公共包。它与游戏数据同事务写入并随个人备份恢复。"""
+
+    __tablename__ = "package_module_version"
+
+    module: Mapped[str] = mapped_column(String, primary_key=True)
+    package_id: Mapped[str] = mapped_column(String)
+    package_version: Mapped[str] = mapped_column(String)
+    season_id: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+    installed_at: Mapped[str] = mapped_column(String)
+    strategy: Mapped[str] = mapped_column(String)

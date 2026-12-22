@@ -23,8 +23,9 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.evolution import EVOLUTION_SOURCE
 from app.db.session import get_db
-from app.models.static import ElfDefinition, ElfEvolutionStage
+from app.models.static import ElfDefinition, ElfEvolutionChain, ElfEvolutionStage
 from app.recognition.avatar.full_library import (
     AlphaTemplateRecognizer,
     AvatarMatchCandidate,
@@ -353,7 +354,15 @@ def _runtime_form_info_by_elf_id(
     if not elf_ids:
         return {}
     matched_stages = list(
-        db.scalars(select(ElfEvolutionStage).where(ElfEvolutionStage.elf_id.in_(elf_ids))).all()
+        db.scalars(
+            select(ElfEvolutionStage)
+            .join(ElfEvolutionChain)
+            .where(
+                ElfEvolutionStage.elf_id.in_(elf_ids),
+                ElfEvolutionChain.source == EVOLUTION_SOURCE,
+                ElfEvolutionChain.deleted_at.is_(None),
+            )
+        ).all()
     )
     if not matched_stages:
         return {}
@@ -362,16 +371,26 @@ def _runtime_form_info_by_elf_id(
     chain_stages = list(
         db.scalars(select(ElfEvolutionStage).where(ElfEvolutionStage.chain_id.in_(chain_ids))).all()
     )
+    source_ids = {
+        key: str(value)
+        for key, value in db.execute(
+            select(ElfDefinition.elf_id, ElfDefinition.source_pet_id).where(
+                ElfDefinition.elf_id.in_([stage.elf_id for stage in chain_stages]),
+                ElfDefinition.deleted_at.is_(None),
+                ElfDefinition.source_pet_id.is_not(None),
+            )
+        )
+    }
     grouped: dict[tuple[str, str], list[ElfEvolutionStage]] = {}
     for stage in chain_stages:
-        source_pet_id = _stage_source_pet_id(stage)
+        source_pet_id = source_ids.get(stage.elf_id) or _stage_source_pet_id(stage)
         if source_pet_id is None:
             continue
         grouped.setdefault((stage.chain_id, source_pet_id), []).append(stage)
 
     runtime_info: dict[str, dict[str, str]] = {}
     for stage in matched_stages:
-        source_pet_id = _stage_source_pet_id(stage)
+        source_pet_id = source_ids.get(stage.elf_id) or _stage_source_pet_id(stage)
         if source_pet_id is None:
             continue
         same_pet_stages = grouped.get((stage.chain_id, source_pet_id), [])
@@ -389,8 +408,7 @@ def _runtime_form_info_by_elf_id(
         runtime_info[stage.elf_id] = {
             "opening_elf_id": opening_stage.elf_id,
             "reason": (
-                f"同一进化链和图鉴编号的局内形态；准备阶段应先选择"
-                f"「{opening_stage.stage_name}」"
+                f"同一进化链和图鉴编号的局内形态；准备阶段应先选择「{opening_stage.stage_name}」"
             ),
         }
     return runtime_info
@@ -402,9 +420,7 @@ def _candidate_to_out(
 ) -> EnemyAvatarCandidateOut:
     """把原型输出映射成前端已在使用的候选结构。"""
     color_similarity = (
-        math.exp(-candidate.color_delta_e / 40.0)
-        if math.isfinite(candidate.color_delta_e)
-        else 0.0
+        math.exp(-candidate.color_delta_e / 40.0) if math.isfinite(candidate.color_delta_e) else 0.0
     )
     dex_no, elf_name = _split_asset_hint(candidate.label)
     elf_mapping = _find_matched_elves(

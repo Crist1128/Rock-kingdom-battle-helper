@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -50,13 +50,35 @@ from app.services.rocom_data_update_service import (
 router = APIRouter()
 
 
+def is_local_request(request: Request) -> bool:
+    """同时核对直连与开发服务器代理转发的客户端地址。"""
+    local = {"127.0.0.1", "::1", "::ffff:127.0.0.1", "testclient"}
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return bool(
+        request.client
+        and request.client.host in local
+        and all(ip.strip() in local for ip in forwarded.split(",") if ip.strip())
+    )
+
+
+def require_local_maintenance(request: Request) -> None:
+    if not is_local_request(request):
+        raise HTTPException(403, "维护工具仅限本机，请使用离线数据包")
+
+
+maintenance = APIRouter(
+    dependencies=[Depends(require_local_maintenance)],
+    include_in_schema=False,
+)
+
+
 def verify_admin_token(x_admin_token: str | None = Header(default=None)) -> None:
     """如果配置了 ADMIN_UPDATE_TOKEN，则要求请求头 X-Admin-Token 匹配。"""
     if settings.admin_update_token and x_admin_token != settings.admin_update_token:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="invalid admin token")
 
 
-@router.post(
+@maintenance.post(
     "/rocom/check",
     response_model=RocomCheckResponse,
     summary="检查洛克王国 BWIKI 图鉴列表是否可能有新增精灵",
@@ -73,7 +95,7 @@ def check_rocom_updates(
     return RocomCheckResponse(**result)
 
 
-@router.post(
+@maintenance.post(
     "/rocom/sync",
     response_model=RocomDataUpdateAccepted,
     status_code=status.HTTP_202_ACCEPTED,
@@ -100,7 +122,7 @@ def start_rocom_sync(
     )
 
 
-@router.post(
+@maintenance.post(
     "/rocom/import-local",
     response_model=RocomDataUpdateAccepted,
     status_code=status.HTTP_202_ACCEPTED,
@@ -125,7 +147,7 @@ def start_rocom_import_local(
     )
 
 
-@router.get(
+@maintenance.get(
     "/bootstrap/status",
     response_model=ProjectDataBootstrapStatus,
     summary="检查空库初始化所需数据是否齐备",
@@ -138,7 +160,7 @@ def get_bootstrap_status(
     return ProjectDataBootstrapStatus(**get_project_bootstrap_status(cleaned_dir))
 
 
-@router.post(
+@maintenance.post(
     "/bootstrap/import-local",
     response_model=RocomDataUpdateAccepted,
     status_code=status.HTTP_202_ACCEPTED,
@@ -160,8 +182,7 @@ def start_bootstrap_import_local(
         job_id=job["job_id"],
         status=job["status"],
         message=(
-            "空库初始化任务已创建；"
-            "GET /api/v1/admin/data-updates/rocom/jobs/{job_id} 查询状态。"
+            "空库初始化任务已创建；GET /api/v1/admin/data-updates/rocom/jobs/{job_id} 查询状态。"
         ),
     )
 
@@ -169,21 +190,26 @@ def start_bootstrap_import_local(
 @router.get(
     "/rocom/jobs/{job_id}",
     response_model=RocomDataUpdateJobStatus,
-    summary="查询洛克王国数据更新任务状态",
+    summary="查询数据包任务进度",
 )
 def get_rocom_sync_job(
     job_id: str,
+    request: Request,
     _: None = Depends(verify_admin_token),
 ) -> RocomDataUpdateJobStatus:
     """查询单个更新任务状态。"""
     job = get_rocom_update_job(job_id)
     if not job:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="job not found")
+    if not job["job_type"].startswith("package_"):
+        require_local_maintenance(request)
+    elif not settings.admin_update_token and not is_local_request(request):
+        raise HTTPException(403, "非本机访问请先配置管理令牌")
     job.pop("traceback", None)
     return RocomDataUpdateJobStatus(**job)
 
 
-@router.get(
+@maintenance.get(
     "/rocom/jobs",
     response_model=list[RocomDataUpdateJobStatus],
     summary="列出最近的洛克王国数据更新任务",
@@ -196,7 +222,7 @@ def list_rocom_sync_jobs(_: None = Depends(verify_admin_token)) -> list[RocomDat
     return [RocomDataUpdateJobStatus(**job) for job in jobs]
 
 
-@router.get(
+@maintenance.get(
     "/static-rules/skill-reviews/check",
     response_model=StaticSkillRuleSyncResponse,
     summary="检查 structured 技能规则是否需要同步到数据库",
@@ -212,7 +238,7 @@ def check_static_skill_rule_sync(
     return StaticSkillRuleSyncResponse(**result)
 
 
-@router.post(
+@maintenance.post(
     "/static-rules/skill-reviews/sync",
     response_model=StaticSkillRuleSyncResponse,
     summary="同步 structured 技能规则到数据库",
@@ -232,26 +258,27 @@ def sync_static_skill_rules(
     return StaticSkillRuleSyncResponse(**result)
 
 
-@router.post(
+@maintenance.post(
     "/static-rules/evolution-chains/sync",
     response_model=EvolutionChainSyncResponse,
-    summary="同步精灵进化链 seed 到数据库",
+    summary="旧进化链仅供试读，正式更新请用新版数据包",
 )
 def sync_evolution_chains(
     request: EvolutionChainSyncRequest,
     _: None = Depends(verify_admin_token),
     db: Session = Depends(get_db),
 ) -> EvolutionChainSyncResponse:
-    """单独同步进化链 seed；commit=false 时仍为 dry-run。"""
+    """兼容旧版客户端预览。新链由 Candymo 管线或数据包维护。"""
+    if request.commit:
+        raise HTTPException(410, "旧来源已停用，请从数据包导入新版进化链")
     try:
         result = import_evolution_chain_seed(db)
-        if request.commit:
-            db.commit()
-            result["transaction"] = "committed"
-        else:
-            db.rollback()
-            result["transaction"] = "rolled_back_dry_run"
+        db.rollback()
+        result["transaction"] = "rolled_back_dry_run"
     except Exception:
         db.rollback()
         raise
     return EvolutionChainSyncResponse(**result)
+
+
+router.include_router(maintenance)

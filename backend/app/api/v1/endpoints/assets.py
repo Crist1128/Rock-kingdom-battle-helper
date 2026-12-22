@@ -5,12 +5,17 @@
 同时暴露 `data/capture_agent` 下的只读调试截图，供桌面捕获 Agent 读取测试使用。
 """
 
+import hashlib
+from glob import escape
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 
 from app.core.config import settings
+from app.db.session import SessionLocal
+from app.models.static import SkillDefinition
 
 router = APIRouter()
 
@@ -51,8 +56,22 @@ def _resolve_rocom_asset(relative_path: str) -> Path:
         # 解析本地缓存。限定在 skills 目录且只取唯一前缀，避免扩大静态资源暴露面。
         if is_skill_name_lookup:
             skill_stem = requested.stem
-            matches = sorted((root / "raw" / "images" / "skills").glob(f"{skill_stem}_*.*"))
-            if len(matches) == 1 and matches[0].suffix.lower() in ALLOWED_IMAGE_SUFFIXES:
+            matches = [
+                p
+                for p in candidate.parent.glob(f"{escape(skill_stem)}_*.*")
+                if p.suffix.lower() in ALLOWED_IMAGE_SUFFIXES and p.is_file() and p.resolve() == p
+            ]
+            if len(matches) > 1:
+                with SessionLocal() as db:
+                    url = db.scalar(
+                        select(SkillDefinition.skill_icon).where(
+                            SkillDefinition.skill_name == skill_stem,
+                            SkillDefinition.deleted_at.is_(None),
+                        )
+                    )
+                key = hashlib.sha1((url or "").encode()).hexdigest()[:10]
+                matches = [p for p in matches if p.stem == f"{skill_stem}_{key}"]
+            if len(matches) == 1:
                 candidate = matches[0]
             else:
                 raise HTTPException(status_code=404, detail="Asset not found")

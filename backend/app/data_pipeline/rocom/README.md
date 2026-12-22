@@ -165,20 +165,9 @@ Candymo PVP 统计的常用技能取前四、性格取前三并将第一名标�
 天分取前三且统一按 10 点写入。进化链由 NRC 详情页的进化链键和 Candymo 的父级编号
 组合生成，来源标记为 `api_candymo_pet_usage`，可以按来源独立刷新或回滚。
 
-## 被动更新
+## 本机调试入口
 
-默认关闭。需要时在 `.env` 中开启：
-
-```env
-ROCOM_AUTO_UPDATE_ON_STARTUP=false
-ROCOM_AUTO_UPDATE_COMMIT=false
-ROCOM_AUTO_UPDATE_FORCE=false
-ROCOM_AUTO_UPDATE_LIMIT=0
-ROCOM_AUTO_UPDATE_WITH_IMAGES=false
-ROCOM_UPDATE_DELAY=1.5
-```
-
-建议 MVP 阶段保持 `ROCOM_AUTO_UPDATE_ON_STARTUP=false`，避免每次启动都访问外部站点和改动数据库。上线后可以用 GitHub Actions、crontab、后台 worker 或调度服务定期调用主动接口。
+普通启动不触发爬虫，旧版 `ROCOM_AUTO_UPDATE_*` 参数不再生效。正式资料通过离线 ZIP 分发。维护者可通过本机「设置 → 连接与管理 → 本机维护工具」手动发起爬虫调试、查看任务或试导入旧版文件。调试入口只允许本机访问。
 
 ## CLI 用法
 

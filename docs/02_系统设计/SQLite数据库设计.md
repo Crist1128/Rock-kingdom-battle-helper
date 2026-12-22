@@ -20,6 +20,20 @@
 | 战斗运行时数据 | 算当前结果 | 当前生命、能量、当前状态实例、敌方实时估计 |
 | 事件日志数据 | 回放、纠错、解释 | 技能事件、伤害事件、状态变化事件、快照 |
 
+### 本机公共模块版本（迁移 0011_package_versions）
+
+`package_module_version` 是本机安装记录，每个公共模块最多一行。仅随个人数据库备份及恢复，不进入公共分发包。
+
+| 字段 | SQLite 类型 | 含义 |
+| --- | --- | --- |
+| module | VARCHAR PRIMARY KEY | 模块标识，见 [离线数据包](离线数据包.md) |
+| package_id | VARCHAR NOT NULL | 来源包 ID，上传包无需留存在本机历史 |
+| package_version、season_id | VARCHAR NOT NULL | 包版本与赛季，未填赛季为空串 |
+| created_at、installed_at | VARCHAR NOT NULL | 来源包制作时间、确认安装时间，ISO 8601 含时区 |
+| strategy | VARCHAR NOT NULL | merge 合并或 replace 完整替换 |
+
+版本登记与业务写入共用 SQLite 事务。旧库迁移时留空，恢复 0010 备份时清空登记并维持本机迁移号。表中记录最近安装的包，合并可能保留包外行。角色配置、战斗记录及状态快照沿用原表。保留策略是归档目录本地设置，不随数据库回滚。
+
 ### 1.2 SQLite 设计取舍
 
 SQLite 支持本地零配置运行，但不适合无限制高度规范化。本文档采用“核心关系规范化 + 复杂规则 JSON 化”的设计：

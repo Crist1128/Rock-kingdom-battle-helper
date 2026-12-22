@@ -30,6 +30,12 @@ export function DashboardPage() {
   } = useAppStore();
   const health = useQuery({ queryKey: ["health"], queryFn: api.health });
   const battlesQuery = useQuery({ queryKey: ["battles", "recent"], queryFn: () => api.battles.list({ limit: 50 }) });
+  const catalog = useQuery({
+    queryKey: ["elves", "onboarding"],
+    queryFn: () => api.elves.list({ limit: 1 }),
+    enabled: health.data?.status === "ok",
+    retry: false,
+  });
   const displayedBattles = battlesQuery.data ?? recentBattles;
   const createBattle = useMutation({
     mutationFn: () => api.battles.create({ battle_name: battleName, notes }),
@@ -144,6 +150,13 @@ export function DashboardPage() {
           <Server className="mr-1 h-3 w-3" /> 后端 {health.data?.status ?? (health.isLoading ? "检测中" : "异常")}
         </Badge>
       </div>
+
+      {catalog.data?.length === 0 && (
+        <Link to="/settings" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm hover:bg-primary/10">
+          <span>本机还没有精灵资料，首次使用请先导入完整公共数据包。</span>
+          <span className="font-semibold text-primary">前往设置导入 ZIP →</span>
+        </Link>
+      )}
 
       <div className="battle-home-columns grid grid-cols-1 items-start gap-6">
         <Card>

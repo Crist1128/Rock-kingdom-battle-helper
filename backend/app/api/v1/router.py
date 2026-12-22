@@ -11,6 +11,7 @@ from app.api.v1.endpoints import (
     assets,
     battles,
     damage_calculator,
+    data_packages,
     data_updates,
     effects,
     elves,
@@ -45,5 +46,8 @@ router.include_router(assets.router, prefix="/assets", tags=["assets"])
 router.include_router(recognition.router, prefix="/recognition", tags=["recognition"])
 router.include_router(
     data_updates.router, prefix="/admin/data-updates", tags=["admin-data-updates"]
+)
+router.include_router(
+    data_packages.router, prefix="/admin/data-packages", tags=["admin-data-packages"]
 )
 router.include_router(admin_battles.router, prefix="/admin/battles", tags=["admin-battles"])

@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.evolution import EVOLUTION_SOURCE
 from app.models.static import ElfDefinition, ElfEvolutionChain, ElfEvolutionStage
 from app.schemas.static import (
     ElfEvolutionChainGroupOut,
@@ -31,6 +32,7 @@ class EvolutionChainService:
                 .join(ElfEvolutionChain, ElfEvolutionChain.chain_id == ElfEvolutionStage.chain_id)
                 .where(
                     ElfEvolutionStage.elf_id == elf_id,
+                    ElfEvolutionChain.source == EVOLUTION_SOURCE,
                     ElfEvolutionChain.deleted_at.is_(None),
                 )
                 .distinct()

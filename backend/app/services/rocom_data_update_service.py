@@ -26,6 +26,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import BACKEND_DIR, settings
+from app.core.evolution import EVOLUTION_SOURCE
 from app.data_pipeline.effects.importer import import_effect_definitions, read_effect_rows
 from app.data_pipeline.rocom.cleaner import (
     CleanedDataset,
@@ -721,6 +722,9 @@ def get_project_bootstrap_status(cleaned_dir: str | None = None) -> dict[str, An
     init_db()
     db = SessionLocal()
     try:
+        active_chains = select(ElfEvolutionChain.chain_id).where(
+            ElfEvolutionChain.deleted_at.is_(None), ElfEvolutionChain.source == EVOLUTION_SOURCE
+        )
         counts = {
             "natures": _table_count(db, NatureDefinition),
             "core_skill": 1 if db.get(SkillDefinition, "core_skill_focus_energy") else 0,
@@ -729,8 +733,14 @@ def get_project_bootstrap_status(cleaned_dir: str | None = None) -> dict[str, An
             "learnable_skills": _table_count(db, ElfLearnableSkill),
             "type_effectiveness_rules": _table_count(db, TypeEffectivenessRule),
             "effects": _table_count(db, EffectDefinition),
-            "evolution_chains": _table_count(db, ElfEvolutionChain),
-            "evolution_stages": _table_count(db, ElfEvolutionStage),
+            "evolution_chains": db.scalar(
+                select(func.count()).select_from(active_chains.subquery())
+            ),
+            "evolution_stages": db.scalar(
+                select(func.count()).select_from(ElfEvolutionStage).where(
+                    ElfEvolutionStage.chain_id.in_(active_chains)
+                )
+            ),
         }
         seed_rule_status = check_effect_definition_seed_sync(db, limit=20)
     finally:

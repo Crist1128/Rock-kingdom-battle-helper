@@ -34,26 +34,10 @@ def create_app() -> FastAPI:
     """
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        """集中管理数据库与核心规则初始化，并按配置启动静态数据更新。"""
+        """只初始化数据库结构和核心规则，游戏资料由用户通过数据包导入。"""
         ensure_database_schema_current()
         ensure_core_natures_with_session()
         ensure_core_skills_with_session()
-        if settings.rocom_auto_update_on_startup:
-            from app.services.rocom_data_update_service import (
-                RocomUpdateParams,
-                start_rocom_update_thread,
-            )
-
-            start_rocom_update_thread(
-                RocomUpdateParams(
-                    commit=settings.rocom_auto_update_commit,
-                    force=settings.rocom_auto_update_force,
-                    limit=settings.rocom_auto_update_limit,
-                    delay=settings.rocom_update_delay,
-                    with_images=settings.rocom_auto_update_with_images,
-                    write_artifacts=True,
-                )
-            )
         yield
 
     # 创建 FastAPI 应用实例，配置基础元数据

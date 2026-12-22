@@ -280,7 +280,7 @@ export function Layout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <BattleHud />
         <main className="min-w-0 flex-1 p-3 lg:p-6">
-          <FormulaUnavailableBanner />
+          {location.pathname !== "/settings" && <FormulaUnavailableBanner />}
           <div key={location.pathname} className="animate-page-in [container-type:inline-size]">
             <Outlet />
           </div>

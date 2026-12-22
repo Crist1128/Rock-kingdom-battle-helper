@@ -47,6 +47,10 @@ import type {
   ResourceChangeEventCreate,
   RocomCheckRequest,
   RocomCheckResponse,
+  ArchiveCleanup,
+  PackageImportOptions,
+  DataPackageExport,
+  DataPackageStatus,
   RocomDataUpdateAccepted,
   RocomDataUpdateJobStatus,
   RocomDataUpdateRequest,
@@ -131,9 +135,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-async function uploadRequest<T>(path: string, formData: FormData): Promise<T> {
+async function uploadRequest<T>(path: string, formData: FormData, adminToken?: string): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "POST",
+    headers: adminHeaders(adminToken),
     body: formData,
   });
 
@@ -152,6 +157,8 @@ const qs = (params: Record<string, string | number | boolean | null | undefined>
   const text = search.toString();
   return text ? `?${text}` : "";
 };
+
+const adminHeaders = (token?: string) => token ? { "X-Admin-Token": token } : undefined;
 
 export const api = {
   health: () => request<{ status: string }>("/health"),
@@ -394,6 +401,41 @@ export const api = {
       ),
   },
 
+  dataPackages: {
+    status: (token: string) =>
+      request<DataPackageStatus>("/admin/data-packages/status", { headers: adminHeaders(token) }),
+    audit: (token: string) =>
+      request<RocomDataUpdateAccepted>("/admin/data-packages/audit", { method: "POST", headers: adminHeaders(token) }),
+    export: (payload: DataPackageExport, token: string) =>
+      request<RocomDataUpdateAccepted>("/admin/data-packages/export", {
+        method: "POST", headers: adminHeaders(token), body: JSON.stringify(payload),
+      }),
+    cleanup: (plan: ArchiveCleanup, token: string, previewToken?: string) =>
+      request<RocomDataUpdateAccepted>("/admin/data-packages/cleanup", {
+        method: "POST", headers: adminHeaders(token),
+        body: JSON.stringify({ ...plan, confirm: Boolean(previewToken), preview_token: previewToken }),
+      }),
+    load: (source: File | string, token: string, modules?: string[], previewToken?: string,
+      options: PackageImportOptions = {}) => {
+      const data = new FormData();
+      if (typeof source === "string") data.append("history_id", source);
+      else data.append("file", source);
+      modules?.forEach((key) => data.append("modules", key));
+      for (const [key, value] of Object.entries(options)) data.append(key, String(value));
+      if (previewToken) {
+        data.append("preview_token", previewToken);
+        data.append("confirm", "true");
+      }
+      return uploadRequest<RocomDataUpdateAccepted>("/admin/data-packages/import", data, token);
+    },
+    download: async (id: string, token: string) => {
+      const response = await fetch(`${API_BASE_URL}/admin/data-packages/${id}/download`, {
+        headers: adminHeaders(token),
+      });
+      if (!response.ok) throw new ApiError(response.status, await readResponseErrorDetail(response));
+      return response.blob();
+    },
+  },
   adminDataUpdates: {
     bootstrapStatus: (params: { cleaned_dir?: string | null } = {}, adminToken?: string) =>
       request<ProjectDataBootstrapStatus>(

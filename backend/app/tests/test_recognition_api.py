@@ -15,6 +15,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.evolution import EVOLUTION_SOURCE
 from app.data_pipeline.rocom.avatar_recognizer import DEFAULT_ENEMY_SLOT_BOXES_XYXY
 from app.db.base import Base
 from app.db.session import get_db
@@ -96,7 +97,7 @@ def api_client(tmp_path, monkeypatch) -> Iterator[TestClient]:
                     chain_id="chain_red",
                     chain_key="chain_red",
                     chain_name="red -> boss_red",
-                    source="test",
+                    source=EVOLUTION_SOURCE,
                     data_version="test",
                 ),
                 ElfEvolutionStage(

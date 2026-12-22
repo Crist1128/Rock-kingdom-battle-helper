@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy import select
 
 from app.core.config import BACKEND_DIR
+from app.core.evolution import EVOLUTION_SOURCE
 from app.db.init_db import init_db
 from app.db.session import SessionLocal
 from app.models.static import ElfDefinition, SkillDefinition
@@ -30,7 +31,7 @@ DEFAULT_NATURES = (
     BACKEND_DIR.parent / "data" / "rocom" / "cleaned_nrc_pet_usage" / "nature_definitions.json"
 )
 DEFAULT_OUTPUT = BACKEND_DIR.parent / "data" / "rocom" / "cleaned_candymo_pet_usage"
-SOURCE = "api_candymo_pet_usage"
+SOURCE = EVOLUTION_SOURCE
 
 STAT_KEYS = {
     1: "hp",

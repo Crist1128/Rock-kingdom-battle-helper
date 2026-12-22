@@ -19,7 +19,12 @@ def test_lifespan_initializes_database_and_core_rules(monkeypatch) -> None:
         "ensure_core_skills_with_session",
         lambda: calls.append("skills"),
     )
-    monkeypatch.setattr(main.settings, "rocom_auto_update_on_startup", False)
+    # 旧配置即使曾经启用在线同步，也不能在启动时发起爬取。
+    monkeypatch.setattr(main.settings, "rocom_auto_update_on_startup", True)
+    monkeypatch.setattr(
+        "app.services.rocom_data_update_service.start_rocom_update_thread",
+        lambda *_: calls.append("crawler"),
+    )
 
     app = main.create_app()
 

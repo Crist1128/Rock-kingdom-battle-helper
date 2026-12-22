@@ -72,13 +72,8 @@ class Settings(BaseSettings):
     rocom_data_dir: str = str(
         DEFAULT_DATA_DIR / "rocom"
     )  # 默认写入项目根目录 data/rocom，不应提交 Git
-    rocom_auto_update_on_startup: bool = False  # 是否在后端启动时被动触发一次数据更新
-    rocom_auto_update_commit: bool = False  # 启动时被动更新是否提交数据库；默认 dry-run
-    rocom_auto_update_force: bool = False  # 启动时是否强制重爬
-    rocom_auto_update_limit: int = 0  # 启动时调试限制；0 表示全量
-    rocom_auto_update_with_images: bool = False  # MVP 默认不下载图片
-    rocom_update_delay: float = 1.5  # 爬虫请求间隔下限
-
+    # 兼容历史配置。普通启动只迁移数据库及补齐核心规则，不再读取自动更新参数。
+    rocom_auto_update_on_startup: bool = False
     # 语音伤害计算：ASR 在首版由浏览器完成，DeepSeek 只负责可选的语义归一。
     deepseek_api_key: str | None = None
     deepseek_base_url: str = "https://api.deepseek.com"

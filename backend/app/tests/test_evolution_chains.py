@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.api.router import api_router
+from app.core.evolution import EVOLUTION_SOURCE
 from app.data_pipeline.evolution_chains.importer import import_evolution_chains
 from app.db.base import Base
 from app.db.session import get_db
@@ -47,7 +48,7 @@ def api_client() -> Iterator[TestClient]:
                     "chain_id": "chain_test",
                     "chain_key": "test",
                     "chain_name": "测试进化链",
-                    "source": "test",
+                    "source": EVOLUTION_SOURCE,
                     "data_version": "test",
                     "stages": [
                         {"stage_index": 1, "stage_name": "一阶", "elf_id": "elf_a"},
@@ -57,7 +58,19 @@ def api_client() -> Iterator[TestClient]:
                     ],
                 }
             ],
-            source="test",
+            source=EVOLUTION_SOURCE,
+        )
+        import_evolution_chains(
+            session,
+            [
+                {
+                    "chain_id": "old_chain",
+                    "chain_key": "legacy",
+                    "chain_name": "旧链",
+                    "stages": [{"elf_id": "elf_b", "stage_index": 1, "stage_name": "二阶"}],
+                }
+            ],
+            source="project_seed_evolution_chains",
         )
         session.commit()
 
@@ -89,6 +102,7 @@ def test_get_evolution_chain_returns_all_stages(api_client: TestClient) -> None:
     assert body["current_elf_id"] == "elf_b"
     assert [item["elf_id"] for item in body["stages"]] == ["elf_a", "elf_b", "elf_c"]
     assert body["stages"][2]["base_speed_talent"] == 120
+    assert len(body["chains"]) == 1
     assert body["chains"][0]["chain_name"] == "测试进化链"
 
 
@@ -108,7 +122,7 @@ def test_sync_evolution_chain_endpoint_supports_dry_run(
 
     def fake_import_evolution_chain_seed(_db: Session) -> dict:
         return {
-            "source": "test",
+            "source": EVOLUTION_SOURCE,
             "chains_created": 1,
             "chains_updated": 0,
             "chains_refreshed": 0,
