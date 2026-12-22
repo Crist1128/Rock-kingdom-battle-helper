@@ -1,6 +1,8 @@
 # NRC 赛季培养数据管线
 
-## 数据职责
+> 2026-12-22 更新。日常分发使用[离线数据包](离线数据包.md)。维护时按 [Candymo 赛季培养流程](../../backend/app/data_pipeline/rocom/README.md#candymo-赛季培养数据)抓取榜单，进化链结合 NRC 详情和 Candymo 父级编号。以下 NRC PetUsage 直连流程保留用于调试，曾出现大量 HTTP 429，不作为当前全量更新入口。
+
+## NRC 调试管线
 
 `backend/app/data_pipeline/nrc_pet_usage/` 单独维护会随赛季变化的推荐培养数据，不与稳定的精灵基础资料抓取混在一起。数据链路为：
 
@@ -10,7 +12,7 @@ NRC 精灵列表 → 详情页与 PetUsage 接口 → raw JSON → cleaned JSON 
 
 目前清洗字段包括 PVP 常用技能前四、PVP 攻击技能前四、性格前三、血脉前三、天分前三项（每项资质 10）和详情页进化链。攻击榜会从完整技能排名中跳过状态、防御技能，仅保留 `physical` / `magic` 技能，并保持使用率顺序。性格名及正负属性方向取自 NRC 性格页，并按现有 30 组属性修正映射到 `NatureDefinition`。排名第一的性格标为默认，其余两项作为热门性格展示。
 
-## 命令
+## NRC 调试命令
 
 从 `backend/` 目录运行：
 

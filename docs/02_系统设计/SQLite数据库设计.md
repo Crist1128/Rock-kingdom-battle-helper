@@ -1830,7 +1830,7 @@ enemy_panel_estimate / enemy_panel_estimate_evidence
 推算主流程已经切换为“实时面板估计 + 默认配置校验”。当前不再规划候选聚合表。完整方案见：
 
 ```text
-docs/03_系统设计/实时面板估计落地方案.md
+docs/02_系统设计/实时面板估计落地方案.md
 ```
 
 以下表用于保存敌方估计档案和估计 evidence。旧 `build_candidate` / `calculation_cache` 已由 Alembic `0006_drop_legacy_candidate_tables` 删除。
