@@ -230,6 +230,7 @@ class BattleEventType(StrEnum):
     EFFECT_TRANSFER = "effect_transfer"
     EFFECT_DISPEL = "effect_dispel"
     SWITCH_ELF = "switch_elf"
+    SELF_BUILD_CHANGE = "self_build_change"
     RUNTIME_FORM_CHANGE = "runtime_form_change"
     SWITCH_CLEAR = "switch_clear"
     WEATHER_CHANGE = "weather_change"

@@ -106,6 +106,10 @@ class BattleElfState(TimestampMixin, Base):
         nullable=True,
     )
     individual_talent_distribution_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # 只定位全局写回目标，战斗计算始终读取本局独立快照。
+    source_build_id: Mapped[str | None] = mapped_column(
+        ForeignKey("player_elf_build.build_id"), nullable=True
+    )
 
     # 面板属性（JSON 格式存储六维）
     panel_stats_json: Mapped[str] = mapped_column(Text, nullable=False)

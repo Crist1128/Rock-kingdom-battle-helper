@@ -51,6 +51,7 @@ from app.schemas.battle import (
     LineupInput,
     LineupOut,
     RuntimeFormChangeInput,
+    SelfBuildChangeInput,
     SkillSlotRuntimeUpdateInput,
     SwitchElfInput,
 )
@@ -67,6 +68,7 @@ from app.services.effect_operation_executor import EffectOperationExecutor
 from app.services.effect_service import BattleEffectService
 from app.services.estimate_service import EstimateService
 from app.services.event_replay_service import EventReplayService
+from app.services.player_build_service import PlayerElfBuildService
 from app.services.snapshot_service import SnapshotService
 from app.services.turn_settlement_service import TurnSettlementService
 from app.utils.json import dumps_json, loads_json, model_to_dict
@@ -810,6 +812,94 @@ class BattleService:
                 )
         return results
 
+    def change_self_build(
+        self, battle_id: str, state_id: str, payload: SelfBuildChangeInput
+    ) -> BattleStateOut:
+        """修改本局培养，可同步到原始己方配置，保留有效形态、血量比例和对局资源。"""
+        battle = self.require_battle(battle_id)
+        if battle.phase != BattlePhase.BATTLE.value:
+            raise ValueError("仅进行中的战斗可调整我方培养")
+        state = self.db.get(BattleElfState, state_id)
+        if state is None or state.battle_id != battle_id or state.deleted_at is not None:
+            raise LookupError(f"战斗精灵状态不存在：{state_id}")
+        if state.side != Side.SELF.value:
+            raise ValueError("只能调整我方精灵的培养")
+        nature = self.db.get(NatureDefinition, payload.nature_id)
+        if nature is None or nature.deleted_at is not None:
+            raise ValueError("所选性格不存在或已停用")
+        talents = payload.individual_talent_distribution
+        if talents.model_fields_set != set(type(talents).model_fields):
+            raise ValueError("请提交完整的六维资质")
+        individual = IndividualTalentDistribution(**talents.model_dump())
+        original = loads_json(state.individual_talent_distribution_json, None)
+        if payload.scope == "battle" and payload.build_id is not None:
+            raise ValueError("仅本局调整不能指定全局配置")
+        if payload.scope == "global":
+            if not payload.build_id:
+                raise ValueError("请指定要同步的己方配置")
+            if state.source_build_id and payload.build_id != state.source_build_id:
+                raise ValueError("只能同步到开局使用的己方配置")
+            PlayerElfBuildService(self.db).sync_training(
+                payload.build_id, state.elf_id, nature, individual
+            )
+        if state.nature_id == nature.nature_id and original == individual.model_dump():
+            # 允许先修正本局，再单独同步到全局，不重复生成战斗事件。
+            if payload.scope == "global":
+                self.db.commit()
+            return self.get_state(battle)
+
+        elf = self._require_elf(self._effective_elf_id_for_state(state))
+        before = loads_json(state.panel_stats_json, {}) or {}
+        panel = StatCalculator.calculate_panel_stats(
+            base=self._elf_to_base_talent_block(elf),
+            individual=individual,
+            nature=self._nature_to_rule(nature),
+        )
+        hp_before = {
+            "current_hp_value": state.current_hp_value,
+            "current_hp_percent": state.current_hp_percent,
+        }
+        previous_nature = state.nature_id
+        state.nature_id = nature.nature_id
+        state.individual_talent_distribution_json = dumps_json(individual)
+        state.panel_stats_json = dumps_json(panel)
+        if before.get("hp") != panel.hp:
+            # 同一百分比只在最大生命改变时换算，避免多次调整产生累计取整误差。
+            percent = state.current_hp_percent
+            if percent is None and before.get("hp") and state.current_hp_value is not None:
+                percent = state.current_hp_value * 100 / before["hp"]
+            if state.is_defeated or state.current_hp_value == 0:
+                percent = 0
+            if percent is not None:
+                percent = max(0.0, min(percent, 100.0))
+                state.current_hp_percent = percent
+                state.current_hp_value = max(1, round(panel.hp * percent / 100)) if percent else 0
+
+        event_payload = {
+            "state_id": state.state_id,
+            "effective_elf_id": elf.elf_id,
+            "scope": payload.scope,
+            "build_id": payload.build_id,
+            "previous_nature_id": previous_nature,
+            "previous_individual_talent_distribution": original,
+            "nature_id": nature.nature_id,
+            "individual_talent_distribution": individual.model_dump(),
+            "panel_before": before,
+            "panel_after": panel.model_dump(),
+            "hp_before": hp_before,
+            "hp_after": {
+                "current_hp_value": state.current_hp_value,
+                "current_hp_percent": state.current_hp_percent,
+            },
+        }
+        return self._record_panel_change(
+            battle,
+            state,
+            BattleEventType.SELF_BUILD_CHANGE,
+            event_payload,
+            f"{state.elf_name} · {nature.nature_name} · 速度 {panel.speed}",
+        )
+
     def change_runtime_form(
         self,
         battle_id: str,
@@ -882,11 +972,25 @@ class BattleService:
             },
             "reason": payload.reason,
         }
+        return self._record_panel_change(
+            battle, state, BattleEventType.RUNTIME_FORM_CHANGE, event_payload, payload.notes
+        )
+
+    def _record_panel_change(
+        self,
+        battle: Battle,
+        state: BattleElfState,
+        event_type: BattleEventType,
+        event_payload: dict[str, Any],
+        notes: str | None,
+    ) -> BattleStateOut:
+        """面板变动与事件、状态快照一起提交，不产生换场或技能副作用。"""
+        battle_id = battle.battle_id
         event = BattleEvent(
             event_id=f"event_{uuid4().hex}",
             battle_id=battle_id,
             turn_number=battle.turn_number,
-            event_type=BattleEventType.RUNTIME_FORM_CHANGE.value,
+            event_type=event_type.value,
             actor_side=state.side,
             actor_elf_id=state.elf_id,
             target_side=state.side,
@@ -894,7 +998,7 @@ class BattleService:
             source=EventSource.MANUAL_INPUT.value,
             manual_override=True,
             payload_json=dumps_json(event_payload),
-            notes=payload.notes,
+            notes=notes,
         )
         self.db.add(event)
         self.db.flush()
@@ -2689,6 +2793,8 @@ class BattleService:
 
     def create_event(self, battle_id: str, payload: BattleEventCreate) -> BattleEvent:
         """创建通用战斗事件。"""
+        if payload.event_type == BattleEventType.SELF_BUILD_CHANGE.value:
+            raise ValueError("请通过本局培养接口调整性格与资质")
         self.require_battle(battle_id)
         event = BattleEvent(
             event_id=f"event_{uuid4().hex}",
@@ -4353,6 +4459,7 @@ class BattleService:
             elf_id=item.elf_id,
             elf_name=elf.elf_name,
             avatar=elf.avatar,
+            source_build_id=build.build_id,
             nature_id=build.nature_id,
             individual_talent_distribution_json=build.individual_talent_distribution_json,
             panel_stats_json=build.final_stats_json or dumps_json({}),

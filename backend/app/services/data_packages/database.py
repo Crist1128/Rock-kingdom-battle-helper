@@ -23,10 +23,12 @@ def revision(db: sqlite3.Connection) -> str:
 
 
 def compatible(current: str, incoming: str) -> bool:
-    # 0011 只增加私有版本表，0010 的公共字段和业务表无需转换。
-    return current == incoming or (
-        current == "0011_package_versions" and incoming == "0010_elf_source_identity"
-    )
+    # 0011、0012 只追加私有数据，旧版公共字段保持不变。
+    predecessors = {
+        "0011_package_versions": {"0010_elf_source_identity"},
+        "0012_self_build_source": {"0010_elf_source_identity", "0011_package_versions"},
+    }
+    return current == incoming or incoming in predecessors.get(current, set())
 
 
 def check(db: sqlite3.Connection) -> None:
@@ -63,9 +65,10 @@ def restore(db: sqlite3.Connection, path: Path) -> dict:
     tables = _tables(db)
     with closing(connect(path, "ro&immutable=1")) as source:
         source_tables = _tables(source)
-        legacy = revision(source) != revision(db)
-        expected = tables - {"package_module_version"} if legacy else tables
-        if source_tables != expected or not compatible(revision(db), revision(source)):
+        current, incoming = revision(db), revision(source)
+        missing_versions = current != incoming and incoming == "0010_elf_source_identity"
+        expected = tables - {"package_module_version"} if missing_versions else tables
+        if source_tables != expected or not compatible(current, incoming):
             raise ValueError("个人备份数据库表或迁移版本不兼容")
         check(source)
         for table in sorted(tables - {"alembic_version"}):
@@ -73,7 +76,14 @@ def restore(db: sqlite3.Connection, path: Path) -> dict:
                 raise ValueError("不支持的表名")
             query = f'PRAGMA table_info("{table}")'
             cols = {r[1]: (r[2], r[3], r[5]) for r in db.execute(query)}
-            if table in source_tables and cols != {
+            expected_cols = cols.copy()
+            if (
+                current == "0012_self_build_source"
+                and incoming != current
+                and table == "battle_elf_state"
+            ):
+                expected_cols.pop("source_build_id")
+            if table in source_tables and expected_cols != {
                 r[1]: (r[2], r[3], r[5]) for r in source.execute(query)
             }:
                 raise ValueError(f"个人备份表结构不匹配：{table}")
@@ -83,7 +93,13 @@ def restore(db: sqlite3.Connection, path: Path) -> dict:
             names = ",".join(f'"{k}"' for k in cols)
             select = f'SELECT {names} FROM "{table}"'
             old = {tuple(r[i] for i in keys): tuple(r) for r in db.execute(select)}
-            rows = source.execute(select) if table in source_tables else []
+            # 只为已知旧版缺少的列补 NULL，仍逐列检查原表。
+            projection = ",".join(f'"{k}"' if k in expected_cols else "NULL" for k in cols)
+            rows = (
+                source.execute(f'SELECT {projection} FROM "{table}"')
+                if table in source_tables
+                else []
+            )
             new = {tuple(r[i] for i in keys): tuple(r) for r in rows}
             diff[table] = difference(old, new, old.keys() - new.keys())
             contents[table] = (names, ",".join("?" for _ in cols), new.values())

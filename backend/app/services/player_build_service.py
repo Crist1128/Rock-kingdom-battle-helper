@@ -148,6 +148,32 @@ class PlayerElfBuildService:
         return self.get_build(build_id)
 
 
+    def sync_training(
+        self,
+        build_id: str,
+        elf_id: str,
+        nature: NatureDefinition,
+        individual: IndividualTalentDistribution,
+    ) -> None:
+        """仅同步培养和面板缓存，由调用方与战斗变更共同提交。"""
+        build = self.db.get(PlayerElfBuild, build_id)
+        if build is None or build.deleted_at is not None:
+            raise LookupError("己方配置已删除或不存在，请刷新后重试")
+        if build.elf_id != elf_id:
+            raise ValueError("己方配置所属精灵已变化，请重新选择")
+        elf = self.db.get(ElfDefinition, elf_id)
+        if elf is None or elf.deleted_at is not None:
+            raise ValueError("原始精灵不存在或已停用")
+        # 全局配置按原始精灵计算，不能带入局内退化形态和临时技能。
+        panel = StatCalculator.calculate_panel_stats(
+            base=self._elf_to_base_talent_block(elf),
+            individual=individual,
+            nature=self._nature_to_rule(nature),
+        )
+        build.nature_id = nature.nature_id
+        build.individual_talent_distribution_json = dumps_json(individual)
+        build.final_stats_json = dumps_json(panel)
+
     def delete_build(self, build_id: str) -> None:
         """软删除己方配置。
 

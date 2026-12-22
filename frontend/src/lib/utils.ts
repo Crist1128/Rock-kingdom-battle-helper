@@ -271,6 +271,7 @@ export function eventTypeName(type?: string | null) {
     effect_apply: "施加状态",
     effect_remove: "移除状态",
     switch_elf: "切换精灵",
+    self_build_change: "我方培养调整",
     runtime_form_change: "有效形态变化",
     switch_clear: "切换清除",
     weather_change: "天气变化",

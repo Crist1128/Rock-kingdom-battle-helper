@@ -29,6 +29,7 @@ from app.models.static import (
 from app.schemas.battle import (
     LineupInput,
     RuntimeFormChangeInput,
+    SelfBuildChangeInput,
     SkillSlotRuntimeUpdateInput,
     SwitchElfInput,
 )
@@ -123,6 +124,7 @@ def test_setup_lineup_initializes_energy_and_common_skill(
             assert DEFAULT_COMMON_SKILL_ID in loads_json(state.skill_ids_json, [])
 
         self_state = next(state for state in states if state.side == "self")
+        assert self_state.source_build_id == "build_self"
         assert DEFAULT_COMMON_SKILL_ID in loads_json(self_state.confirmed_skill_ids_json, [])
 
 
@@ -2498,6 +2500,194 @@ def test_runtime_form_change_preserves_build_and_updates_effective_damage_previe
         assert self_state.runtime_form_elf_id == "elf_degenerated"
         assert loads_json(self_state.panel_stats_json, {})["hp"] == 306
         assert "runtime_form_change" not in replay.runtime_unsupported_event_types
+
+
+def test_self_build_change_preserves_resources_and_replays(
+    session_factory: sessionmaker[Session],
+) -> None:
+    """修正只影响本场，伤害、速度和事件重放使用新的面板。"""
+    with session_factory() as session:
+        _seed_static_rules(session)
+        session.flush()
+        battle = Battle(
+            battle_id="adjust", phase="battle", turn_number=3,
+            self_active_elf_id="elf_self", enemy_active_elf_id="elf_enemy",
+        )
+        own = _elf_state("adjust", "self", "elf_self", energy=3)
+        enemy = _elf_state("adjust", "enemy", "elf_enemy", energy=7)
+        own.current_hp_value = 250
+        own.current_hp_percent = 50.0
+        own.nature_id = "nature_test"
+        own.individual_talent_distribution_json = dumps_json({"hp": 7})
+        preset = PlayerElfBuild(
+            build_id="saved", elf_id="elf_self", nature_id="nature_test",
+            individual_talent_distribution_json=own.individual_talent_distribution_json,
+            final_stats_json=own.panel_stats_json,
+        )
+        session.add_all([battle, own, enemy, preset, NatureDefinition(
+            nature_id="fast", nature_name="加速", positive_stat="speed", positive_multiplier=1.2,
+            negative_stat="magic_attack", negative_multiplier=0.9, neutral_multiplier=1.0,
+        )])
+        for state in (own, enemy):
+            session.add(BattleSkillSlot(
+                slot_id=state.side, battle_id="adjust", elf_id=state.elf_id, side=state.side,
+                skill_id="skill_attack", slot_index=0, current_power=80,
+            ))
+        session.commit()
+        service = BattleService(session)
+        before = service.get_state(battle)
+        payload = SelfBuildChangeInput(nature_id="fast", individual_talent_distribution={
+            "hp": 10, "physical_attack": 8, "physical_defense": 0, "magic_attack": 0,
+            "magic_defense": 0, "speed": 10,
+        })
+        after = service.change_self_build("adjust", own.state_id, payload)
+        panel = loads_json(own.panel_stats_json)
+        assert own.nature_id == "fast" and preset.nature_id == "nature_test"
+        assert loads_json(preset.individual_talent_distribution_json) == {"hp": 7}
+        assert loads_json(preset.final_stats_json)["hp"] == 500
+        assert own.current_hp_percent == 50 and own.current_hp_value == round(panel["hp"] / 2)
+        assert own.energy == 3 and enemy.energy == 7 and battle.turn_number == 3
+        assert after.speed_preview["self"]["current_speed"] == panel["speed"] > 100
+        for side in ("self", "enemy"):
+            old = next(s for s in before.skill_slots if s["side"] == side)
+            new = next(s for s in after.skill_slots if s["side"] == side)
+            assert new["current_power"] == 80
+            old_damage = old["damage_preview"]["current_target"]["damage_value"]
+            new_damage = new["damage_preview"]["current_target"]["damage_value"]
+            assert (new_damage > old_damage) if side == "self" else (new_damage < old_damage)
+
+        service.change_self_build("adjust", own.state_id, payload)
+        event = session.scalars(select(BattleEvent)).one()
+        assert event.event_type == "self_build_change"
+        assert event.snapshot_id == after.latest_snapshot_id
+        assert loads_json(event.payload_json)["previous_nature_id"] == "nature_test"
+        replay = service.replay_from_event("adjust", event.event_id)
+        assert "self_build_change" not in replay.runtime_unsupported_event_types
+        assert loads_json(own.panel_stats_json) == panel and own.nature_id == "fast"
+        event.is_voided = True
+        session.commit()
+        service.replay_from_event("adjust", event.event_id)
+        assert own.nature_id == "nature_test"
+        assert loads_json(own.individual_talent_distribution_json) == {"hp": 7}
+        assert loads_json(own.panel_stats_json)["hp"] == 500
+
+
+def test_self_build_change_validates_target_and_preserves_bench_form(
+    session_factory: sessionmaker[Session],
+) -> None:
+    with session_factory() as session:
+        _seed_static_rules(session)
+        session.flush()
+        battle = Battle(battle_id="bench", phase="battle", turn_number=2)
+        own = _elf_state("bench", "self", "elf_self", energy=9)
+        enemy = _elf_state("bench", "enemy", "elf_enemy", energy=9)
+        own.is_active_elf = False
+        own.runtime_form_elf_id = "elf_enemy"
+        own.runtime_form_reason = "test"
+        session.add_all([battle, own, enemy])
+        session.flush()
+        session.get(ElfDefinition, "elf_enemy").base_speed_talent = 50
+        session.commit()
+        service = BattleService(session)
+        payload = SelfBuildChangeInput(nature_id="nature_test", individual_talent_distribution={
+            "hp": 0, "physical_attack": 0, "physical_defense": 0, "magic_attack": 0,
+            "magic_defense": 0, "speed": 0,
+        })
+        with pytest.raises(ValueError, match="我方"):
+            service.change_self_build("bench", enemy.state_id, payload)
+        with pytest.raises(LookupError):
+            service.change_self_build("bench", "unknown", payload)
+        with pytest.raises(ValueError, match="性格"):
+            service.change_self_build("bench", own.state_id, payload.model_copy(
+                update={"nature_id": "unknown"}
+            ))
+        with pytest.raises(ValueError, match="六维"):
+            service.change_self_build("bench", own.state_id, SelfBuildChangeInput(
+                nature_id="nature_test", individual_talent_distribution={"speed": 10}
+            ))
+        service.change_self_build("bench", own.state_id, payload)
+        assert own.runtime_form_elf_id == "elf_enemy" and own.runtime_form_reason == "test"
+        assert loads_json(own.panel_stats_json)["speed"] == 115
+        assert not own.is_active_elf and own.energy == 9
+        event = session.scalars(select(BattleEvent)).one()
+        service.replay_from_event("bench", event.event_id)
+        assert own.runtime_form_elf_id == "elf_enemy" and own.runtime_form_reason == "test"
+        battle.phase = "finished"
+        session.commit()
+        with pytest.raises(ValueError, match="进行中"):
+            service.change_self_build("bench", own.state_id, payload)
+
+
+def test_global_training_sync_is_scoped_to_source_build(
+    session_factory: sessionmaker[Session],
+) -> None:
+    """同精灵不同配置、局内变形和其他对局不能串写。"""
+    with session_factory() as session:
+        _seed_static_rules(session)
+        session.flush()
+        session.get(ElfDefinition, "elf_enemy").base_speed_talent = 50
+        builds = [
+            PlayerElfBuild(
+                build_id=key, build_name=key, elf_id=elf_id, nature_id="nature_test",
+                individual_talent_distribution_json="{}", final_stats_json="{}",
+                is_default=key == "first", notes="保留备注",
+            )
+            for key, elf_id in [
+                ("first", "elf_self"), ("second", "elf_self"), ("wrong", "elf_enemy")
+            ]
+        ]
+        session.add_all(builds)
+        session.add_all([Battle(battle_id=k, phase="battle") for k in ("match", "other")])
+        session.flush()
+        slot = PlayerElfBuildSkill(build_id="first", slot_index=0, skill_id="skill_attack")
+        own = _elf_state("match", "self", "elf_self", energy=9)
+        own.source_build_id = "first"
+        own.runtime_form_elf_id = "elf_enemy"
+        other = _elf_state("other", "self", "elf_self", energy=9)
+        other.source_build_id = "first"
+        session.add_all([own, other, slot])
+        session.commit()
+        service = BattleService(session)
+        data = {
+            "hp": 10, "physical_attack": 10, "physical_defense": 0, "magic_attack": 0,
+            "magic_defense": 0, "speed": 0,
+        }
+        sync = SelfBuildChangeInput(
+            scope="global", build_id="first", nature_id="nature_test",
+            individual_talent_distribution=data,
+        )
+        for key in (None, "second"):
+            with pytest.raises(ValueError, match="配置"):
+                service.change_self_build("match", own.state_id, sync.model_copy(
+                    update={"build_id": key}
+                ))
+        assert not session.scalars(select(BattleEvent)).all()
+        service.change_self_build("match", own.state_id, sync)
+        assert loads_json(own.panel_stats_json)["speed"] == 115
+        assert loads_json(builds[0].final_stats_json)["speed"] == 170
+        assert loads_json(builds[0].individual_talent_distribution_json) == data
+        assert builds[0].notes == "保留备注" and builds[0].is_default
+        assert builds[0].build_name == "first" and slot.skill_id == "skill_attack"
+        assert builds[1].individual_talent_distribution_json == "{}"
+        assert loads_json(other.panel_stats_json)["speed"] == 100
+        event = session.scalars(select(BattleEvent)).one()
+        assert loads_json(event.payload_json)["build_id"] == "first"
+        # 旧库没有开局来源，可明确指定同精灵的配置，不能写入别的精灵。
+        own.source_build_id = None
+        session.commit()
+        with pytest.raises(ValueError, match="所属精灵"):
+            service.change_self_build("match", own.state_id, sync.model_copy(
+                update={"build_id": "wrong"}
+            ))
+        with pytest.raises(LookupError, match="不存在"):
+            service.change_self_build("match", own.state_id, sync.model_copy(
+                update={"build_id": "missing"}
+            ))
+        service.change_self_build("match", own.state_id, sync.model_copy(
+            update={"build_id": "second"}
+        ))
+        assert loads_json(builds[1].individual_talent_distribution_json) == data
+        assert session.scalars(select(BattleEvent)).one().event_id == event.event_id
 
 
 def _seed_static_rules(session: Session) -> None:

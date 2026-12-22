@@ -848,7 +848,9 @@ CREATE INDEX idx_battle_created_at ON battle(created_at);
 
 ### 用途
 
-记录本场战斗中双方每只精灵的运行时状态。所有状态效果不拆分字段，而是通过 `battle_effect_instance` 关联。
+记录本场战斗中双方每只精灵的运行时状态。所有状态效果通过 `battle_effect_instance` 关联。
+
+迁移 `0012_self_build_source` 在实际运行表中新增可空的 `source_build_id VARCHAR REFERENCES player_elf_build(build_id)`。新对局录入阵容时保存己方所选配置 ID，敌方和旧战斗留空。该列仅用于确定全局同步的目标，面板仍取战斗独立快照。配队通过 `team_preset_slot.build_id` 引用同一配置，无需改写槽位。
 
 ### 建表 SQL
 
@@ -859,6 +861,7 @@ CREATE TABLE battle_elf_state (
   side TEXT NOT NULL,
   team_slot INTEGER NOT NULL,
   elf_id TEXT NOT NULL,
+  source_build_id VARCHAR REFERENCES player_elf_build(build_id),
   elf_name TEXT NOT NULL,
   avatar TEXT NOT NULL,
 

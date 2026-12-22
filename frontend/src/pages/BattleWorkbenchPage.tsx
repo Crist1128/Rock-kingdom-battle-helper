@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
 import { Select } from "@/components/ui/select";
+import { SelfBuildEditor } from "@/components/battle/SelfBuildEditor";
 import { SpeedPreviewPanel } from "@/components/battle/SpeedPreviewPanel";
 import { BattleEffectBar } from "@/components/battle/BattleEffectBar";
 import { SkillDamagePreview, type SkillView } from "@/components/battle/SkillDamagePreview";
@@ -282,6 +283,7 @@ export function BattleWorkbenchPage() {
                     effects={state.active_effects}
                     title="我方上场"
                     elf={selfActive}
+                    selfTeam={selfElves}
                     skillSlots={slots.self}
                     view={views.self}
                     onRuntimeFormChange={(stateId, effectiveElfId) =>
@@ -1373,6 +1375,7 @@ function ActiveSide({
   title,
   elf,
   skillSlots = [],
+  selfTeam,
   estimatedStats,
   estimateSource = "unknown",
   estimateMatchedCount = 0,
@@ -1387,6 +1390,7 @@ function ActiveSide({
   title: string;
   elf?: BattleElfStateDict | null;
   skillSlots?: BattleSkillSlotDict[];
+  selfTeam?: BattleElfStateDict[];
   estimatedStats?: StatBlock | null;
   estimateSource?: "default_config" | "expanded_config" | "base_talent" | "unknown";
   estimateMatchedCount?: number;
@@ -1439,9 +1443,13 @@ function ActiveSide({
             sourceLabel={hpSourceLabel}
           />
           <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground">
-            <span title={elf.nature_source ? `来源 · ${natureSourceName(String(elf.nature_source))}` : undefined}>
-              性格 <span className="font-medium text-foreground">{natureName || "未知"}</span>
-            </span>
+            {isSelf && selfTeam && elf.state_id ? (
+              <SelfBuildEditor key={elf.state_id} active={elf} team={selfTeam} disabled={runtimeFormChanging} />
+            ) : (
+              <span title={elf.nature_source ? `来源 · ${natureSourceName(String(elf.nature_source))}` : undefined}>
+                性格 <span className="font-medium text-foreground">{natureName || "未知"}</span>
+              </span>
+            )}
             <RuntimeFormControl
               elf={elf}
               disabled={runtimeFormChanging}

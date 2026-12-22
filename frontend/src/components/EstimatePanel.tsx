@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { EMPTY_TALENTS, STAT_KEYS, TalentGrid } from "@/components/battle/TalentGrid";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select } from "@/components/ui/select";
 import { ElementTypeChip } from "@/components/ElementTypeChip";
 import { cn, compactId, statName } from "@/lib/utils";
 import type {
@@ -22,26 +21,6 @@ export interface EstimatePanelSelection {
   matchedCount: number;
   natureName?: string | null;
 }
-
-const EMPTY_TALENTS: IndividualTalentInput = {
-  hp: 0,
-  physical_attack: 0,
-  physical_defense: 0,
-  magic_attack: 0,
-  magic_defense: 0,
-  speed: 0,
-};
-
-const STAT_KEYS = [
-  "hp",
-  "physical_attack",
-  "physical_defense",
-  "magic_attack",
-  "magic_defense",
-  "speed",
-] as const;
-
-const TALENT_OPTIONS = [0, 7, 8, 9, 10] as const;
 
 interface DefaultConfigPayload {
   preset: "custom_auto_talents" | "custom_manual_talents";
@@ -457,49 +436,7 @@ export function EstimatePanel({
                 </div>
               ) : null}
             </div>
-            <div role="group" aria-label="资质加点" className="-mx-1.5 grid grid-cols-3 gap-1">
-              {STAT_KEYS.map((stat) => {
-                const name = statName(stat);
-                const value = defaultTalents[stat];
-                const next = value === 10 ? 0 : 10;
-                return (
-                  <div
-                    key={stat}
-                    className={cn(
-                      "flex min-w-0 overflow-hidden rounded-lg border text-xs transition-colors focus-within:ring-2 focus-within:ring-ring/60",
-                      value > 0 ? "border-primary/40 bg-primary/10" : "bg-card/80",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      aria-label={`${name}资质快捷切换`}
-                      aria-pressed={value === 10}
-                      title={`${name}资质设为 ${next}`}
-                      className="flex h-9 min-w-0 flex-1 items-center justify-center gap-0.5 whitespace-nowrap hover:bg-primary/10 focus-visible:bg-primary/15 focus-visible:outline-none"
-                      onClick={() => setManualTalent(stat, next)}
-                    >
-                      {name}
-                      <span className={cn("font-num font-bold", value > 0 ? "text-primary" : "text-muted-foreground")}>
-                        {value}
-                      </span>
-                    </button>
-                    <span className="relative grid w-5 shrink-0 place-items-center border-l border-border/70 hover:bg-primary/15 focus-within:bg-primary/15">
-                      <ChevronDown className="pointer-events-none h-3.5 w-3.5" aria-hidden="true" />
-                      <Select
-                        aria-label={`${name}资质数值`}
-                        className="absolute inset-0 h-full min-w-0 cursor-pointer border-0 p-0 opacity-0"
-                        value={value}
-                        onChange={(event) => setManualTalent(stat, clampTalentInput(event.target.value))}
-                      >
-                        {TALENT_OPTIONS.map((option) => (
-                          <option key={option} value={option}>{option}</option>
-                        ))}
-                      </Select>
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            <TalentGrid values={defaultTalents} onChange={setManualTalent} />
             <div className="rounded-xl border bg-raised/60 p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">热门血脉</span>

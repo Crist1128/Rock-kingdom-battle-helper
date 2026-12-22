@@ -57,6 +57,7 @@ import type {
   RocomLocalImportRequest,
   RecognitionBoxOut,
   RuntimeFormChangeInput,
+  SelfBuildChangeInput,
   SkillDefinitionOut,
   SkillSlotRuntimeUpdateInput,
   SkillRuleCapabilityAuditOut,
@@ -293,6 +294,10 @@ export const api = {
       request<BattleOut>(`/battles/${battleId}/start`, { method: "POST", body: JSON.stringify(payload) }),
     switchElf: (battleId: string, payload: SwitchElfInput) =>
       request<BattleOut>(`/battles/${battleId}/switch`, { method: "POST", body: JSON.stringify(payload) }),
+    changeSelfBuild: (battleId: string, stateId: string, payload: SelfBuildChangeInput) =>
+      request<BattleStateOut>(`/battles/${battleId}/elves/${stateId}/self-build`, {
+        method: "PATCH", body: JSON.stringify(payload),
+      }),
     changeRuntimeForm: (battleId: string, stateId: string, payload: RuntimeFormChangeInput) =>
       request<BattleStateOut>(`/battles/${battleId}/elves/${stateId}/runtime-form`, {
         method: "POST",

@@ -15,7 +15,7 @@ from app.core.evolution import EVOLUTION_SOURCE
 from app.db.init_db import ensure_database_schema_current
 from app.services.data_packages import service, storage
 from app.services.data_packages.archive import image_module
-from app.services.data_packages.database import connect
+from app.services.data_packages.database import connect, restore, snapshot
 from app.services.data_packages.service import PackageService
 
 
@@ -382,3 +382,28 @@ def test_archive_retention_is_opt_in_and_protects_latest(catalog: PackageService
     storage.cleanup(catalog.directory, **plan, preview_token=trial["cleanup_token"])
     update("v5")
     assert catalog.history_file(fourth).exists() and storage.retention(catalog.directory) is None
+
+
+@pytest.mark.parametrize("version", ["0010_elf_source_identity", "0011_package_versions"])
+def test_restore_before_build_source(catalog: PackageService, version: str) -> None:
+    """旧版备份只对缺失的开局配置引用补空，不改变本机迁移版本。"""
+    old = catalog.db_path.with_name("previous.db")
+    snapshot(catalog.db_path, old)
+    with closing(connect(old, "rw")) as source, source:
+        source.execute("ALTER TABLE battle_elf_state DROP COLUMN source_build_id")
+        if version == "0010_elf_source_identity":
+            source.execute("DROP TABLE package_module_version")
+        source.execute("UPDATE alembic_version SET version_num=?", (version,))
+        source.execute("""INSERT INTO battle(battle_id,phase,turn_number,created_at,updated_at)
+            VALUES('b','battle',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)""")
+        source.execute("""INSERT INTO battle_elf_state(
+            state_id,battle_id,side,elf_id,elf_name,avatar,panel_stats_json,
+            is_active_elf,is_defeated,manual_override,created_at,updated_at)
+            VALUES('s','b','self','a','测试','','{}',1,0,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)""")
+    with closing(connect(catalog.db_path, "rw")) as db, db:
+        db.execute("BEGIN")
+        diff = restore(db, old)
+        assert diff["battle_elf_state"]["added"] == 1
+        assert db.execute("SELECT source_build_id FROM battle_elf_state").fetchone()[0] is None
+        assert db.execute("SELECT * FROM alembic_version").fetchone()[0] == "0012_self_build_source"
+        assert not db.execute("PRAGMA foreign_key_check").fetchall()

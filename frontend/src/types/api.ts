@@ -722,6 +722,8 @@ export interface BattleElfStateDict {
   effective_elf_id?: string | null;
   effective_elf_name?: string | null;
   effective_avatar?: string | null;
+  individual_talent_distribution_json?: string | null;
+  source_build_id?: string | null;
   effective_form_source?: "runtime_form" | "original" | string;
   panel_stats_json?: string | null;
   current_hp_value?: number | null;
@@ -935,6 +937,13 @@ export interface SwitchElfInput {
   elf_id: string;
   turn_number?: number | null;
   notes?: string | null;
+}
+
+export interface SelfBuildChangeInput {
+  scope?: "battle" | "global";
+  build_id?: string;
+  nature_id: string;
+  individual_talent_distribution: IndividualTalentInput;
 }
 
 export interface RuntimeFormChangeInput {

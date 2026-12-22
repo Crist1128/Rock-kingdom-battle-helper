@@ -87,7 +87,7 @@ class EventReplayService:
         )
         state_by_key = {(state.side, state.elf_id): state for state in states}
         initial_active = self._initial_active_elf_ids(battle)
-        self._restore_runtime_form_baseline(states, events)
+        self._restore_panel_baseline(battle.battle_id, states)
         self._reset_runtime_states(battle, states, initial_active)
         skill_slots = list(
             self.db.scalars(
@@ -140,7 +140,7 @@ class EventReplayService:
         for event in events:
             if self._apply_switch_event(battle, state_by_key, event):
                 switch_event_count += 1
-            self._apply_runtime_form_event(state_by_key, event)
+            self._apply_panel_event(state_by_key, event)
             if event.event_type == BattleEventType.TURN_END.value:
                 replayed_turn_number = self._turn_number_after_event(event, replayed_turn_number)
             if self._apply_skill_slot_runtime_event(skill_slot_by_id, event):
@@ -259,34 +259,59 @@ class EventReplayService:
             slot.cooldown_remaining = None
             slot.manual_override = False
 
-    @staticmethod
-    def _restore_runtime_form_baseline(
-        states: list[BattleElfState],
-        events: list[BattleEvent],
-    ) -> None:
-        """重放前先恢复运行时形态事件记录的原始面板，避免当前有效形态污染基线。"""
+    def _restore_panel_baseline(self, battle_id: str, states: list[BattleElfState]) -> None:
+        """包括已作废的首次变更，仅用其修改前快照还原基线。"""
+        events = self.db.scalars(
+            select(BattleEvent)
+            .where(
+                BattleEvent.battle_id == battle_id,
+                BattleEvent.event_type.in_([
+                    BattleEventType.RUNTIME_FORM_CHANGE.value,
+                    BattleEventType.SELF_BUILD_CHANGE.value,
+                ]),
+            )
+            .order_by(BattleEvent.turn_number, BattleEvent.action_order, BattleEvent.created_at)
+        )
         state_by_id = {state.state_id: state for state in states}
         seen_state_ids: set[str] = set()
+        reset_forms: set[str] = set()
         for event in events:
-            if event.event_type != BattleEventType.RUNTIME_FORM_CHANGE.value:
-                continue
             payload = loads_json(event.payload_json, {}) or {}
             if not isinstance(payload, dict):
                 continue
             state_id = payload.get("state_id")
-            if not state_id or str(state_id) in seen_state_ids:
-                continue
             state = state_by_id.get(str(state_id))
             if state is None:
                 continue
+            # 只有发生形态事件时才重置形态，单独调整培养不应重置旧对局的形态。
+            if event.event_type == BattleEventType.RUNTIME_FORM_CHANGE.value:
+                reset_forms.add(state.state_id)
+            if state.state_id in seen_state_ids:
+                continue
+            if event.event_type == BattleEventType.SELF_BUILD_CHANGE.value:
+                state.nature_id = payload.get("previous_nature_id")
+                original = payload.get("previous_individual_talent_distribution")
+                state.individual_talent_distribution_json = (
+                    dumps_json(original) if isinstance(original, dict) else None
+                )
+            else:
+                # 形态事件沿用当时的培养，可能发生在首次手动修正之前。
+                if payload.get("nature_id"):
+                    state.nature_id = payload["nature_id"]
+                if isinstance(payload.get("individual_talent_distribution"), dict):
+                    state.individual_talent_distribution_json = dumps_json(
+                        payload["individual_talent_distribution"]
+                    )
             panel_before = payload.get("panel_before")
             if isinstance(panel_before, dict):
                 state.panel_stats_json = dumps_json(panel_before)
+            seen_state_ids.add(state.state_id)
+        for state_id in reset_forms:
+            state = state_by_id[state_id]
             state.runtime_form_elf_id = None
             state.runtime_form_elf_name = None
             state.runtime_form_avatar = None
             state.runtime_form_reason = None
-            seen_state_ids.add(str(state_id))
 
     def _initial_active_elf_ids(self, battle: Battle) -> dict[str, str | None]:
         snapshot = self.db.scalars(
@@ -389,12 +414,15 @@ class EventReplayService:
             battle.enemy_active_elf_id = elf_id
         return True
 
-    def _apply_runtime_form_event(
+    def _apply_panel_event(
         self,
         state_by_key: dict[tuple[str | None, str | None], BattleElfState],
         event: BattleEvent,
     ) -> bool:
-        if event.event_type != BattleEventType.RUNTIME_FORM_CHANGE.value:
+        if event.event_type not in (
+            BattleEventType.RUNTIME_FORM_CHANGE.value,
+            BattleEventType.SELF_BUILD_CHANGE.value,
+        ):
             return False
         payload = loads_json(event.payload_json, {}) or {}
         if not isinstance(payload, dict):
@@ -423,6 +451,8 @@ class EventReplayService:
         if isinstance(individual, dict):
             state.individual_talent_distribution_json = dumps_json(individual)
 
+        if event.event_type == BattleEventType.SELF_BUILD_CHANGE.value:
+            return True
         effective_elf_id = payload.get("effective_elf_id")
         if effective_elf_id and str(effective_elf_id) != state.elf_id:
             elf = self.db.get(ElfDefinition, str(effective_elf_id))
@@ -615,6 +645,7 @@ class EventReplayService:
             BattleEventType.HEAL.value,
             BattleEventType.ENERGY_CHANGE.value,
             BattleEventType.RUNTIME_FORM_CHANGE.value,
+            BattleEventType.SELF_BUILD_CHANGE.value,
             BattleEventType.SKILL_SLOT_RUNTIME_CHANGE.value,
             "resource_change",
         }

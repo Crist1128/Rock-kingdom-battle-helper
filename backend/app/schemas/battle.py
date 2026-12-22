@@ -8,11 +8,13 @@
 """
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.common import ORMBase
 from app.schemas.event import BattleEventOut
+from app.schemas.player_build import IndividualTalentInput
 
 
 class BattleCreate(BaseModel):
@@ -140,6 +142,15 @@ class SwitchElfInput(BaseModel):
     elf_id: str = Field(..., description="新上场精灵 ID")
     turn_number: int | None = Field(default=None, description="发生回合，默认使用战斗当前回合")
     notes: str | None = Field(default=None, description="备注")
+
+
+class SelfBuildChangeInput(BaseModel):
+    """修正本局己方精灵的培养快照，使用玩家看到的资质数值。"""
+
+    nature_id: str = Field(min_length=1, description="本局性格 ID")
+    individual_talent_distribution: IndividualTalentInput = Field(description="本局六维个体资质")
+    scope: Literal["battle", "global"] = Field("battle", description="仅本场或同时写回己方配置")
+    build_id: str | None = Field(None, min_length=1, description="应用到全局时确认的己方配置 ID")
 
 
 class RuntimeFormChangeInput(BaseModel):
