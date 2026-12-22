@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/button";
+import { DialogLayer } from "./DialogLayer";
 import { cn } from "@/lib/utils";
 
 export interface ConfirmOptions {
@@ -77,21 +78,20 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       {pending ? (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
+        <DialogLayer alert title={pending.options.title} onDismiss={() => close(false)}>
           <button
+            type="button"
+            tabIndex={-1}
             className={cn(
               "absolute inset-0 bg-black/60 backdrop-blur-sm",
               isClosing ? "animate-overlay-out" : "animate-overlay-in",
             )}
             onClick={() => close(false)}
-            aria-label="取消"
+            aria-label="关闭确认框"
           />
           <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-label={pending.options.title}
             className={cn(
-              "relative w-full max-w-sm rounded-xl border bg-card p-5 shadow-2xl transition-colors duration-150",
+              "relative max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-xl border bg-card p-5 shadow-2xl transition-colors duration-150",
               isClosing ? "animate-modal-out" : "animate-modal-in",
               pending.options.danger && "border-destructive/30",
             )}
@@ -103,20 +103,20 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               </p>
             ) : null}
             <div className="mt-5 flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => close(false)}>
+              <Button variant="outline" size="sm" data-initial-focus={pending.options.danger || undefined} onClick={() => close(false)}>
                 {pending.options.cancelText ?? "取消"}
               </Button>
               <Button
                 variant={pending.options.danger ? "destructive" : "default"}
                 size="sm"
                 onClick={() => close(true)}
-                autoFocus
+                data-initial-focus={!pending.options.danger || undefined}
               >
                 {pending.options.confirmText ?? "确认"}
               </Button>
             </div>
           </div>
-        </div>
+        </DialogLayer>
       ) : null}
     </ConfirmContext.Provider>
   );

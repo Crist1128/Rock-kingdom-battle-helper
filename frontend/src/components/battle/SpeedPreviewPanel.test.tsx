@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { BattleSpeedPreview, SpeedPreviewRow } from "@/types/api";
 import { SpeedPreviewPanel } from "./SpeedPreviewPanel";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const current: SpeedPreviewRow = {
   label: "推定配置", source: "enemy_estimated_panel", enemy_base_speed: 273,
@@ -49,14 +49,45 @@ describe("当前速度对比", () => {
     expect(screen.getByRole("status").textContent).toContain("正在重算");
   });
 
-  it("鼠标移入即展开，移出自动收起", () => {
+  it("快速掠过不展开，移入浮层不会闪退，移出后平滑收起", () => {
+    vi.useFakeTimers();
     const { container } = render(<SpeedPreviewPanel preview={preview([{ ...current, source: "assumption_positive_speed_10" }, current])} />);
     const region = container.firstElementChild!;
     expect(screen.queryByText("敌方场下速度参考")).toBeNull();
     fireEvent.mouseEnter(region);
+    fireEvent.mouseLeave(region);
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.queryByRole("region")).toBeNull();
+    fireEvent.mouseEnter(region);
+    act(() => vi.advanceTimersByTime(150));
     expect(screen.getByText("敌方场下速度参考")).toBeTruthy();
     expect(screen.getAllByText("推定配置")).toHaveLength(3);
+    const panel = screen.getByRole("region");
+    expect(region.contains(panel)).toBe(false);
     fireEvent.mouseLeave(region);
+    act(() => vi.advanceTimersByTime(40));
+    fireEvent.mouseEnter(panel);
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.getByRole("region")).toBe(panel);
+    fireEvent.mouseLeave(panel);
+    act(() => vi.advanceTimersByTime(100));
+    expect(panel.getAttribute("aria-hidden")).toBe("true");
+    act(() => vi.advanceTimersByTime(160));
     expect(screen.queryByText("敌方场下速度参考")).toBeNull();
+  });
+
+  it("点击前的聚焦和滚动不会抵消展开，方向键可翻看，Esc 立即关闭", () => {
+    render(<SpeedPreviewPanel preview={preview([current])} />);
+    const button = screen.getByRole("button");
+    fireEvent.pointerDown(button);
+    act(() => button.focus());
+    fireEvent.click(button, { detail: 1 });
+    fireEvent.scroll(document);
+    const popup = screen.getByRole("region", { name: "速度对比明细" });
+    fireEvent.keyDown(button, { key: "ArrowDown" });
+    expect(popup.scrollTop).toBeGreaterThan(0);
+    fireEvent.keyDown(button, { key: "Escape" });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("region")).toBeNull();
   });
 });

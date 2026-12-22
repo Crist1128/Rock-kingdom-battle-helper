@@ -3,12 +3,12 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
-import { SkillSearchSelect } from "@/components/EntitySearchSelect";
-import type { SkillDefinitionOut } from "@/types/api";
+import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
+import type { ElfDefinitionOut, SkillDefinitionOut } from "@/types/api";
 
 vi.mock("@/lib/api", () => ({
   api: {
-    elves: { skills: vi.fn(), get: vi.fn() },
+    elves: { list: vi.fn(), skills: vi.fn(), get: vi.fn() },
     skills: { list: vi.fn(), get: vi.fn() },
   },
 }));
@@ -21,6 +21,19 @@ const skill = (id: string, name: string): SkillDefinitionOut => ({
   base_power: 75,
   base_energy_cost: 2,
   priority_modifier: 0,
+});
+
+const elf = (id: string, name: string, elements: string[]): ElfDefinitionOut => ({
+  elf_id: id,
+  elf_name: name,
+  avatar: "",
+  element_types_json: JSON.stringify(elements),
+  base_hp_talent: 0,
+  base_physical_attack_talent: 0,
+  base_physical_defense_talent: 0,
+  base_magic_attack_talent: 0,
+  base_magic_defense_talent: 0,
+  base_speed_talent: 0,
 });
 
 function mount(elfId?: string) {
@@ -104,5 +117,69 @@ describe("SkillSearchSelect", () => {
     expect(await screen.findByRole("option", { name: /冷凝/ })).toBeTruthy();
     expect(api.skills.list).toHaveBeenCalledWith({ q: "冷凝", limit: 500, offset: 0 });
     expect(api.elves.skills).not.toHaveBeenCalled();
+  });
+});
+
+describe("ElfSearchSelect", () => {
+  it("默认保留图鉴顺序，并可用系别标签筛选双系精灵", async () => {
+    const orderedElves = [
+      elf("001", "晨星", ["fire"]),
+      elf("002", "夜影", ["dark"]),
+      elf("003", "暮光", ["dark", "ghost"]),
+      elf("004", "溪流", ["water"]),
+    ];
+    vi.mocked(api.elves.list).mockResolvedValue(orderedElves);
+    const onChange = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={client}>
+        <ElfSearchSelect label="精灵" onChange={onChange} />
+      </QueryClientProvider>,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "精灵" }));
+    const options = await screen.findAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringContaining("晨星"),
+      expect.stringContaining("夜影"),
+      expect.stringContaining("暮光"),
+      expect.stringContaining("溪流"),
+    ]);
+    expect(screen.getByRole("button", { name: "幽系" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "恶系" })).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "恶系" }));
+    const darkOptions = screen.getAllByRole("option");
+    expect(darkOptions.map((option) => option.textContent)).toEqual([
+      expect.stringContaining("夜影"),
+      expect.stringContaining("暮光"),
+    ]);
+    await user.click(screen.getByRole("button", { name: "恶系" }));
+    expect(screen.getAllByRole("option")).toHaveLength(4);
+    await user.click(screen.getByRole("button", { name: "幽系" }));
+    expect(screen.getByRole("option").textContent).toContain("暮光");
+    await user.keyboard("{Escape}");
+    expect(screen.getAllByRole("option")).toHaveLength(4);
+  });
+
+  it("系别下没有匹配时可直接恢复全系搜索，选完后不残留筛选", async () => {
+    vi.mocked(api.elves.list).mockResolvedValue([elf("001", "晨星", ["fire"]), elf("002", "夜影", ["dark"])]);
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ElfSearchSelect label="精灵" resultsMode="focus" onChange={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    const input = screen.getByRole("combobox");
+    await user.click(input);
+    await screen.findByRole("option", { name: /晨星/ });
+    await user.click(screen.getByRole("button", { name: "幽系" }));
+    await user.click(screen.getByRole("button", { name: "清除系别筛选" }));
+    expect(screen.getAllByRole("option")).toHaveLength(2);
+    await user.click(screen.getByRole("button", { name: "恶系" }));
+    await user.click(screen.getByRole("option"));
+    await user.click(input);
+    expect(screen.getAllByRole("option")).toHaveLength(2);
   });
 });

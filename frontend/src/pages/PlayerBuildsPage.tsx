@@ -7,6 +7,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
+import { SkillIcon } from "@/components/SkillIcon";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
 import { StatGrid } from "@/components/StatGrid";
 import { compactId, elementTypeNames, elfElementTypes, parseElementTypes, safeJsonParse, statName } from "@/lib/utils";
@@ -15,6 +16,7 @@ import type {
   IndividualTalentInput,
   PlayerElfBuildCreate,
   PlayerElfBuildOut,
+  SkillDefinitionOut,
   TeamPresetCreate,
   TeamPresetOut,
 } from "@/types/api";
@@ -26,6 +28,7 @@ export function PlayerBuildsPage() {
   const queryClient = useQueryClient();
   const confirm = useConfirm();
   const [editingBuildId, setEditingBuildId] = useState<string | null>(null);
+  const [buildSearch, setBuildSearch] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const elfSectionRef = useRef<HTMLDivElement | null>(null);
@@ -49,12 +52,12 @@ export function PlayerBuildsPage() {
     queryKey: ["skills", "all-for-builds"],
     enabled: Boolean(builds.data?.some((build) => build.skill_ids.length)),
     queryFn: async () => {
-      const names = new Map<string, string>();
+      const skillsById = new Map<string, SkillDefinitionOut>();
       const limit = 500;
       for (let offset = 0; ; offset += limit) {
         const page = await api.skills.list({ limit, offset });
-        for (const skill of page) names.set(skill.skill_id, skill.skill_name);
-        if (page.length < limit) return names;
+        for (const skill of page) skillsById.set(skill.skill_id, skill);
+        if (page.length < limit) return skillsById;
       }
     },
   });
@@ -101,7 +104,7 @@ export function PlayerBuildsPage() {
 
   const scrollToSection = (target: RefObject<HTMLDivElement | null>, message: string) => {
     setValidationError(message);
-    target.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.current?.scrollIntoView({ block: "center" });
   };
 
   const validateBeforeSubmit = () => {
@@ -163,6 +166,12 @@ export function PlayerBuildsPage() {
     deleteMutation.mutate(buildId);
   };
 
+  const keyword = buildSearch.trim().toLowerCase();
+  const filteredBuilds = (builds.data ?? []).filter((build) =>
+    !keyword || [build.elf_name, build.build_name, build.elf_id, build.build_id]
+      .some((name) => name?.toLowerCase().includes(keyword)));
+  const showEditor = () => elfSectionRef.current?.scrollIntoView({ block: "nearest" });
+
   return (
     <div className="space-y-6">
       <div>
@@ -171,21 +180,25 @@ export function PlayerBuildsPage() {
       </div>
       {deleteError ? <div className="rounded-2xl border border-warning/25 bg-warning/10 px-4 py-3 text-sm text-warning">{deleteError}</div> : null}
       {validationError ? <div className="rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive">{validationError}</div> : null}
-      <div className="grid grid-cols-[1fr_540px] gap-6">
+      <div className="build-columns grid grid-cols-1 items-start gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>配置列表</CardTitle>
-            <CardDescription>{builds.data?.length ?? 0} 个配置。列表中展示中文名，ID 仅作为辅助调试信息。</CardDescription>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle>配置列表 · {filteredBuilds.length}</CardTitle>
+              <Button variant="outline" size="sm" onClick={showEditor}>{editingBuildId ? "继续编辑" : "新建配置"}</Button>
+            </div>
+            <Input type="search" aria-label="筛选己方配置" placeholder="搜索精灵、配置名或 ID"
+              value={buildSearch} onChange={(event) => setBuildSearch(event.target.value)} />
           </CardHeader>
-          <CardContent className="space-y-3">
-            {builds.data?.map((build) => {
+          <CardContent className="max-h-[75vh] space-y-3 overflow-y-auto">
+            {filteredBuilds.map((build) => {
               const elfName = build.elf_name ?? compactId(build.elf_id);
               const buildElementTypes = parseElementTypes(build.element_types_json);
               const displayName = build.build_name || `${elfName}配置`;
               const nature = natureMap.get(build.nature_id);
               return (
                 <div key={build.build_id} className="rounded-2xl border bg-raised/60 p-4">
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 gap-3">
                       <AvatarImage src={build.avatar} alt={elfName} fallback={elfName} className="h-12 w-12" />
                       <div className="min-w-0">
@@ -201,6 +214,7 @@ export function PlayerBuildsPage() {
                     <div className="flex shrink-0 gap-2">
                       <Button variant="outline" size="sm" onClick={() => {
                         setEditingBuildId(build.build_id);
+                        showEditor();
                         setDeleteError(null);
                         setValidationError(null);
                         setForm({
@@ -219,13 +233,25 @@ export function PlayerBuildsPage() {
                   <div className="mt-4"><StatGrid statsJson={build.final_stats_json} /></div>
                   <div className="mt-3 flex flex-wrap gap-2 text-xs">
                     {build.skill_ids.length > 0 ? build.skill_ids.map((id, index) => {
-                      return <Badge key={`${id}-${index}`} variant="outline">{index + 1}. {skills.data?.get(id) ?? compactId(id)}</Badge>;
+                      const skill = skills.data?.get(id);
+                      return (
+                        <Badge key={`${id}-${index}`} variant="outline" className="gap-1.5 px-2 py-1">
+                          <span className="text-muted-foreground">{index + 1}.</span>
+                          <SkillIcon src={skill?.skill_icon} name={skill?.skill_name} alt="" className="h-5 w-5 rounded" />
+                          <span className="max-w-[12rem] truncate">{skill?.skill_name ?? compactId(id)}</span>
+                        </Badge>
+                      );
                     }) : <Badge variant="secondary">未配置技能</Badge>}
                   </div>
                 </div>
               );
             })}
-            {!builds.isLoading && (builds.data?.length ?? 0) === 0 ? <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">暂无己方配置，请在右侧新建。</div> : null}
+            {builds.isError ? <Button variant="outline" onClick={() => builds.refetch()}>配置读取失败，重试</Button>
+              : !builds.isLoading && !filteredBuilds.length && (
+                <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  {keyword ? "没有匹配的配置" : "暂无己方配置"}
+                </div>
+              )}
           </CardContent>
         </Card>
 
@@ -236,7 +262,7 @@ export function PlayerBuildsPage() {
           </CardHeader>
           <CardContent>
             <form className="space-y-4" onSubmit={submit}>
-              <div ref={elfSectionRef}>
+              <div ref={elfSectionRef} className="scroll-mt-40 scroll-mb-24">
                 <ElfSearchSelect
                   label="精灵"
                   resultsMode="focus"
@@ -339,6 +365,7 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
   const queryClient = useQueryClient();
   const [editingPresetId, setEditingPresetId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const presetEditor = useRef<HTMLFormElement>(null);
   const [form, setForm] = useState<TeamPresetFormState>({
     preset_name: "",
     side_usage: "self",
@@ -407,6 +434,7 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
       }
     });
     setEditingPresetId(preset.preset_id);
+    presetEditor.current?.scrollIntoView({ block: "start" });
     setError(null);
     setForm({
       preset_name: preset.preset_name,
@@ -439,9 +467,9 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
       </CardHeader>
       <CardContent className="space-y-5">
         {error ? <div className="rounded-2xl border border-destructive/25 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div> : null}
-        <div className="grid gap-6 lg:grid-cols-[1fr_520px]">
+        <div className="build-columns grid grid-cols-1 items-start gap-6">
           <div className="space-y-3">
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3">
               <PresetList
                 title="己方配队"
                 presets={selfPresets}
@@ -458,7 +486,8 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
           </div>
 
           <form
-            className="space-y-4 rounded-2xl border bg-raised/60 p-4"
+            ref={presetEditor}
+            className="scroll-mt-16 space-y-4 rounded-2xl border bg-raised/60 p-4"
             onSubmit={(event) => {
               event.preventDefault();
               saveMutation.mutate();

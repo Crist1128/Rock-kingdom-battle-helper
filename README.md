@@ -246,6 +246,8 @@ python scripts/package_rocom_cleaned_data.py --output data/packages/rocom_cleane
 
 ## 数据来源与署名说明
 
+在线抓取 Candymo 静态资料和赛季 PVP 统计需要配置 `CANDYMO_API_KEY`。可在环境变量或本机的 `backend/.env.candymo` 中设置，环境变量优先。日常启动和离线导入无需配置。详见 [赛季培养数据说明](backend/app/data_pipeline/rocom/README.md#candymo-赛季培养数据)。
+
 本项目使用了洛克王国世界 BWIKI 的公开资料作为静态数据的重要来源，包括但不限于精灵、技能、可学习技能、属性克制和技能原文描述等。使用、转载或再分发相关数据时，请遵守 BWIKI 的署名和授权要求。
 
 > 欢迎使用 WIKI 数据，使用时请标注来源！

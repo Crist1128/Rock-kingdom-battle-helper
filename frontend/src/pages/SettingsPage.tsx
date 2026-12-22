@@ -435,7 +435,12 @@ export function SettingsPage() {
         {[
           ["settings-connection", "连接与令牌"],
           ["settings-recognition", "桌面读取"],
-          ["settings-data", "数据维护"],
+          ["settings-data", "数据总览"],
+          ["settings-initialize", "首次初始化"],
+          ["settings-base-data", "基础图鉴"],
+          ["settings-season-presets", "赛季培养"],
+          ["settings-evolution", "进化链"],
+          ["settings-rule-seeds", "技能与状态"],
           ["settings-jobs", "更新任务"],
           ["settings-cleanup", "归档清理"],
         ].map(([target, label]) => (
@@ -624,7 +629,7 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-8 pt-5">
 
-          <section className="space-y-4 rounded-3xl border-2 border-success/25 bg-success/5 p-6 shadow-md ring-1 ring-success/10">
+          <section id="settings-initialize" className="scroll-mt-20 space-y-4 rounded-3xl border-2 border-success/25 bg-success/5 p-6 shadow-md ring-1 ring-success/10">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="font-semibold">首次使用 / 总数据初始化</h3>
@@ -690,7 +695,7 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-8 pt-5">
 
-          <section className="space-y-4 rounded-3xl border-2 border-border/80 border-l-4 border-l-success bg-background/80 p-6 shadow-md">
+          <section id="settings-evolution" className="scroll-mt-20 space-y-4 rounded-3xl border-2 border-border/80 border-l-4 border-l-success bg-background/80 p-6 shadow-md">
             <div>
               <h3 className="font-semibold">日常维护：同步进化链规则</h3>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -716,7 +721,7 @@ export function SettingsPage() {
             {evolutionChainSyncError ? <ErrorBox text={evolutionChainSyncError} /> : null}
           </section>
 
-          <section className="space-y-4 rounded-3xl border-2 border-border/80 border-l-4 border-l-primary bg-background/80 p-6 shadow-md">
+          <section id="settings-rule-seeds" className="scroll-mt-20 space-y-4 rounded-3xl border-2 border-border/80 border-l-4 border-l-primary bg-background/80 p-6 shadow-md">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="font-semibold">日常维护：检查 BWIKI 是否有新增精灵</h3>
@@ -881,7 +886,7 @@ export function SettingsPage() {
             ) : null}
           </section>
 
-          <section className="space-y-4 rounded-3xl border-2 border-primary/30 bg-primary/5 p-6 shadow-md ring-1 ring-primary/10">
+          <section id="settings-base-data" className="scroll-mt-20 space-y-4 rounded-3xl border-2 border-primary/30 bg-primary/5 p-6 shadow-md ring-1 ring-primary/10">
             <div>
               <h3 className="font-semibold">日常维护：在线更新 BWIKI 与项目规则</h3>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -977,6 +982,22 @@ export function SettingsPage() {
             </div>
             {syncMutation.isPending ? <InlineProgressBar label="正在创建远程同步任务..." /> : null}
             {syncError ? <ErrorBox text={syncError} /> : null}
+          </section>
+          <section id="settings-season-presets" className="scroll-mt-20 space-y-4 rounded-3xl border-2 border-border/80 border-l-4 border-l-warning bg-background/80 p-6 shadow-md">
+            <div>
+              <h3 className="font-semibold">赛季培养预设</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                培养榜单与基础图鉴分开更新。数据源包含常用技能、前三性格、前三血脉和前三项天分，并单独维护进化链。
+                更新和导入报告由独立数据管线管理，默认 dry-run，不会随基础图鉴更新覆盖。
+              </p>
+            </div>
+            <div className="rounded-xl border bg-raised/60 p-3 font-mono text-xs">
+              <div>python -m app.data_pipeline.nrc_pet_usage.scraper</div>
+              <div className="mt-1">python -m app.data_pipeline.nrc_pet_usage.importer</div>
+              <div className="mt-2 font-sans text-muted-foreground">
+                审阅导入摘要后，再为 importer 添加 --commit 执行写库。
+              </div>
+            </div>
           </section>
         </CardContent>
       </Card>

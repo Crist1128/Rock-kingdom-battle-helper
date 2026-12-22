@@ -12,7 +12,7 @@ from uuid import uuid4
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.calculation.damage_calculator import DamageCalculator
+from app.calculation.damage_pipeline import calculate_formula
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
 from app.calculation.hit_rule_resolver import HitRuleResolver
 from app.calculation.modifier_resolver import ModifierResolver
@@ -62,6 +62,7 @@ from app.schemas.event import (
     BattleTimelineEventOut,
     BattleTimelineTurnOut,
 )
+from app.services.battle_state_query_service import BattleStateQueryService
 from app.services.effect_operation_executor import EffectOperationExecutor
 from app.services.effect_service import BattleEffectService
 from app.services.estimate_service import EstimateService
@@ -923,7 +924,7 @@ class BattleService:
         battle = self.require_battle(battle_id)
         slot = self.db.get(BattleSkillSlot, slot_id)
         if slot is None or slot.battle_id != battle_id:
-            raise LookupError(f"战斗技能槽不存在：{slot_id}")
+            slot = self._create_recommended_virtual_slot(battle_id, slot_id)
 
         updated_fields = payload.model_fields_set & {"current_power", "current_energy_cost"}
         if not updated_fields:
@@ -985,26 +986,71 @@ class BattleService:
         self.db.refresh(battle)
         return self.get_state(battle)
 
+    def _create_recommended_virtual_slot(
+        self, battle_id: str, slot_id: str
+    ) -> BattleSkillSlot:
+        """首次覆盖热门攻击技能时，将虚拟槽物化为可审计的运行时技能槽。"""
+        prefix = "recommended_skill_slot:"
+        parts = slot_id.split(":")
+        if not slot_id.startswith(prefix) or len(parts) != 5 or parts[1] != battle_id:
+            raise LookupError(f"战斗技能槽不存在：{slot_id}")
+        _, _, side, elf_id, skill_id = parts
+        state = self.db.scalar(
+            select(BattleElfState).where(
+                BattleElfState.battle_id == battle_id,
+                BattleElfState.side == side,
+                BattleElfState.elf_id == elf_id,
+            )
+        )
+        skill = self.db.get(SkillDefinition, skill_id)
+        if state is None or side != Side.ENEMY.value or skill is None:
+            raise LookupError(f"热门攻击技能槽不存在：{slot_id}")
+        definition = self.db.get(ElfDefinition, self._effective_elf_id_for_state(state))
+        payload = (
+            loads_json(definition.common_individual_talent_patterns_json, {})
+            if definition
+            else {}
+        )
+        recommendations = (
+            payload.get("recommended_attack_skills")
+            if isinstance(payload, dict)
+            else None
+        )
+        if not isinstance(recommendations, list) and isinstance(payload, dict):
+            recommendations = payload.get("recommended_skills")
+        recommendation = next(
+            (
+                item for item in recommendations or []
+                if isinstance(item, dict) and str(item.get("skill_id") or "") == skill_id
+            ),
+            None,
+        )
+        if (
+            not isinstance(recommendation, dict)
+            or skill.skill_category not in {"physical", "magic"}
+        ):
+            raise LookupError(f"热门攻击技能槽不存在：{slot_id}")
+        slot = BattleSkillSlot(
+            slot_id=slot_id,
+            battle_id=battle_id,
+            side=side,
+            elf_id=elf_id,
+            slot_index=100 + max(int(recommendation.get("rank") or 1) - 1, 0),
+            skill_id=skill_id,
+            active_effect_instance_ids_json=dumps_json([]),
+            manual_override=False,
+        )
+        self.db.add(slot)
+        self.db.flush()
+        return slot
+
     def get_state(self, battle: Battle) -> BattleStateOut:
         """获取战斗完整状态。"""
-        elves = self.db.scalars(
-            select(BattleElfState).where(BattleElfState.battle_id == battle.battle_id)
-        ).all()
-        effects = self.db.scalars(
-            select(BattleEffectInstance).where(
-                BattleEffectInstance.battle_id == battle.battle_id,
-                BattleEffectInstance.is_active.is_(True),
-            )
-        ).all()
-        skill_slots = self.db.scalars(
-            select(BattleSkillSlot).where(BattleSkillSlot.battle_id == battle.battle_id)
-        ).all()
-        estimates = self.db.scalars(
-            select(EnemyPanelEstimate).where(
-                EnemyPanelEstimate.battle_id == battle.battle_id,
-                EnemyPanelEstimate.deleted_at.is_(None),
-            )
-        ).all()
+        rows = BattleStateQueryService(self.db).load(battle.battle_id)
+        elves = rows.elves
+        effects = rows.effects
+        skill_slots = rows.skill_slots
+        estimates = rows.estimates
         elf_dicts = self._battle_elf_state_dicts(elves, estimates)
         return BattleStateOut(
             battle=battle,
@@ -1081,6 +1127,7 @@ class BattleService:
     ) -> list[dict[str, Any]]:
         """返回带静态技能信息和当前威力预览的技能槽。"""
         slot_dicts = [model_to_dict(item) for item in skill_slots]
+        recommendation_meta: dict[tuple[str, str, str], dict[str, Any]] = {}
         existing_keys = {
             (item.side, item.elf_id, item.skill_id)
             for item in skill_slots
@@ -1088,7 +1135,7 @@ class BattleService:
         for state in elves:
             confirmed_skill_ids = loads_json(state.confirmed_skill_ids_json, [])
             if not isinstance(confirmed_skill_ids, list):
-                continue
+                confirmed_skill_ids = []
             existing_indexes = [
                 item.slot_index
                 for item in skill_slots
@@ -1120,6 +1167,62 @@ class BattleService:
                     }
                 )
                 next_index += 1
+                existing_keys.add((state.side, state.elf_id, skill_id))
+
+            # 攻击榜只用于预览和预填行动。实际提交事件后由真实技能槽接替。
+            if state.side != Side.ENEMY.value:
+                continue
+            elf_definition = self.db.get(ElfDefinition, self._effective_elf_id_for_state(state))
+            if elf_definition is None:
+                continue
+            usage_payload = loads_json(elf_definition.common_individual_talent_patterns_json, {})
+            if not isinstance(usage_payload, dict):
+                continue
+            recommendations = usage_payload.get(
+                "recommended_attack_skills", usage_payload.get("recommended_skills")
+            )
+            if not isinstance(recommendations, list):
+                continue
+            for index, recommendation in enumerate(recommendations[:4]):
+                if not isinstance(recommendation, dict):
+                    continue
+                skill_id = str(recommendation.get("skill_id") or "").strip()
+                if not skill_id or (state.side, state.elf_id, skill_id) in existing_keys:
+                    if skill_id:
+                        recommendation_meta[(state.side, state.elf_id, skill_id)] = {
+                            "recommendation_rank": recommendation.get("rank") or index + 1,
+                            "recommendation_percent": recommendation.get("percent"),
+                            "recommendation_source": usage_payload.get("source"),
+                        }
+                    continue
+                recommendation_meta[(state.side, state.elf_id, skill_id)] = {
+                    "recommendation_rank": recommendation.get("rank") or index + 1,
+                    "recommendation_percent": recommendation.get("percent"),
+                    "recommendation_source": usage_payload.get("source"),
+                }
+                slot_dicts.append(
+                    {
+                        "slot_id": (
+                            f"recommended_skill_slot:{battle.battle_id}:{state.side}:"
+                            f"{state.elf_id}:{skill_id}"
+                        ),
+                        "battle_id": battle.battle_id,
+                        "side": state.side,
+                        "elf_id": state.elf_id,
+                        "slot_index": 100 + index,
+                        "skill_id": skill_id,
+                        "current_energy_cost": None,
+                        "current_power": None,
+                        "cooldown_remaining": None,
+                        "active_effect_instance_ids_json": dumps_json([]),
+                        "manual_override": False,
+                        "slot_kind": "recommended_virtual",
+                        "is_virtual": True,
+                        "recommendation_rank": recommendation.get("rank") or index + 1,
+                        "recommendation_percent": recommendation.get("percent"),
+                        "recommendation_source": usage_payload.get("source"),
+                    }
+                )
                 existing_keys.add((state.side, state.elf_id, skill_id))
 
         skill_ids = {str(item["skill_id"]) for item in slot_dicts if item.get("skill_id")}
@@ -1178,6 +1281,13 @@ class BattleService:
                 [],
             )
             skill = skills.get(str(slot.get("skill_id")))
+            # 旧榜单含状态和防御技能。普通技能槽不受此筛选影响。
+            if slot.get("slot_kind") == "recommended_virtual" and (
+                skill is None
+                or skill.deleted_at is not None
+                or skill.skill_category not in {"physical", "magic"}
+            ):
+                continue
             if skill is not None:
                 slot["skill_name"] = skill.skill_name
                 slot["skill_icon"] = skill.skill_icon
@@ -1234,7 +1344,15 @@ class BattleService:
                 slot["skill_name"] = None
                 slot["power_preview"] = {"status": "skill_definition_missing"}
                 slot["damage_preview"] = {"status": "skill_definition_missing"}
-            if "slot_kind" not in slot:
+            if str(slot.get("slot_id") or "").startswith("recommended_skill_slot:"):
+                slot.update(recommendation_meta.get((
+                    str(slot.get("side") or ""),
+                    str(slot.get("elf_id") or ""),
+                    str(slot.get("skill_id") or ""),
+                ), {}))
+                slot["slot_kind"] = "recommended_virtual"
+                slot["is_virtual"] = True
+            elif "slot_kind" not in slot:
                 slot["slot_kind"] = "carried" if int(slot.get("slot_index") or 0) < 4 else "extra"
                 slot["is_virtual"] = False
             enriched.append(slot)
@@ -1754,7 +1872,7 @@ class BattleService:
         )
         if skill_modifier["items"]:
             resolved_context.rule_resolution_details["skill_modifier"] = skill_modifier["items"]
-        result = DamageCalculator().calculate(resolved_context)
+        result = calculate_formula(resolved_context)
         effective_use_count = max(1 + int(skill_modifier.get("use_count_delta") or 0), 1)
         single_use_total_damage = result.damage_value
         effective_total_damage = (

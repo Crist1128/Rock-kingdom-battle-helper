@@ -6,6 +6,16 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** 将数据库中的远程或 rocom 相对资源路径转换为浏览器可访问地址。 */
+export function assetUrl(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  if (/^(https?:|data:|blob:|\/\/)/i.test(value)) return value;
+  if (value.startsWith("/")) return value;
+  const normalized = value.replace(/^\/+/, "");
+  // 图片爬虫保存的相对路径以 raw/images 开头，组件也兼容旧的 images 路径。
+  return `/api/v1/assets/rocom/${normalized.startsWith("raw/") ? normalized : `raw/${normalized}`}`;
+}
+
 export function safeJsonParse<T>(value: unknown, fallback: T): T {
   if (typeof value !== "string" || value.trim() === "") return fallback;
   try {
@@ -71,6 +81,10 @@ export function canonicalElementType(value?: string | null): string | null {
     dragon: "dragon",
     恶魔: "dark",
     恶魔系: "dark",
+    恶: "dark",
+    恶系: "dark",
+    暗: "dark",
+    暗系: "dark",
     dark: "dark",
     武: "fighting",
     武系: "fighting",
@@ -93,7 +107,7 @@ export function canonicalElementType(value?: string | null): string | null {
     虫系: "bug",
     bug: "bug",
   };
-  return aliases[raw] ?? raw;
+  return aliases[raw] ?? aliases[raw.replace(/系$/, "")] ?? raw;
 }
 
 export function elementTypeMatches(left?: string | null, right?: string | null): boolean {
@@ -146,10 +160,10 @@ export function elementTypeName(key?: string | null) {
     steel: "机械系",
     earth: "地系",
     ground: "地系",
-    ghost: "幽灵系",
-    shadow: "幽灵系",
+    ghost: "幽系",
+    shadow: "幽系",
     dragon: "龙系",
-    dark: "恶魔系",
+    dark: "恶系",
     fighting: "武系",
     poison: "毒系",
     light: "光系",
@@ -167,11 +181,17 @@ export function elementTypeName(key?: string | null) {
     "翼": "翼系",
     "机械": "机械系",
     "地": "地系",
-    "幽": "幽灵系",
-    "幽灵": "幽灵系",
+    "幽": "幽系",
+    "幽系": "幽系",
+    "幽灵": "幽系",
+    "幽灵系": "幽系",
     "龙": "龙系",
-    "恶": "恶魔系",
-    "恶魔": "恶魔系",
+    "恶": "恶系",
+    "恶系": "恶系",
+    "恶魔": "恶系",
+    "恶魔系": "恶系",
+    "暗": "恶系",
+    "暗系": "恶系",
     "武": "武系",
     "毒": "毒系",
     "光": "光系",

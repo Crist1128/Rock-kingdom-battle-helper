@@ -46,3 +46,19 @@ def test_rocom_asset_api_rejects_non_image_file(tmp_path, monkeypatch) -> None:
     response = client.get("/api/v1/assets/rocom/image_urls.json")
 
     assert response.status_code == 400
+
+
+def test_rocom_asset_api_resolves_skill_icon_by_name(tmp_path, monkeypatch) -> None:
+    """技能图标文件名带哈希时，仍可按技能名称读取本地缓存。"""
+    rocom_dir = tmp_path / "rocom"
+    skill_dir = rocom_dir / "raw" / "images" / "skills"
+    skill_dir.mkdir(parents=True)
+    (skill_dir / "冷凝_a1b2c3.png").write_bytes(b"skill-png")
+    monkeypatch.setattr(settings, "rocom_data_dir", str(rocom_dir))
+
+    response = TestClient(app).get(
+        "/api/v1/assets/rocom/raw/images/skills/%E5%86%B7%E5%87%9D"
+    )
+
+    assert response.status_code == 200
+    assert response.content == b"skill-png"

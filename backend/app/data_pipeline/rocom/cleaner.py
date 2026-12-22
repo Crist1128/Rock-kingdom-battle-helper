@@ -30,23 +30,49 @@ DATA_SOURCE = "biligame_rocom_bwiki"
 
 ELEMENT_NAME_MAP: dict[str, str] = {
     "普通": "normal",
+    "普通系": "normal",
     "火": "fire",
+    "火系": "fire",
     "水": "water",
+    "水系": "water",
     "草": "grass",
+    "草系": "grass",
     "电": "electric",
+    "电系": "electric",
     "冰": "ice",
+    "冰系": "ice",
     "翼": "wing",
+    "翼系": "wing",
     "地": "earth",
+    "地系": "earth",
+    "土": "earth",
+    "土系": "earth",
     "幽": "ghost",
+    "幽系": "ghost",
+    "幽灵": "ghost",
+    "幽灵系": "ghost",
     "恶": "dark",
+    "恶系": "dark",
+    "恶魔": "dark",
+    "恶魔系": "dark",
+    "暗": "dark",
+    "暗系": "dark",
     "光": "light",
+    "光系": "light",
     "毒": "poison",
+    "毒系": "poison",
     "武": "fighting",
+    "武系": "fighting",
     "机械": "mechanical",
+    "机械系": "mechanical",
     "萌": "cute",
+    "萌系": "cute",
     "虫": "bug",
+    "虫系": "bug",
     "龙": "dragon",
+    "龙系": "dragon",
     "幻": "illusion",
+    "幻系": "illusion",
 }
 
 SKILL_CATEGORY_MAP: dict[str, str] = {
@@ -152,7 +178,7 @@ def split_cn_list(value: Any) -> list[str]:
 def normalize_element(value: Any) -> str:
     """中文属性名转换为后端内部 element_type。未知值保留原文。"""
     text = normalize_text(value)
-    return ELEMENT_NAME_MAP.get(text, text)
+    return ELEMENT_NAME_MAP.get(text, ELEMENT_NAME_MAP.get(text.removesuffix("系"), text))
 
 
 def normalize_skill_category(value: Any) -> str:

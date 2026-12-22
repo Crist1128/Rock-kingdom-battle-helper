@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { assetUrl, cn } from "@/lib/utils";
 
 export function AvatarImage({
   src,
@@ -13,16 +13,17 @@ export function AvatarImage({
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  const resolvedSrc = assetUrl(src);
   const text = (fallback || alt || "?").trim().slice(0, 2) || "?";
 
   useEffect(() => {
     setFailed(false);
-  }, [src]);
+  }, [resolvedSrc]);
 
-  if (src && !failed) {
+  if (resolvedSrc && !failed) {
     return (
       <img
-        src={src}
+        src={resolvedSrc}
         alt={alt ?? text}
         loading="lazy"
         decoding="async"

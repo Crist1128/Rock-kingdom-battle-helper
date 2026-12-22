@@ -26,7 +26,12 @@ from app.models.static import (
     PlayerElfBuildSkill,
     SkillDefinition,
 )
-from app.schemas.battle import LineupInput, RuntimeFormChangeInput, SwitchElfInput
+from app.schemas.battle import (
+    LineupInput,
+    RuntimeFormChangeInput,
+    SkillSlotRuntimeUpdateInput,
+    SwitchElfInput,
+)
 from app.schemas.event import BattleEventCreate, DamageEventCreate
 from app.seed.core_skills import ensure_core_skills
 from app.services.battle_service import BattleService
@@ -697,6 +702,84 @@ def test_damage_event_triggers_other_fire_skill_power_multiplier(
         assert slot.current_power == 30
 
 
+def test_attack_presets_cover_full_ranking_and_preserve_general_skills(
+    session_factory: sessionmaker[Session],
+) -> None:
+    """通用榜含状态、重复项，攻击榜仍应按采用率找到四招并独立导入。"""
+    from app.data_pipeline.nrc_pet_usage.importer import import_attack_skills
+    from app.data_pipeline.rocom.candymo_pet_usage_cleaner import SOURCE, clean_candymo_usage
+
+    with session_factory() as session:
+        _seed_static_rules(session)
+        session.flush()
+        elf = session.get(ElfDefinition, "elf_enemy")
+        assert elf
+        elf.source_identity_key = "enemy"
+        categories = ["status", "physical", "status", "magic", "physical", "magic", "magic"]
+        for index, category in enumerate(categories):
+            session.add(SkillDefinition(
+                skill_id=f"s{index}", skill_name=f"招式{index}", element_type="normal",
+                skill_category=category, base_energy_cost=2, base_power=70,
+            ))
+        session.commit()
+        ranking = [
+            {"id": i, "name": f"招式{i}", "percent": 90 - rank}
+            for rank, i in enumerate([0, 1, 2, 3, 1, 4, 5, 6])
+        ]
+        cleaned = clean_candymo_usage(
+            {"records": [{"pet_base_id": 1, "pvp": {"top_skill": ranking}}]},
+            {},
+            {"records": [{"fields": {"游戏编号": 1}, "nrc_records": [{"identity_key": "enemy"}]}]},
+            db=session,
+            nature_path=None,
+        )
+        row = cleaned["elves"][0]
+        assert [s["skill_id"] for s in row["skills"]] == ["s0", "s1", "s2", "s3"]
+        expected = ["s1", "s3", "s4", "s5"]
+        assert [s["skill_id"] for s in row["attack_skills"]] == expected
+        assert [s["rank"] for s in row["attack_skills"]] == [1, 2, 3, 4]
+        assert row["attack_skills"][-1]["percent"] == 84
+        original = {"source": SOURCE, "recommended_skills": row["skills"], "other": 42}
+        elf.common_individual_talent_patterns_json = dumps_json(original)
+        session.commit()
+        service = BattleService(session)
+        battle = Battle(battle_id="preview", enemy_active_elf_id=elf.elf_id)
+        enemy = _elf_state("preview", "enemy", elf.elf_id, energy=10)
+
+        def previews() -> list[str]:
+            slots = service._battle_skill_slot_dicts(battle, [enemy], [], [], [])
+            return [
+                slot["skill_id"] for slot in slots if slot["slot_kind"] == "recommended_virtual"
+            ]
+
+        assert previews() == ["s1", "s3"]
+        assert import_attack_skills(session, [row], source=SOURCE)["updated"] == 1
+        assert loads_json(elf.common_individual_talent_patterns_json) == original
+        bad = {**row, "attack_skills": [{"skill_id": "s0"}]}
+        assert import_attack_skills(session, [bad], source=SOURCE, commit=True)["errors"]
+        assert import_attack_skills(session, [row], source=SOURCE, commit=True)["updated"] == 1
+        assert import_attack_skills(session, [row], source=SOURCE)["unchanged"] == 1
+        assert loads_json(elf.common_individual_talent_patterns_json) == {
+            **original, "recommended_attack_skills": row["attack_skills"]
+        }
+        assert previews() == expected
+        assert loads_json(enemy.confirmed_skill_ids_json) == []
+        session.add_all([battle, enemy])
+        session.commit()
+        updated = service.update_skill_slot_runtime(
+            "preview",
+            "recommended_skill_slot:preview:enemy:elf_enemy:s1",
+            SkillSlotRuntimeUpdateInput(current_power=123, notes="测试热门技能威力覆盖"),
+        )
+        updated_slot = next(
+            item for item in updated.skill_slots
+            if item["skill_id"] == "s1" and item.get("slot_kind") == "recommended_virtual"
+        )
+        assert updated_slot["current_power"] == 123
+        assert updated_slot["recommendation_rank"] == 1
+        assert updated_slot["power_preview"]["base_power"] == 123
+
+
 def test_battle_state_enriches_carried_skill_slots_with_power_preview(
     session_factory: sessionmaker[Session],
 ) -> None:
@@ -836,6 +919,16 @@ def test_battle_state_enriches_carried_skill_slots_with_power_preview(
                 is_active=True,
             )
         )
+        enemy_definition = session.get(ElfDefinition, "elf_enemy")
+        assert enemy_definition is not None
+        enemy_definition.common_individual_talent_patterns_json = dumps_json(
+            {
+                "recommended_skills": [
+                    {"skill_id": "skill_attack", "rank": 1, "percent": 63.5}
+                ],
+                "source": "api_candymo_pet_usage",
+            }
+        )
         session.commit()
 
         battle = session.get(Battle, "battle_slot_preview")
@@ -869,6 +962,14 @@ def test_battle_state_enriches_carried_skill_slots_with_power_preview(
         damage_preview = first_slot["damage_preview"]
         assert damage_preview["status"] == "resolved"
         assert len(damage_preview["targets"]) == 2
+        recommended_slots = [
+            item for item in state.skill_slots
+            if item["side"] == "enemy" and item.get("slot_kind") == "recommended_virtual"
+        ]
+        assert len(recommended_slots) == 1
+        assert recommended_slots[0]["recommendation_source"] == "api_candymo_pet_usage"
+        assert recommended_slots[0]["recommendation_percent"] == 63.5
+        assert recommended_slots[0]["damage_preview"]["status"] == "resolved"
         assert damage_preview["current_target"]["elf_id"] == "elf_enemy"
         assert damage_preview["current_target"]["damage_value"] == 112
         assert damage_preview["current_target"]["damage_percent"] == 22.4

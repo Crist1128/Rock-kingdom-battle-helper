@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnergyPips } from "@/components/EnergyPips";
 import type { BattleElfStateDict, BattleSkillSlotDict, SkillDamageTargetPreview } from "@/types/api";
@@ -71,20 +72,79 @@ describe("工作台伤害预览", () => {
     expect(screen.getByText("30%")).toBeTruthy();
     expect(screen.getByText("60 HP")).toBeTruthy();
     expect(screen.queryByText("场下精灵")).toBeNull();
-    fireEvent.click(screen.getByText("技能信息"));
-    expect(screen.getByText(/单段 20 × 3 段/).closest("details")?.open).toBe(true);
+    expect(screen.queryByText("技能描述")).toBeNull();
+    const info = screen.getByRole("button", { name: "技能信息" });
+    fireEvent.click(info);
+    expect(screen.getByText(/单段 20 × 3 段/)).toBeTruthy();
+    expect(screen.getByText("技能描述")).toBeTruthy();
+    fireEvent.click(info);
+    expect(screen.queryByText("技能描述")).toBeNull();
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("三连击"));
     expect(onSelect).toHaveBeenCalledWith(slot);
   });
 
-  it("悬停才展示场下，按原始 ID 对应形态，查看伤害不选择技能", () => {
+  it.each([
+    ["carried", null, "50"],
+    ["recommended_virtual", null, "50"],
+    ["recommended_virtual", 80, "80"],
+    ["carried", 0, "0"],
+  ] as const)("独立调威力入口 %s 覆盖值 %s，重开时填入 %s", (kind, power, expected) => {
+    const onSelect = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        {card(false, {
+          ...slot, side: kind === "carried" ? "self" : "enemy", slot_kind: kind,
+          current_power: power, static_base_power: 50,
+        }, onSelect)}
+      </QueryClientProvider>,
+    );
+    const toggle = screen.getByRole("button", { name: "调整技能威力" });
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    fireEvent.click(toggle);
+    const input = () => screen.getByRole<HTMLInputElement>("spinbutton", { name: "技能威力" });
+    expect(input().value).toBe(expected);
+    expect(screen.queryByText("技能描述")).toBeNull();
+    fireEvent.change(input(), { target: { value: "90" } });
+    fireEvent.click(screen.getByRole("button", { name: "技能信息" }));
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    fireEvent.click(toggle);
+    expect(input().value).toBe(expected);
+    fireEvent.keyDown(input(), { key: "Escape" });
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    expect(document.activeElement).toBe(toggle);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("敌方热门攻击可预填行动，查看场下伤害或明细不触发选择", () => {
+    const onSelect = vi.fn();
+    const attack = {
+      ...slot, side: "enemy" as const, slot_kind: "recommended_virtual",
+      skill_category: "physical", recommendation_rank: 2,
+    };
+    const { rerender } = render(card(false, attack, onSelect));
+    expect(screen.getByText("#2")).toBeTruthy();
+    fireEvent.click(screen.getByText("技能信息"));
+    fireEvent.mouseEnter(screen.getByText("场下伤害"));
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.mouseLeave(screen.getByText("场下伤害"));
+    fireEvent.click(screen.getByRole("button", { name: "填入敌方本回合攻击 · 三连击" }));
+    expect(onSelect).toHaveBeenCalledWith(attack);
+    rerender(<SkillDamagePreview slot={attack} view={{
+      refreshing: false, onSelect, selectedSkillId: attack.skill_id, canAct: false,
+    }}>技能描述</SkillDamagePreview>);
+    expect(screen.getByText("已选")).toBeTruthy();
+    fireEvent.click(screen.getByText("三连击"));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("悬停才展示场下，按原始 ID 对应形态，查看伤害不选择技能", async () => {
     const onSelect = vi.fn();
     render(card(false, slot, onSelect));
     const trigger = screen.getByRole("button", { name: "场下伤害" });
     expect(screen.queryByRole("tooltip")).toBeNull();
     fireEvent.mouseEnter(trigger);
-    const popup = screen.getByRole("tooltip");
+    const popup = await screen.findByRole("tooltip");
     const rows = within(popup).getAllByRole("listitem");
     expect(rows).toHaveLength(3);
     expect(rows[0].textContent).toContain("暂无可用伤害");
@@ -96,15 +156,15 @@ describe("工作台伤害预览", () => {
     fireEvent.mouseLeave(trigger, { relatedTarget: popup });
     expect(screen.getByRole("tooltip")).toBeTruthy();
     fireEvent.mouseLeave(popup);
-    expect(screen.queryByRole("tooltip")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
     expect(onSelect).not.toHaveBeenCalled();
   });
 
   it("聚焦或点按均能查看，重算不残留威胁或伤害，Esc 和外部点击可关闭", () => {
     const incoming = { ...slot, side: "enemy" as const };
     const { rerender } = render(card(false, incoming));
-    const trigger = screen.getByText("场下伤害");
-    fireEvent.focus(trigger);
+    const trigger = screen.getByRole("button", { name: "场下伤害" });
+    act(() => trigger.focus());
     const popup = within(screen.getByRole("tooltip"));
     expect(popup.getByText("斩杀威胁")).toBeTruthy();
     rerender(card(true, incoming));

@@ -9,6 +9,8 @@ FastAPI 应用主入口模块。
 """
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from time import perf_counter
 
 from fastapi import FastAPI, Request
@@ -30,11 +32,36 @@ def create_app() -> FastAPI:
     Returns:
         FastAPI: 配置完成的 FastAPI 应用实例
     """
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        """集中管理数据库与核心规则初始化，并按配置启动静态数据更新。"""
+        ensure_database_schema_current()
+        ensure_core_natures_with_session()
+        ensure_core_skills_with_session()
+        if settings.rocom_auto_update_on_startup:
+            from app.services.rocom_data_update_service import (
+                RocomUpdateParams,
+                start_rocom_update_thread,
+            )
+
+            start_rocom_update_thread(
+                RocomUpdateParams(
+                    commit=settings.rocom_auto_update_commit,
+                    force=settings.rocom_auto_update_force,
+                    limit=settings.rocom_auto_update_limit,
+                    delay=settings.rocom_update_delay,
+                    with_images=settings.rocom_auto_update_with_images,
+                    write_artifacts=True,
+                )
+            )
+        yield
+
     # 创建 FastAPI 应用实例，配置基础元数据
     app = FastAPI(
         title=settings.app_name,  # 应用标题，从配置中读取
         version="0.1.0",  # 应用版本号
         description="洛克王国世界 PVP 战斗信息获取与敌方配置推算系统 API",  # 应用描述
+        lifespan=lifespan,
     )
 
     # 添加 CORS 跨域中间件，允许前端应用访问 API
@@ -75,34 +102,6 @@ def create_app() -> FastAPI:
     # 注册 API 路由，所有路由以 /api 为前缀
     app.include_router(api_router, prefix="/api")
 
-
-    @app.on_event("startup")
-    def ensure_core_rules_on_startup() -> None:
-        """服务启动时幂等补齐小型核心规则数据。"""
-        ensure_database_schema_current()
-        ensure_core_natures_with_session()
-        ensure_core_skills_with_session()
-
-    @app.on_event("startup")
-    def maybe_start_rocom_auto_update() -> None:
-        """按配置在服务启动时被动触发一次洛克王国静态数据更新。"""
-        if not settings.rocom_auto_update_on_startup:
-            return
-        from app.services.rocom_data_update_service import (
-            RocomUpdateParams,
-            start_rocom_update_thread,
-        )
-
-        start_rocom_update_thread(
-            RocomUpdateParams(
-                commit=settings.rocom_auto_update_commit,
-                force=settings.rocom_auto_update_force,
-                limit=settings.rocom_auto_update_limit,
-                delay=settings.rocom_update_delay,
-                with_images=settings.rocom_auto_update_with_images,
-                write_artifacts=True,
-            )
-        )
 
     # 定义根路由，返回应用基本信息
     @app.get("/")

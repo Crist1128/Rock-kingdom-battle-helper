@@ -2,6 +2,7 @@ import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
+import { DialogLayer } from "./DialogLayer";
 
 interface SheetProps {
   open: boolean;
@@ -40,8 +41,10 @@ export function Sheet({ open, title, description, onClose, children, widthClassN
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <DialogLayer title={title} onDismiss={requestClose}>
       <button
+        type="button"
+        tabIndex={-1}
         className={cn(
           "absolute inset-0 bg-black/60 backdrop-blur-sm",
           isClosing ? "animate-overlay-out" : "animate-overlay-in",
@@ -51,7 +54,7 @@ export function Sheet({ open, title, description, onClose, children, widthClassN
       />
       <aside
         className={cn(
-          "relative h-full w-[520px] overflow-y-auto border-l border-border/80 bg-card/95 shadow-2xl backdrop-blur-md transition-colors duration-150",
+          "relative h-full w-[520px] max-w-full overflow-y-auto overscroll-contain border-l border-border/80 bg-card/95 shadow-2xl backdrop-blur-md transition-colors duration-150",
           isClosing ? "animate-sheet-out" : "animate-sheet-in",
           widthClassName,
         )}
@@ -61,12 +64,12 @@ export function Sheet({ open, title, description, onClose, children, widthClassN
             <h2 className="text-base font-semibold tracking-wide">{title}</h2>
             {description ? <p className="mt-1 text-xs text-muted-foreground">{description}</p> : null}
           </div>
-          <Button variant="ghost" size="sm" onClick={requestClose}>
+          <Button type="button" aria-label="关闭抽屉" data-initial-focus variant="ghost" size="sm" onClick={requestClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>
         <div className="p-5">{children}</div>
       </aside>
-    </div>
+    </DialogLayer>
   );
 }

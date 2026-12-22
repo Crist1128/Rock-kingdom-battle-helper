@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
-import { compactId, statName } from "@/lib/utils";
+import { ElementTypeChip } from "@/components/ElementTypeChip";
+import { cn, compactId, statName } from "@/lib/utils";
 import type {
   IndividualTalentInput,
   NatureDefinitionOut,
+  RecommendedTalentOut,
   StatBlock,
 } from "@/types/api";
 
@@ -155,6 +158,16 @@ export function EstimatePanel({
     () => stringListFromUnknown(estimate?.default_config?.recommended_bloodlines),
     [estimate?.default_config],
   );
+  const recommendedPersonalities = useMemo(
+    () => stringListFromUnknown(estimate?.default_config?.recommended_personalities),
+    [estimate?.default_config],
+  );
+  const recommendedTalents = useMemo(
+    () => (estimate?.default_config?.recommended_talents ?? []).filter(
+      (item): item is RecommendedTalentOut => Boolean(item && typeof item.stat_key === "string"),
+    ).slice(0, 3),
+    [estimate?.default_config],
+  );
   const canSaveDefaultConfig = Boolean(
     defaultNatureId
     && defaultNatureAllowed
@@ -293,6 +306,12 @@ export function EstimatePanel({
     setDefaultFormTouched(true);
   };
 
+  const setManualTalent = (stat: keyof IndividualTalentInput, value: number) => {
+    setDefaultTalents((current) => ({ ...current, [stat]: value }));
+    setTalentMode("manual");
+    setDefaultFormTouched(true);
+  };
+
   return (
     <Card>
       <CardHeader className="space-y-1 p-3">
@@ -328,6 +347,25 @@ export function EstimatePanel({
                     请选择默认性格。
                   </div>
                 )}
+                {recommendedPersonalities.length > 0 ? (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground">热门性格</span>
+                    {recommendedPersonalities.slice(0, 3).map((name, index) => {
+                      const option = availableNatures.find((nature) => nature.nature_name === name);
+                      return option ? (
+                        <Button
+                          key={option.nature_id}
+                          type="button"
+                          size="sm"
+                          variant={index === 0 ? "secondary" : "outline"}
+                          onClick={() => handleDefaultNatureSelect(option.nature_id)}
+                        >
+                          {name}{index === 0 ? " · 默认" : ""}
+                        </Button>
+                      ) : null;
+                    })}
+                  </div>
+                ) : null}
                 {natureGroups.length > 0 ? (
                   <div className="space-y-2">
                     {natureGroups.map((group) => {
@@ -394,13 +432,12 @@ export function EstimatePanel({
                   建议正修{statName(preferredDefaultStat)}，该资质至少 7。
                 </div>
               ) : null}
-              <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                <span>
-                  资质模式：{talentMode === "auto" ? "自动跟随性格" : "手动固定"}
-                </span>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
+                <span className="text-sm font-medium text-foreground">资质加点</span>
+                <span className="ml-auto">{talentMode === "manual" ? "手动" : recommendedTalents.length ? "热门预设" : "按性格自动"}</span>
                 {defaultNature && talentMode === "manual" ? (
                   <button
-                    className="text-success underline-offset-2 hover:underline"
+                    className="whitespace-nowrap text-success underline-offset-2 hover:underline"
                     type="button"
                     onClick={() => {
                       setDefaultTalents((current) =>
@@ -410,59 +447,58 @@ export function EstimatePanel({
                       setDefaultFormTouched(true);
                     }}
                   >
-                    按当前性格重置资质
+                    按性格重置
                   </button>
                 ) : null}
               </div>
+              {recommendedTalents.length > 0 ? (
+                <div className="mt-1 text-[11px] tabular-nums text-muted-foreground">
+                  热门推荐　{recommendedTalents.map((item) => `${statName(item.stat_key)} ${item.value}`).join(" · ")}
+                </div>
+              ) : null}
             </div>
-            <div className="grid grid-cols-3 gap-1">
-              {STAT_KEYS.map((statKey) => (
-                <div key={statKey} className="min-w-0 rounded-lg border bg-background/55 p-1">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={defaultTalents[statKey] > 0 ? "secondary" : "outline"}
-                    aria-pressed={defaultTalents[statKey] > 0}
-                    aria-label={`${statName(statKey)}资质快捷切换`}
-                    className="h-8 w-full justify-between gap-0.5 whitespace-nowrap px-1 text-[11px]"
-                    onClick={() => {
-                      setDefaultTalents((current) => ({
-                        ...current,
-                        [statKey]: current[statKey] === 0 ? 10 : 0,
-                      }));
-                      setTalentMode("manual");
-                      setDefaultFormTouched(true);
-                    }}
+            <div role="group" aria-label="资质加点" className="-mx-1.5 grid grid-cols-3 gap-1">
+              {STAT_KEYS.map((stat) => {
+                const name = statName(stat);
+                const value = defaultTalents[stat];
+                const next = value === 10 ? 0 : 10;
+                return (
+                  <div
+                    key={stat}
+                    className={cn(
+                      "flex min-w-0 overflow-hidden rounded-lg border text-xs transition-colors focus-within:ring-2 focus-within:ring-ring/60",
+                      value > 0 ? "border-primary/40 bg-primary/10" : "bg-card/80",
+                    )}
                   >
-                    <span>{statName(statKey)}</span>
-                    <Badge variant="outline" className="px-0.5 py-0 text-[10px]">{defaultTalents[statKey]}</Badge>
-                  </Button>
-                  <details className="mt-1">
-                    <summary className="cursor-pointer text-center text-[9px] text-muted-foreground hover:text-foreground">
-                      精确选择
-                    </summary>
-                    <label className="mt-1 block text-[10px] text-muted-foreground">
-                      资质
+                    <button
+                      type="button"
+                      aria-label={`${name}资质快捷切换`}
+                      aria-pressed={value === 10}
+                      title={`${name}资质设为 ${next}`}
+                      className="flex h-9 min-w-0 flex-1 items-center justify-center gap-0.5 whitespace-nowrap hover:bg-primary/10 focus-visible:bg-primary/15 focus-visible:outline-none"
+                      onClick={() => setManualTalent(stat, next)}
+                    >
+                      {name}
+                      <span className={cn("font-num font-bold", value > 0 ? "text-primary" : "text-muted-foreground")}>
+                        {value}
+                      </span>
+                    </button>
+                    <span className="relative grid w-5 shrink-0 place-items-center border-l border-border/70 hover:bg-primary/15 focus-within:bg-primary/15">
+                      <ChevronDown className="pointer-events-none h-3.5 w-3.5" aria-hidden="true" />
                       <Select
-                        className="mt-1 h-8 px-1 py-0 text-xs"
-                        value={String(defaultTalents[statKey])}
-                        onChange={(event) => {
-                          setDefaultTalents((current) => ({
-                            ...current,
-                            [statKey]: clampTalentInput(event.target.value),
-                          }));
-                          setTalentMode("manual");
-                          setDefaultFormTouched(true);
-                        }}
+                        aria-label={`${name}资质数值`}
+                        className="absolute inset-0 h-full min-w-0 cursor-pointer border-0 p-0 opacity-0"
+                        value={value}
+                        onChange={(event) => setManualTalent(stat, clampTalentInput(event.target.value))}
                       >
-                        {TALENT_OPTIONS.map((value) => (
-                          <option key={value} value={value}>{value}</option>
+                        {TALENT_OPTIONS.map((option) => (
+                          <option key={option} value={option}>{option}</option>
                         ))}
                       </Select>
-                    </label>
-                  </details>
-                </div>
-              ))}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
             <div className="rounded-xl border bg-raised/60 p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
@@ -473,9 +509,11 @@ export function EstimatePanel({
               </div>
               {recommendedBloodlines.length ? (
                 <div className="flex flex-wrap gap-2">
-                  {recommendedBloodlines.map((bloodline) => (
-                    <Badge key={bloodline} variant="outline">
-                      {bloodline}
+                  {recommendedBloodlines.map((bloodline, index) => (
+                    <Badge key={bloodline} variant="outline" className="gap-1.5 py-1">
+                      <ElementTypeChip type={bloodline} showName={false} className="text-[10px]" />
+                      <span>{bloodline}</span>
+                      <span className="text-[10px] text-muted-foreground">#{index + 1}</span>
                     </Badge>
                   ))}
                 </div>

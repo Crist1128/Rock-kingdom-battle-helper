@@ -8,12 +8,12 @@ import { AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
 import { Select } from "@/components/ui/select";
 import { SpeedPreviewPanel } from "@/components/battle/SpeedPreviewPanel";
 import { BattleEffectBar } from "@/components/battle/BattleEffectBar";
 import { SkillDamagePreview, type SkillView } from "@/components/battle/SkillDamagePreview";
+import { ElementTypeChip } from "@/components/ElementTypeChip";
 import { EnergyPips } from "@/components/EnergyPips";
 import { EstimatePanel, type EstimatePanelSelection } from "@/components/EstimatePanel";
 import { EventTimeline } from "@/components/EventTimeline";
@@ -182,12 +182,14 @@ export function BattleWorkbenchPage() {
   const quickSelectSkillAction = (side: Side, skill: Pick<BattleSkillSlotDict, "skill_id" | "skill_name" | "skill_category">) => {
     setPlannedActions((current) => ({
       ...current,
-      [side]: {
-        ...createEmptyAction(),
-        kind: plannedKindFromSkillCategory(skill.skill_category),
-        skillId: skill.skill_id,
-        skillName: skill.skill_name ?? skill.skill_id,
-      },
+      [side]: current[side].skillId === skill.skill_id && !current[side].cancelled
+        ? createEmptyAction()
+        : {
+            ...createEmptyAction(),
+            kind: plannedKindFromSkillCategory(skill.skill_category),
+            skillId: skill.skill_id,
+            skillName: skill.skill_name ?? skill.skill_id,
+          },
     }));
   };
 
@@ -200,6 +202,7 @@ export function BattleWorkbenchPage() {
     defender,
     bench: (side === "self" ? enemyElves : selfElves).filter((elf) => elf.elf_id !== defender?.elf_id),
     refreshing: damagePreviewRefreshing,
+    canAct,
     selectedSkillId: plannedActions[side].cancelled ? null : plannedActions[side].skillId,
     onSelect: (skill) => quickSelectSkillAction(side, skill),
   });
@@ -818,13 +821,11 @@ function TeamRosterItem({
 }
 
 function SkillSlotRuntimeList({
-  battleId,
   ownerSide,
   ownerElfId,
   skillSlots,
   view,
 }: {
-  battleId: string;
   ownerSide?: Side;
   ownerElfId: string;
   skillSlots: BattleSkillSlotDict[];
@@ -834,34 +835,52 @@ function SkillSlotRuntimeList({
   const [extraSkill, setExtraSkill] = useState<SkillDefinitionOut | null>(null);
   const isEnemy = ownerSide === "enemy";
   const primarySlots = Array.from({ length: 4 }, (_, index) => {
-    return skillSlots.find((slot) => slot.slot_index === index) ?? null;
+    return skillSlots.find((slot) => slot.slot_kind !== "recommended_virtual" && slot.slot_index === index) ?? null;
   });
-  const runtimeExtraSlots = skillSlots.filter((slot) => slot.slot_index >= 4);
+  const recommendedSlots = skillSlots.filter((slot) =>
+    slot.slot_kind === "recommended_virtual" && (slot.skill_category === "physical" || slot.skill_category === "magic")
+  ).slice(0, 4);
+  const runtimeExtraSlots = skillSlots.filter((slot) => slot.slot_kind !== "recommended_virtual" && slot.slot_index >= 4);
   const attackerElementTypes = skillSlots.find((slot) => slot.attacker_element_types)?.attacker_element_types ?? [];
   const extraPreview = extraSkill ? buildStaticSkillPreview(extraSkill, attackerElementTypes) : null;
   const discovered = primarySlots.filter(Boolean).length;
   return (
-    <div className="space-y-3">
+    <div className="space-y-2 [container-type:inline-size]">
       <div className="flex min-h-5 items-center justify-between gap-2">
         <span className="text-xs font-semibold">{isEnemy ? "敌方技能槽" : "携带技能"}</span>
         {isEnemy ? <Badge variant="outline">已发现 {discovered}/4</Badge> : null}
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,164px),1fr))] items-start gap-2">
+      <div className={cn("grid items-start gap-2 empty:hidden", discovered > 1 && "skill-card-grid")}>
         {primarySlots.map((slot, index) => slot ? (
           <SkillSlotCard
             key={slot.slot_id}
             label={`${isEnemy ? "已发现" : "携带"} ${index + 1}`}
             slot={slot}
-            battleId={battleId}
             view={view}
           />
         ) : null)}
       </div>
-      {discovered < 4 && (
+      {discovered < 4 && (!isEnemy || !recommendedSlots.length) && (
         <p className="text-xs text-muted-foreground">
           {isEnemy ? "录入敌方使用的技能或伤害后，自动补充未知技能。" : `还有 ${4 - discovered} 个空技能槽`}
         </p>
       )}
+      {isEnemy && recommendedSlots.length > 0 ? (
+        <section aria-label="热门攻击技能" className="skill-recommendations space-y-2 rounded-xl border border-violet-400/30 bg-violet-500/[0.035] p-2">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-violet-700 dark:text-violet-300">
+            <h4 className="font-semibold">热门攻击技能</h4>
+            <span className="text-[11px]" title="点击技能填入敌方行动，结算提交后才记为已使用。">未确认</span>
+            {recommendedSlots.some((slot) => slot.recommendation_source?.includes("candymo")) && (
+              <span className="ml-auto text-[10px] text-muted-foreground">Candymo PVP</span>
+            )}
+          </div>
+          <div className="skill-card-grid grid items-start gap-2">
+            {recommendedSlots.map((slot) => (
+              <RecommendedSkillSlotCard key={slot.slot_id} slot={slot} view={view} />
+            ))}
+          </div>
+        </section>
+      ) : null}
       <div>
         {runtimeExtraSlots.length > 0 ? (
           <div className="mb-3 space-y-2">
@@ -870,7 +889,6 @@ function SkillSlotRuntimeList({
                 key={slot.slot_id}
                 label={`${isEnemy ? "已发现额外" : "已确认额外"} ${index + 1}`}
                 slot={slot}
-                battleId={battleId}
                 view={view}
               />
             ))}
@@ -925,103 +943,29 @@ function SkillSlotRuntimeList({
   );
 }
 
+function RecommendedSkillSlotCard({ slot, view }: { slot: BattleSkillSlotDict; view: SkillView }) {
+  return <SkillSlotCard
+    label={`攻击技能排名 #${slot.recommendation_rank ?? "—"}${slot.recommendation_percent != null ? ` · ${slot.recommendation_percent}%` : ""}`}
+    slot={slot}
+    view={view}
+  />;
+}
+
 function SkillSlotCard({
   label,
   slot,
-  battleId,
   view,
 }: {
   label: string;
   slot: BattleSkillSlotDict;
-  battleId: string;
   view: SkillView;
 }) {
-  const queryClient = useQueryClient();
-  const [runtimeExpanded, setRuntimeExpanded] = useState(false);
-  const [powerDraft, setPowerDraft] = useState("");
-  const updateRuntime = useMutation({
-    mutationFn: ({ slotId, currentPower }: { slotId: string; currentPower: number | null }) =>
-      api.battles.updateSkillSlotRuntime(battleId, slotId, {
-        current_power: currentPower,
-        notes: currentPower === null ? "手动清除技能槽威力覆盖" : "手动填写技能槽威力覆盖",
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["battle-state", battleId] });
-      queryClient.invalidateQueries({ queryKey: ["timeline", battleId] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate"] });
-      queryClient.invalidateQueries({ queryKey: ["enemy-estimate-evidence"] });
-      setRuntimeExpanded(false);
-    },
-  });
-
   return (
     <SkillDamagePreview slot={slot} view={view}>
       <span className="text-muted-foreground">{label} · {slot.is_virtual ? "补齐" : "运行"}</span>
       <SkillBasics slot={slot} />
       <SkillSlotEffectBadges effects={slot.skill_slot_effects ?? []} />
-      <div>
-        <button
-          type="button"
-          className="flex items-center gap-1 text-[10px] font-medium text-primary hover:underline"
-          onClick={() => {
-            setPowerDraft(slot.current_power !== null && slot.current_power !== undefined ? String(slot.current_power) : "");
-            setRuntimeExpanded((current) => !current);
-          }}
-        >
-          {runtimeExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-          调整技能威力
-        </button>
-        {runtimeExpanded ? (
-          <div className="mt-2 rounded-lg border border-primary/15 bg-primary/5 p-2">
-            <div className="text-[10px] text-muted-foreground">
-              手动填写后会优先参与理论伤害和伤害事件计算；留空并清除则回到技能基础威力。
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Input
-                className="h-8 w-24"
-                type="number"
-                min={0}
-                max={999}
-                value={powerDraft}
-                placeholder={slot.static_base_power !== null && slot.static_base_power !== undefined ? String(slot.static_base_power) : "威力"}
-                onChange={(event) => setPowerDraft(event.target.value)}
-              />
-              <Button
-                size="sm"
-                className="h-8"
-                disabled={updateRuntime.isPending}
-                onClick={() => {
-                  const trimmed = powerDraft.trim();
-                  if (!trimmed) return;
-                  const nextPower = Math.max(0, Math.min(999, Math.trunc(Number(trimmed))));
-                  if (!Number.isFinite(nextPower)) return;
-                  updateRuntime.mutate({ slotId: slot.slot_id, currentPower: nextPower });
-                }}
-              >
-                保存
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-8"
-                disabled={updateRuntime.isPending || slot.current_power === null || slot.current_power === undefined}
-                onClick={() => updateRuntime.mutate({ slotId: slot.slot_id, currentPower: null })}
-              >
-                清除
-              </Button>
-            </div>
-            {updateRuntime.error ? (
-              <div className="mt-2 text-[11px] text-destructive">
-                保存失败：{String((updateRuntime.error as Error).message)}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-      <SkillPowerPreviewLine
-        preview={slot.power_preview}
-        fallbackPower={slot.current_power ?? slot.static_base_power}
-      />
+      <SkillPowerPreviewLine preview={slot.power_preview} fallbackPower={slot.current_power ?? slot.static_base_power} />
     </SkillDamagePreview>
   );
 }
@@ -1031,7 +975,7 @@ function SkillBasics({ slot }: { slot: BattleSkillSlotDict }) {
   return (
     <div className="mt-1 text-[11px] text-muted-foreground">
       <div className="flex flex-wrap gap-x-2 gap-y-1">
-        <span>{elementTypeName(slot.element_type)} · {skillCategoryName(slot.skill_category)}</span>
+        <span className="inline-flex items-center gap-1.5"><ElementTypeChip type={slot.element_type} /><span>{skillCategoryName(slot.skill_category)}</span></span>
         <span>费用 {slot.effective_energy_cost ?? slot.current_energy_cost ?? slot.base_energy_cost ?? "--"}</span>
         <span>威力 {slot.current_power ?? slot.static_base_power ?? "--"}{slot.current_power != null && "（覆盖）"}</span>
       </div>
@@ -1200,7 +1144,7 @@ function SkillSlotEffectBadges({ effects }: { effects: BattleEffectInstanceDict[
               >
                 {name}{layerText}{remaining ? ` · ${remaining}` : ""}
               </Badge>
-              <span className="pointer-events-none absolute bottom-full left-0 z-30 mb-2 hidden w-64 rounded-lg border border-accenti/20 bg-raised/60 p-2 text-[10px] leading-5 text-foreground/80 shadow-lg group-hover:block group-focus:block">
+              <span className="pointer-events-none invisible absolute bottom-full left-0 z-30 mb-2 w-64 translate-y-1 rounded-lg border border-accenti/20 bg-raised p-2 text-[10px] leading-5 text-foreground/80 opacity-0 shadow-lg transition-[opacity,transform,visibility] duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus:visible group-focus:translate-y-0 group-focus:opacity-100">
                 <span className="block font-semibold text-accenti">{name}{layerText}</span>
                 <span className="mt-1 block text-muted-foreground">状态ID：{effect.effect_id}</span>
                 <span className="block text-muted-foreground">层数：{Number.isFinite(layers) ? layers : "--"}</span>
@@ -1507,7 +1451,6 @@ function ActiveSide({
           <BattleEffectBar key={elf.state_id ?? elf.elf_id} battle={battle} effects={effects} elf={elf} disabled={runtimeFormChanging} />
           <SkillSlotRuntimeList
             key={`${battleId}:${elf.elf_id}`}
-            battleId={battleId}
             ownerSide={elf.side}
             ownerElfId={elf.effective_elf_id ?? elf.elf_id}
             skillSlots={skillSlots}

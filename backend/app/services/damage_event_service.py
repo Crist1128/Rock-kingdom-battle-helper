@@ -11,7 +11,7 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.calculation.damage_calculator import DamageCalculator
+from app.calculation.damage_pipeline import calculate_formula
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
 from app.calculation.rule_resolver import RuleResolver
 from app.core.enums import BattleEventType, DamageDisplayType, EventSource
@@ -253,7 +253,7 @@ class DamageEventService:
             if skill_modifier["items"]:
                 context.rule_resolution_details["skill_modifier"] = skill_modifier["items"]
         damage_event.formula_context_json = dumps_json(context)
-        damage_result = DamageCalculator().calculate(context)
+        damage_result = calculate_formula(context)
         damage_event.calculation_confidence = damage_result.confidence
         consumed_skill_modifiers = battle_service.consume_skill_modifier_effect_uses(
             battle_event,

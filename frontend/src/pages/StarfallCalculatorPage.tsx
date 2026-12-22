@@ -10,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
+import { ElementTypeChip } from "@/components/ElementTypeChip";
+import { SkillIcon } from "@/components/SkillIcon";
 import type {
   DamageCalculatorBattleOptionOut,
   DamageCalculatorModifierInput,
@@ -864,7 +866,8 @@ function TriggerParameterPanel({
             <SkillSearchSelect label="触发技能" value={triggerSkill?.skill_id} elfId={attackerElfId || undefined} resultsMode="focus" onChange={(_, skill) => setTriggerSkill(skill)} />
             {triggerSkill ? (
               <div className="rounded-xl border border-border/60 bg-raised/40 p-3 text-xs text-muted-foreground">
-                {triggerSkill.skill_name} / {skillCategoryName(triggerSkill.skill_category)} / 威力 {triggerSkill.base_power ?? "--"} / {triggerSkill.element_type}
+                <div className="mb-1 flex items-center gap-2"><SkillIcon src={triggerSkill.skill_icon} name={triggerSkill.skill_name} alt="" /><strong className="text-foreground">{triggerSkill.skill_name}</strong></div>
+                <ElementTypeChip type={triggerSkill.element_type} /> · {skillCategoryName(triggerSkill.skill_category)} / 威力 {triggerSkill.base_power ?? "--"}
                 {canonicalElementType(triggerSkill.element_type) === "illusion" ? <div className="mt-1 text-warning">幻系技能不会触发额外星陨伤害，后端会按规则返回。</div> : null}
               </div>
             ) : null}

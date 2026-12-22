@@ -9,6 +9,7 @@ import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote as quote_component
 from urllib.parse import unquote, urljoin
 
 import requests
@@ -137,21 +138,46 @@ def fetch_nrc_avatar_list(
     timeout_seconds: float = 30,
 ) -> list[dict[str, Any]]:
     """读取新头像来源列表，不写入文件或数据库。"""
-    response = requests.get(
-        NRC_LIST_URL,
-        headers={
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                "Chrome/124.0.0.0 Safari/537.36"
-            ),
-            "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-        },
-        timeout=timeout_seconds,
-    )
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            "Chrome/124.0.0.0 Safari/537.36"
+        ),
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+    }
+    response = None
+    for attempt in range(3):
+        response = requests.get(NRC_LIST_URL, headers=headers, timeout=timeout_seconds)
+        if response.status_code != 567:
+            break
+        if attempt < 2:
+            time.sleep(1 + attempt * 2)
+    assert response is not None
     if response.status_code == 567:
-        raise RuntimeError("新精灵列表来源返回 567 安全拦截，未进行头像更新")
+        # MediaWiki action=render 可返回相同图鉴内容，通常比页面皮肤入口稳定。
+        fallback_url = (
+            "https://wiki.biligame.com/nrc/index.php?title="
+            f"{quote_component('精灵列表')}&action=render"
+        )
+        response = requests.get(fallback_url, headers=headers, timeout=timeout_seconds)
+        if response.status_code == 567:
+            api_url = (
+                "https://wiki.biligame.com/nrc/api.php?action=parse&page="
+                f"{quote_component('精灵列表')}&prop=text&format=json"
+            )
+            response = requests.get(api_url, headers=headers, timeout=timeout_seconds)
+            if response.status_code == 567:
+                raise RuntimeError("精灵列表页面、render 和 MediaWiki API 均返回 567")
+            response.raise_for_status()
+            api_payload = response.json()
+            html = api_payload.get("parse", {}).get("text", {}).get("*")
+            if not isinstance(html, str) or not html:
+                raise ValueError("MediaWiki API 响应缺少解析后的列表 HTML")
+            return parse_nrc_avatar_list(html, limit=limit)
     response.raise_for_status()
-    return parse_nrc_avatar_list(response.content, limit=limit)
+    # requests 已根据响应头识别为 UTF-8。直接传入 bytes 时 BeautifulSoup
+    # 可能被页面内的历史 charset 标记误导，导致中文名称变成替换字符。
+    return parse_nrc_avatar_list(response.text, limit=limit)
 
 
 def download_nrc_avatars(

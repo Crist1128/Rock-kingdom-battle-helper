@@ -17,7 +17,7 @@ from app.models import static as _static_models  # noqa: F401
 from app.models.battle import Battle, BattleElfState
 from app.models.effect import BattleEffectInstance, BattleEffectSnapshot
 from app.models.event import BattleEvent, DamageEvent, EffectChangeEvent, ResourceChangeEvent
-from app.models.static import EffectDefinition, ElfDefinition, NatureDefinition
+from app.models.static import EffectDefinition, ElfDefinition, NatureDefinition, SkillDefinition
 from app.schemas.estimate import EnemyDefaultConfigInput
 from app.schemas.player_build import IndividualTalentInput
 from app.services.battle_service import BattleService
@@ -75,6 +75,16 @@ def db_session() -> Iterator[Session]:
             ),
         ]
     )
+    session.add(
+        SkillDefinition(
+            skill_id="recommended_skill",
+            skill_name="热门技能",
+            skill_icon="skill/hot.png",
+            element_type="fire",
+            skill_category="magic",
+            base_energy_cost=10,
+        )
+    )
     session.commit()
     try:
         yield session
@@ -127,9 +137,17 @@ def test_auto_default_config_prefers_imported_hot_recommendations(db_session: Se
     elf.common_individual_talent_patterns_json = dumps_json(
         {
             "talent_patterns": [
-                {"value": ["speed", "magic_attack", "hp"], "rank": 1}
+                {"value": ["physical_attack", "physical_defense", "magic_defense"], "rank": 1}
+            ],
+            "recommended_talents": [
+                {"stat_key": "speed", "value": 10, "rank": 1, "percent": 61.2},
+                {"stat_key": "magic_attack", "value": 10, "rank": 2, "percent": 24.1},
+                {"stat_key": "hp", "value": 10, "rank": 3, "percent": 8.7},
             ],
             "recommended_bloodlines": ["leader", "electric"],
+            "recommended_skills": [
+                {"skill_id": "recommended_skill", "name": "热门技能", "rank": 1, "percent": 42.5}
+            ],
         }
     )
     state = _enemy_state()
@@ -147,11 +165,18 @@ def test_auto_default_config_prefers_imported_hot_recommendations(db_session: Se
     assert out.default_config["nature_id"] == "speed_plus_magic_attack_minus"
     assert out.default_config["recommended_personality"] == "hot_speed"
     assert out.default_config["recommended_bloodlines"] == ["leader", "electric"]
+    assert [row["stat_key"] for row in out.default_config["recommended_talents"]] == [
+        "speed", "magic_attack", "hp"
+    ]
+    assert out.default_config["recommended_skills"][0]["skill_id"] == "recommended_skill"
+    assert out.default_config["recommended_skills"][0]["skill_icon"] == "skill/hot.png"
+    assert out.confirmed_skill_ids == []
     talents = out.default_config["individual_talent_distribution"]
     assert talents["hp"] == 10
     assert talents["magic_attack"] == 10
     assert talents["speed"] == 10
     assert talents["physical_defense"] == 0
+    assert talents["physical_attack"] == 0
 
 
 def test_auto_default_config_uses_speed_nature_for_fast_physical_elf(

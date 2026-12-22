@@ -18,6 +18,7 @@ from app.models.battle import Battle, BattleElfState, BattleSkillSlot
 from app.models.effect import BattleEffectInstance
 from app.models.event import BattleEvent, EffectChangeEvent, ResourceChangeEvent
 from app.models.static import EffectDefinition, SkillDefinition
+from app.services.effect_operation_registry import get_operation_handler
 from app.utils.json import dumps_json, loads_json
 
 
@@ -138,7 +139,10 @@ class EffectOperationExecutor:
             or operation.get("op_type")
             or operation.get("type")
         )
-        if operation_type not in self.SUPPORTED_OPERATIONS:
+        extension_handler = (
+            get_operation_handler(str(operation_type)) if operation_type is not None else None
+        )
+        if operation_type not in self.SUPPORTED_OPERATIONS and extension_handler is None:
             return self._skipped(operation, operation_index, "unsupported_operation")
 
         timing = operation.get("timing")
@@ -156,6 +160,9 @@ class EffectOperationExecutor:
                 "condition": condition,
                 "effect_id": operation.get("effect_id"),
             }
+
+        if extension_handler is not None:
+            return extension_handler(self, battle_event, operation, operation_index)
 
         if operation_type == "conditional_branch":
             return self._execute_conditional_branch(battle_event, operation, operation_index)

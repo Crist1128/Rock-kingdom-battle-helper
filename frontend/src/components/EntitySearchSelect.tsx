@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { api } from "@/lib/api";
@@ -9,7 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
 import { ElementTypeChip } from "@/components/ElementTypeChip";
-import { cn, effectCategoryName, elementTypeNames, elfElementTypes, filterDevElves, ownerScopeName, skillCategoryName } from "@/lib/utils";
+import { SkillIcon } from "@/components/SkillIcon";
+import { canonicalElementType, cn, effectCategoryName, elementTypeName, elementTypeNames, elfElementTypes, filterDevElves, ownerScopeName, skillCategoryName } from "@/lib/utils";
+
+const ELEMENT_FILTERS = [
+  "normal", "grass", "fire", "water", "light", "earth", "ice", "dragon", "electric",
+  "poison", "bug", "fighting", "wing", "cute", "ghost", "dark", "mechanical", "illusion",
+];
 
 interface BaseProps<T> {
   label: string;
@@ -32,10 +38,23 @@ export function ElfSearchSelect(props: BaseProps<ElfDefinitionOut>) {
       detailKey="elf"
       getDetail={api.elves.get}
       search={async (q) => {
-        const data = await api.elves.list({ q, limit: 50 });
+        const data: ElfDefinitionOut[] = [];
+        const limit = 500;
+        for (let offset = 0; ; offset += limit) {
+          const page = await api.elves.list({ q, limit, offset });
+          data.push(...page);
+          if (page.length < limit) break;
+        }
         const filtered = filterDevElves(data);
         return filtered.length ? filtered : data;
       }}
+      filterOptions={[{ value: "all", label: "全部系别" }, ...ELEMENT_FILTERS.map((type) => ({
+        value: type,
+        label: elementTypeName(type),
+      }))]}
+      filterItems={(elves, selectedType) => selectedType === "all"
+        ? elves
+        : elves.filter((elf) => elfElementTypes(elf).some((type) => canonicalElementType(type) === selectedType))}
       getId={(elf) => elf.elf_id}
       getName={(elf) => elf.elf_name}
       emptyText="没有匹配精灵"
@@ -50,6 +69,12 @@ export function ElfSearchSelect(props: BaseProps<ElfDefinitionOut>) {
           </span>
           {elf.data_version === "dev" && <Badge variant="warning">开发数据</Badge>}
         </>
+      )}
+      renderSelected={(elf) => (
+        <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+          <AvatarImage src={elf.avatar} alt="" fallback={elf.elf_name} className="h-5 w-5 rounded-md" />
+          <span className="truncate">{elf.elf_name}</span>
+        </span>
       )}
     />
   );
@@ -90,21 +115,28 @@ export function SkillSearchSelect({ elfId, ...props }: SkillSearchSelectProps) {
       getName={(skill) => skill.skill_name}
       emptyText="没有匹配技能"
       renderItem={(skill) => (
-        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1">
+        <span className="grid min-w-0 flex-1 grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2">
+          <SkillIcon src={skill.skill_icon} name={skill.skill_name} alt="" className="h-8 w-8" />
           <span className="min-w-0">
-            <span className="flex flex-wrap items-center gap-1 text-sm font-semibold">
-              {skill.skill_name}
-              {skill.outsidePool && <span className="rounded bg-warning/10 px-1 text-[10px] font-medium text-warning">池外技能</span>}
+            <span className="flex min-w-0 items-center gap-1 text-sm font-semibold">
+              <span className="truncate">{skill.skill_name}</span>
+              {skill.outsidePool && <span className="shrink-0 rounded bg-warning/10 px-1 text-[10px] font-medium text-warning">池外技能</span>}
             </span>
             <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
               <ElementTypeChip type={skill.element_type} className="text-[11px]" />
               <span className="border-l pl-1.5">{skillCategoryName(skill.skill_category)}</span>
             </span>
           </span>
-          <span className="flex divide-x rounded-md bg-card/80 py-1 text-[11px] text-muted-foreground tabular-nums">
+          <span className="flex shrink-0 divide-x rounded-md bg-card/80 py-1 text-[11px] text-muted-foreground tabular-nums">
             {skill.base_power != null && <span className="px-2">威力 <b className="text-foreground">{skill.base_power}</b></span>}
             <span className="px-2">能耗 <b className="text-primary">{skill.base_energy_cost}</b></span>
           </span>
+        </span>
+      )}
+      renderSelected={(skill) => (
+        <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+          <SkillIcon src={skill.skill_icon} name={skill.skill_name} alt="" className="h-5 w-5 rounded" />
+          <span className="truncate">{skill.skill_name}</span>
         </span>
       )}
     />
@@ -148,11 +180,16 @@ interface SearchProps<T> extends BaseProps<T> {
   getName: (item: T) => string;
   emptyText: string;
   renderItem: (item: T) => React.ReactNode;
+  renderSelected?: (item: T) => React.ReactNode;
+  filterOptions?: { value: string; label: string }[];
+  filterItems?: (items: T[], selectedFilter: string) => T[];
 }
 
 function SearchSelect<T>({
   label, value, onChange, placeholder, resultsMode = "always",
-  listKey, detailKey, search, getDetail, getId, getName, emptyText, renderItem,
+  listKey, detailKey, search, getDetail, getId, getName, emptyText, renderItem, renderSelected,
+  filterOptions,
+  filterItems,
 }: SearchProps<T>) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -161,6 +198,7 @@ function SearchSelect<T>({
   const [query, setQuery] = useState("");
   const [composing, setComposing] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
+  const [selectedFilter, setSelectedFilter] = useState("all");
   const visible = open || resultsMode === "always";
   const waiting = composing || text.trim() !== query;
 
@@ -177,6 +215,10 @@ function SearchSelect<T>({
     retry: false,
   });
   const items = waiting || results.isError ? [] : results.data ?? [];
+  const visibleItems = useMemo(
+    () => filterItems ? filterItems(items, selectedFilter) : items,
+    [filterItems, items, selectedFilter],
+  );
   const match = items.find((item) => getId(item) === value);
   const detail = useQuery({
     queryKey: [detailKey, value],
@@ -185,13 +227,13 @@ function SearchSelect<T>({
     retry: false,
   });
   const selected = match ?? detail.data;
-  const activeIndex = items.findIndex((item) => getId(item) === highlight);
+  const activeIndex = visibleItems.findIndex((item) => getId(item) === highlight);
   const activeId = visible && activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined;
   useEffect(() => {
     if (!activeId) return;
     const activeOption = document.getElementById(activeId);
     if (activeOption && typeof activeOption.scrollIntoView === "function") {
-      activeOption.scrollIntoView({ block: "nearest" });
+      activeOption.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
   }, [activeId]);
 
@@ -203,6 +245,7 @@ function SearchSelect<T>({
     onChange(getId(item), item);
     if (resultsMode === "focus") {
       close();
+      setSelectedFilter("all");
       setText("");
       setQuery("");
     }
@@ -215,7 +258,7 @@ function SearchSelect<T>({
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="shrink-0 text-sm font-medium">{label}</label>
         <span className={cn("truncate text-xs text-muted-foreground", value && "rounded-full bg-primary/10 px-2 py-1 font-semibold text-primary")}>
-          {selected ? getName(selected) : value ? (detail.isError ? "已选项读取失败" : "读取中…") : "未选择"}
+          {selected ? renderSelected?.(selected) ?? getName(selected) : value ? (detail.isError ? "已选项读取失败" : "读取中…") : "未选择"}
         </span>
       </div>
       <div className="relative">
@@ -242,19 +285,24 @@ function SearchSelect<T>({
             if (composing || event.nativeEvent.isComposing || event.keyCode === 229) return;
             if (event.key === "Enter") {
               event.preventDefault();
-              if (visible && activeIndex >= 0) choose(items[activeIndex]);
-              else if (visible && items.length === 1) choose(items[0]);
+              if (visible && activeIndex >= 0) choose(visibleItems[activeIndex]);
+              else if (visible && visibleItems.length === 1) choose(visibleItems[0]);
               else setOpen(true);
-            } else if (event.key === "Escape" && visible) {
+            } else if (event.key === "Escape" && visible && (resultsMode === "focus" || text || selectedFilter !== "all")) {
               event.preventDefault();
               event.stopPropagation();
+              if (resultsMode === "always") {
+                setText("");
+                setQuery("");
+                setSelectedFilter("all");
+              }
               close();
             } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
               event.preventDefault();
               setOpen(true);
-              if (!items.length) return;
-              const next = event.key === "ArrowDown" ? activeIndex + 1 : activeIndex < 0 ? items.length - 1 : activeIndex - 1;
-              setHighlight(getId(items[(next + items.length) % items.length]));
+              if (!visibleItems.length) return;
+              const next = event.key === "ArrowDown" ? activeIndex + 1 : activeIndex < 0 ? visibleItems.length - 1 : activeIndex - 1;
+              setHighlight(getId(visibleItems[(next + visibleItems.length) % visibleItems.length]));
             }
           }}
           placeholder={placeholder}
@@ -275,9 +323,35 @@ function SearchSelect<T>({
         )}
       </div>
       {visible && (
-        <div className="max-h-64 overflow-y-auto rounded-xl border bg-raised/60 p-1">
-          <div role="listbox" id={`${id}-list`} aria-label={label} className={detailKey === "skill" ? "divide-y" : "space-y-1"}>
-            {items.map((item, index) => (
+        <div className="rounded-xl border bg-raised/60 p-1 motion-safe:animate-fade-in-up">
+          {filterOptions && filterItems ? (
+            <div className="mb-1 flex max-h-28 flex-wrap gap-1 overflow-y-auto overscroll-contain border-b p-1 pb-2" aria-label="按系别筛选">
+              {filterOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={selectedFilter === option.value}
+                  className={cn(
+                    "rounded-md border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-muted",
+                    selectedFilter === option.value
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-transparent text-muted-foreground",
+                  )}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setSelectedFilter(selectedFilter === option.value ? "all" : option.value);
+                    setHighlight(null);
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <div key={selectedFilter} role="listbox" id={`${id}-list`} aria-label={label}
+            className={cn("overflow-y-auto overscroll-contain", filterOptions ? "max-h-48" : "max-h-64",
+              detailKey === "skill" ? "divide-y" : "space-y-1")}>
+            {visibleItems.map((item, index) => (
               <div
                 key={getId(item)}
                 role="option"
@@ -297,10 +371,16 @@ function SearchSelect<T>({
               </div>
             ))}
           </div>
-          {!items.length && (
+          {!visibleItems.length && (
             <div role="status" className="px-3 py-2 text-sm text-muted-foreground">
               {waiting || results.isLoading ? "搜索中…" : results.isError ? (
                 <>读取失败 <Button type="button" size="sm" variant="outline" onClick={() => results.refetch()}>重试</Button></>
+              ) : selectedFilter !== "all" ? (
+                <>{emptyText} <Button type="button" size="sm" variant="outline"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => { setSelectedFilter("all"); setHighlight(null); input.current?.focus(); }}>
+                  清除系别筛选
+                </Button></>
               ) : emptyText}
             </div>
           )}

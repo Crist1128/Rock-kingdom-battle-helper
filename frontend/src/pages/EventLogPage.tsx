@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAppStore } from "@/store/useAppStore";
 import { EventTimeline } from "@/components/EventTimeline";
@@ -13,6 +13,7 @@ export function EventLogPage() {
   const { currentBattleId, setCurrentBattleId } = useAppStore();
   const [battleIdInput, setBattleIdInput] = useState(currentBattleId ?? "");
   const [eventIdInput, setEventIdInput] = useState("");
+  const eventEditor = useRef<HTMLInputElement>(null);
   const [correctionTurn, setCorrectionTurn] = useState(1);
   const [correctionType, setCorrectionType] = useState("manual_correction");
   const [correctionNotes, setCorrectionNotes] = useState("");
@@ -50,26 +51,39 @@ export function EventLogPage() {
       </div>
       <Card>
         <CardContent className="flex items-end gap-3 pt-5">
-          <div className="flex-1"><label className="text-sm font-medium">battle_id</label><Input value={battleIdInput} onChange={(e) => setBattleIdInput(e.target.value)} /></div>
-          <Button onClick={() => setCurrentBattleId(battleIdInput.trim())}>切换</Button>
+          <label className="min-w-0 flex-1 text-sm font-medium">战斗 ID<Input value={battleIdInput} onChange={(e) => setBattleIdInput(e.target.value)} /></label>
+          <Button disabled={!battleIdInput.trim() || battleIdInput.trim() === currentBattleId || voidMutation.isPending || correctMutation.isPending}
+            onClick={() => {
+              setCurrentBattleId(battleIdInput.trim());
+              setEventIdInput("");
+              setCorrectionTurn(1);
+              setCorrectionType("manual_correction");
+              setCorrectionNotes("");
+              setLastMessage(null);
+            }}>切换</Button>
         </CardContent>
       </Card>
-      <div className="grid grid-cols-[1fr_360px] gap-6">
+      <div className="event-columns grid grid-cols-1 items-start gap-6 [overflow-wrap:anywhere]">
         <EventTimeline
+          key={currentBattleId}
           battleId={currentBattleId}
           selectedEventId={eventIdInput}
-          onSelectEvent={(eventId) => setEventIdInput(eventId)}
+          onSelectEvent={(eventId) => {
+            setEventIdInput(eventId);
+            setLastMessage(null);
+            eventEditor.current?.scrollIntoView({ block: "nearest" });
+          }}
         />
         <Card>
           <CardHeader>
-            <CardTitle>纠错能力</CardTitle>
-            <CardDescription>事件作废和基础修正接口已接入；事件重放入口暂时隐藏，后续需要时再恢复。</CardDescription>
+            <CardTitle>事件纠错</CardTitle>
+            <CardDescription>从时间线选择事件后，可在这里作废或修正。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div>
-              <label className="text-sm font-medium">event_id</label>
-              <Input value={eventIdInput} onChange={(e) => setEventIdInput(e.target.value)} placeholder="从时间线复制 event_id" />
-            </div>
+            <label className="block text-sm font-medium">事件 ID
+              <Input ref={eventEditor} className="scroll-mt-44 scroll-mb-28" value={eventIdInput}
+                onChange={(e) => setEventIdInput(e.target.value)} placeholder="选择事件或输入事件 ID" />
+            </label>
             <Button className="w-full" variant="destructive" disabled={!currentBattleId || !eventIdInput.trim() || voidMutation.isPending} onClick={() => voidMutation.mutate()}>作废事件</Button>
             <div className="rounded-2xl border bg-raised/60 p-3">
               <div className="mb-2 flex items-center gap-2">

@@ -1,7 +1,6 @@
-import { useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { HoverPreview } from "@/components/ui/HoverPreview";
 import { cn } from "@/lib/utils";
 import type { BattleSpeedPreview, SpeedPreviewRow, SpeedPreviewTarget } from "@/types/api";
 
@@ -12,7 +11,6 @@ export function SpeedPreviewPanel({
   refreshing?: boolean;
   preview?: BattleSpeedPreview | null;
 }) {
-  const [expanded, setExpanded] = useState(false);
   if (!preview || preview.status !== "resolved" || !preview.self) {
     return (
       <div className="rounded-xl border border-info/25 bg-info/10 p-2 text-xs text-muted-foreground">
@@ -38,24 +36,13 @@ export function SpeedPreviewPanel({
   const leading = current?.relation === "self_faster" ? "我方" : current?.relation === "enemy_faster" ? "敌方" : null;
 
   return (
-    <div
-      className="rounded-lg border border-info/35 bg-info/10 px-2 py-1 text-sm transition-colors hover:border-info/60"
-      onMouseEnter={() => setExpanded(true)}
-      onMouseLeave={() => setExpanded(false)}
-      onFocusCapture={() => setExpanded(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setExpanded(false);
-      }}
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        aria-expanded={expanded}
-        className="h-auto w-full flex-wrap justify-start gap-2 px-1 py-1 text-left"
-        onClick={() => setExpanded((value) => !value)}
-      >
-        {expanded ? <ChevronDown className="h-4 w-4 shrink-0 text-info" /> : <ChevronRight className="h-4 w-4 shrink-0 text-info" />}
+    <HoverPreview
+      wide
+      name="速度对比明细"
+      buttonClassName="group/speed flex w-full flex-wrap items-center justify-start gap-2 rounded-lg border border-info/35 bg-info/10 px-3 py-2 text-left text-sm transition-colors hover:border-info/60 aria-expanded:border-info/60 focus-visible:ring-2 focus-visible:ring-ring"
+      panelClassName="border-info/35 p-2 text-sm"
+      label={<>
+        <ChevronRight className="h-4 w-4 shrink-0 text-info transition-transform duration-200 group-aria-expanded/speed:rotate-90" />
         <span className="shrink-0 text-xs font-bold tracking-wide text-info">速度对比</span>
         <span className="shrink-0 rounded-lg border border-self/25 bg-background px-2.5 py-1 font-num text-base font-bold text-self">
           我方 {preview.self.current_speed ?? "--"}
@@ -72,42 +59,40 @@ export function SpeedPreviewPanel({
         <span className={cn("text-[11px] font-normal", teamVerdict.variant === "success" ? "text-success" : "text-muted-foreground")}>
           {teamVerdict.text}
         </span>
-      </Button>
-
-      {expanded ? (
-        <div className="mt-2 space-y-2 border-t border-info/20 pt-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-background/70 p-2 text-sm">
-            <span className="font-semibold text-foreground">我方基础 {preview.self.base_speed ?? "--"}</span>
-            <span className="font-medium text-foreground">当前速度 {preview.self.current_speed ?? "--"}</span>
-            <span className="text-muted-foreground">状态修正 {formatSigned(preview.self.speed_modifier ?? 0)}</span>
-            {preview.self.unknown_factors?.length ? (
-              <span className="text-warning">存在未计入速度因素</span>
-            ) : null}
-          </div>
-
-          {preview.active_enemy ? (
-            <SpeedPreviewTargetBlock title="当前敌方" target={preview.active_enemy} compact />
-          ) : (
-            <div className="text-muted-foreground">暂无当前敌方速度对比。</div>
-          )}
-
-          {reserves.length > 0 ? (
-              <div className="space-y-2">
-              <div className="font-semibold text-foreground">敌方场下速度参考</div>
-              <div className="grid gap-2 md:grid-cols-2">
-                {reserves.map((target) => (
-                  <SpeedPreviewTargetBlock key={target.elf_id} target={target} compact />
-                ))}
-              </div>
-            </div>
+      </>}
+    >
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-info/20 bg-background/70 p-2 text-sm">
+          <span className="font-semibold text-foreground">我方基础 {preview.self.base_speed ?? "--"}</span>
+          <span className="font-medium text-foreground">当前速度 {preview.self.current_speed ?? "--"}</span>
+          <span className="text-muted-foreground">状态修正 {formatSigned(preview.self.speed_modifier ?? 0)}</span>
+          {preview.self.unknown_factors?.length ? (
+            <span className="text-warning">存在未计入速度因素</span>
           ) : null}
-
-          <div className="text-xs text-muted-foreground">
-            先手按当前对位面板和状态比较，未计技能优先级。全队比较另含速度资质 10 的未加速和加速假设。
-          </div>
         </div>
-      ) : null}
-    </div>
+
+        {preview.active_enemy ? (
+          <SpeedPreviewTargetBlock title="当前敌方" target={preview.active_enemy} compact />
+        ) : (
+          <div className="text-muted-foreground">暂无当前敌方速度对比。</div>
+        )}
+
+        {reserves.length > 0 ? (
+          <div className="space-y-2">
+            <div className="font-semibold text-foreground">敌方场下速度参考</div>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-2">
+              {reserves.map((target) => (
+                <SpeedPreviewTargetBlock key={target.elf_id} target={target} compact />
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <div className="text-xs text-muted-foreground">
+          先手按当前对位面板和状态比较，未计技能优先级。全队比较另含速度资质 10 的未加速和加速假设。
+        </div>
+      </div>
+    </HoverPreview>
   );
 }
 
@@ -132,8 +117,8 @@ function SpeedPreviewTargetBlock({
       </div>
       <div className="space-y-1.5">
         {rows.map((row) => (
-          <div key={`${target.elf_id}-${row.source}`} className="flex items-center justify-between gap-3 rounded-md bg-background/70 px-2 py-1.5">
-            <span className="min-w-0 truncate text-sm text-muted-foreground">
+          <div key={`${target.elf_id}-${row.source}`} className="flex items-center justify-between gap-1.5 rounded-md bg-background/70 px-2 py-1.5">
+            <span className="min-w-0 break-words text-sm text-muted-foreground">
               {row.label}
               {row.enemy_speed_modifier ? `（修正${formatSigned(row.enemy_speed_modifier)}）` : ""}
             </span>

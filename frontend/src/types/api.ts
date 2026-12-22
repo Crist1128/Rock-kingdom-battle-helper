@@ -592,8 +592,29 @@ export interface EnemyDefaultConfigOut {
   nature_id?: string;
   individual_talent_distribution?: IndividualTalentInput;
   recommended_personality?: string | null;
+  recommended_personalities?: string[];
   recommended_bloodlines?: string[];
+  recommended_skills?: RecommendedSkillOut[];
+  recommended_talents?: RecommendedTalentOut[];
+  recommendation_data_source?: string | null;
   [key: string]: unknown;
+}
+
+export interface RecommendedSkillOut {
+  skill_id?: string | null;
+  skill_name: string;
+  skill_icon?: string | null;
+  element_type?: string | null;
+  skill_category?: string | null;
+  rank?: number | null;
+  percent?: number | null;
+}
+
+export interface RecommendedTalentOut {
+  stat_key: string;
+  value: number;
+  rank?: number | null;
+  percent?: number | null;
 }
 
 export interface EnemyPanelEstimateOut {
@@ -757,8 +778,11 @@ export interface BattleSkillSlotDict {
   cooldown_remaining?: number | null;
   active_effect_instance_ids_json?: string | null;
   manual_override?: boolean;
-  slot_kind?: "carried" | "extra" | "confirmed_virtual" | string;
+  slot_kind?: "carried" | "extra" | "confirmed_virtual" | "recommended_virtual" | string;
   is_virtual?: boolean;
+  recommendation_rank?: number | null;
+  recommendation_percent?: number | null;
+  recommendation_source?: string | null;
   skill_name?: string | null;
   skill_icon?: string | null;
   element_type?: string | null;

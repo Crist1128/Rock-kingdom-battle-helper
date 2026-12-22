@@ -36,6 +36,41 @@ NATURE_NAME_MAP = {
     StatKey.SPEED: "速度",
 }
 
+# NRC 正式性格名与正负属性组合。此表与 NRC 性格图鉴对应，供启动时幂等修复
+# NatureDefinition 显示名，避免恢复成内部属性组合字符串。
+OFFICIAL_NATURE_NAMES = {
+    ("physical_attack", "physical_defense"): "大胆",
+    ("physical_attack", "magic_attack"): "固执",
+    ("physical_attack", "magic_defense"): "调皮",
+    ("physical_attack", "speed"): "勇敢",
+    ("physical_attack", "hp"): "逞强",
+    ("physical_defense", "physical_attack"): "稳重",
+    ("physical_defense", "magic_attack"): "天真",
+    ("physical_defense", "magic_defense"): "懒散",
+    ("physical_defense", "speed"): "悠闲",
+    ("physical_defense", "hp"): "坦率",
+    ("magic_attack", "physical_attack"): "聪明",
+    ("magic_attack", "physical_defense"): "专注",
+    ("magic_attack", "magic_defense"): "偏执",
+    ("magic_attack", "speed"): "冷静",
+    ("magic_attack", "hp"): "理性",
+    ("magic_defense", "physical_attack"): "警惕",
+    ("magic_defense", "physical_defense"): "温顺",
+    ("magic_defense", "magic_attack"): "害羞",
+    ("magic_defense", "speed"): "慎重",
+    ("magic_defense", "hp"): "焦虑",
+    ("speed", "physical_attack"): "胆小",
+    ("speed", "physical_defense"): "急躁",
+    ("speed", "magic_attack"): "开朗",
+    ("speed", "magic_defense"): "莽撞",
+    ("speed", "hp"): "热情",
+    ("hp", "physical_attack"): "沉默",
+    ("hp", "physical_defense"): "忧郁",
+    ("hp", "magic_attack"): "平和",
+    ("hp", "magic_defense"): "粗心",
+    ("hp", "speed"): "踏实",
+}
+
 
 @dataclass(frozen=True)
 class NatureSeedRow:
@@ -75,7 +110,10 @@ def build_core_nature_rows() -> list[NatureSeedRow]:
             rows.append(
                 NatureSeedRow(
                     nature_id=f"{positive.value}_plus_{negative.value}_minus",
-                    nature_name=f"{NATURE_NAME_MAP[positive]}+{NATURE_NAME_MAP[negative]}-",
+                    nature_name=OFFICIAL_NATURE_NAMES.get(
+                        (positive.value, negative.value),
+                        f"{NATURE_NAME_MAP[positive]}+{NATURE_NAME_MAP[negative]}-",
+                    ),
                     positive_stat=positive.value,
                     positive_multiplier=1.2,
                     negative_stat=negative.value,

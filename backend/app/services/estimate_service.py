@@ -20,7 +20,7 @@ from app.inference.observation_types import ObservationType
 from app.models.battle import BattleElfState
 from app.models.estimate import EnemyPanelEstimate, EnemyPanelEstimateEvidence
 from app.models.event import BattleEvent, DamageEvent
-from app.models.static import ElfDefinition, NatureDefinition
+from app.models.static import ElfDefinition, NatureDefinition, SkillDefinition
 from app.schemas.estimate import (
     EnemyDefaultConfigInput,
     EnemyPanelEstimateEvidenceOut,
@@ -154,6 +154,18 @@ class EstimateService:
         recommended_bloodlines = self._recommended_bloodlines_for_elf(elf)
         if recommended_bloodlines:
             default_config["recommended_bloodlines"] = recommended_bloodlines
+        recommended_skills = self._recommended_skills_for_elf(elf)
+        if recommended_skills:
+            default_config["recommended_skills"] = recommended_skills
+        recommended_talents = self._recommended_talent_entries_for_elf(elf)
+        if recommended_talents:
+            default_config["recommended_talents"] = recommended_talents
+        recommendation_source = self._recommendation_data_source_for_elf(elf)
+        if recommendation_source:
+            default_config["recommendation_data_source"] = recommendation_source
+        recommended_personalities = self._recommended_personality_names(elf)
+        if recommended_personalities:
+            default_config["recommended_personalities"] = recommended_personalities
         estimate.default_config_json = dumps_json(default_config)
         estimate.default_panel_json = dumps_json(panel)
         estimate.estimated_panel_json = dumps_json(panel)
@@ -341,8 +353,7 @@ class EstimateService:
             confidence[str(stat_key)] = (
                 "constraint_conflict"
                 if any(item.get("stat_key") == str(stat_key) for item in conflicts)
-                else
-                "formula_constraint_derived"
+                else "formula_constraint_derived"
                 if str(stat_key) in inferred_stats
                 else "observed_pending_formula"
             )
@@ -599,7 +610,11 @@ class EstimateService:
                 "nature_id": nature.nature_id,
                 "individual_talent_distribution": individual.model_dump(),
                 "recommended_personality": rule.get("recommended_personality"),
+                "recommended_personalities": self._recommended_personality_names(elf),
                 "recommended_bloodlines": rule.get("recommended_bloodlines", []),
+                "recommended_skills": self._recommended_skills_for_elf(elf),
+                "recommended_talents": self._recommended_talent_entries_for_elf(elf),
+                "recommendation_data_source": self._recommendation_data_source_for_elf(elf),
                 "heuristic": {
                     **rule["heuristic"],
                     "speed_threshold": HIGH_SPEED_THRESHOLD,
@@ -634,9 +649,7 @@ class EstimateService:
         physical_resistance = self._has_physical_resistance(elf)
         magic_resistance = self._has_magic_resistance(elf)
         is_strong_tank = (
-            elf.base_hp_talent >= TANK_HP_THRESHOLD
-            and physical_resistance
-            and magic_resistance
+            elf.base_hp_talent >= TANK_HP_THRESHOLD and physical_resistance and magic_resistance
         )
         is_tank_candidate = (
             elf.base_hp_talent >= TANK_HP_THRESHOLD
@@ -730,6 +743,9 @@ class EstimateService:
                 "talents": talents,
                 "recommended_personality": entry.get("value"),
                 "recommended_bloodlines": bloodlines,
+                "recommended_skills": self._recommended_skills_for_elf(elf),
+                "recommended_talents": self._recommended_talent_entries_for_elf(elf),
+                "recommendation_data_source": self._recommendation_data_source_for_elf(elf),
                 "heuristic": {
                     **base_heuristic,
                     "archetype": "pet_detail_recommendation",
@@ -742,6 +758,9 @@ class EstimateService:
                 **base_rule,
                 "talents": talents,
                 "recommended_bloodlines": bloodlines,
+                "recommended_skills": self._recommended_skills_for_elf(elf),
+                "recommended_talents": self._recommended_talent_entries_for_elf(elf),
+                "recommendation_data_source": self._recommendation_data_source_for_elf(elf),
                 "heuristic": {
                     **base_heuristic,
                     "recommendation_source": "elf_definition",
@@ -778,6 +797,9 @@ class EstimateService:
                     "individual_talent_distribution": individual.model_dump(),
                     "recommended_personality": entry.get("value"),
                     "recommended_bloodlines": bloodlines,
+                    "recommended_skills": self._recommended_skills_for_elf(elf),
+                    "recommended_talents": self._recommended_talent_entries_for_elf(elf),
+                    "recommendation_data_source": self._recommendation_data_source_for_elf(elf),
                     "repair": {
                         "reason": "popular_nature_satisfied_realtime_constraints",
                         "recommendation_source": entry.get("source") or "elf_definition",
@@ -793,6 +815,14 @@ class EstimateService:
             return []
         entries = [item for item in payload if isinstance(item, dict)]
         return sorted(entries, key=lambda item: int(item.get("rank") or 999))
+
+    def _recommended_personality_names(self, elf: ElfDefinition) -> list[str]:
+        """返回按培养榜单排序的性格名，供默认与热门推荐展示。"""
+        return [
+            str(entry["value"])
+            for entry in self._recommended_nature_entries(elf)
+            if entry.get("value")
+        ]
 
     @staticmethod
     def _stat_key_from_recommendation(value: Any) -> str | None:
@@ -817,6 +847,13 @@ class EstimateService:
         payload = loads_json(elf.common_individual_talent_patterns_json, {}) or {}
         if not isinstance(payload, dict):
             return None
+        recommended_rows = self._recommended_talent_entries_for_elf(elf)
+        if recommended_rows:
+            talents = {stat.value: 0 for stat in StatKey}
+            for item in recommended_rows:
+                stat_key = item["stat_key"]
+                talents[stat_key] = int(item.get("value") or 10)
+            return talents
         patterns = payload.get("talent_patterns")
         if not isinstance(patterns, list) or not patterns:
             return None
@@ -850,6 +887,87 @@ class EstimateService:
             if value is not None and str(value).strip():
                 result.append(str(value))
         return result
+
+    def _recommended_talent_entries_for_elf(self, elf: ElfDefinition) -> list[dict[str, Any]]:
+        """返回 Candymo PVP 榜单前三个资质加点项。"""
+        payload = loads_json(elf.common_individual_talent_patterns_json, {}) or {}
+        if not isinstance(payload, dict):
+            return []
+        rows = payload.get("recommended_talents")
+        if isinstance(rows, list):
+            result = []
+            for index, item in enumerate(rows[:3], start=1):
+                if not isinstance(item, dict):
+                    continue
+                stat_key = self._stat_key_from_recommendation(
+                    item.get("stat_key") or item.get("name")
+                )
+                if stat_key:
+                    result.append({
+                        "stat_key": stat_key,
+                        "value": int(item.get("value") or 10),
+                        "rank": item.get("rank") or index,
+                        "percent": item.get("percent"),
+                    })
+            if result:
+                return result
+        patterns = payload.get("talent_patterns")
+        if not isinstance(patterns, list) or not patterns or not isinstance(patterns[0], dict):
+            return []
+        values = patterns[0].get("value")
+        if not isinstance(values, list):
+            return []
+        return [
+            {"stat_key": stat_key, "value": 10, "rank": index}
+            for index, value in enumerate(values[:3], start=1)
+            if (stat_key := self._stat_key_from_recommendation(value))
+        ]
+
+    def _recommended_skills_for_elf(self, elf: ElfDefinition) -> list[dict[str, Any]]:
+        """返回赛季培养榜单中的热门技能，供展示和候选排序参考。
+
+        该列表不会写入 ``confirmed_skill_ids``。技能名称保留作旧数据兜底，
+        能匹配本地技能定义时补充图标、系别和类别，方便前端统一渲染。
+        """
+        payload = loads_json(elf.common_individual_talent_patterns_json, {}) or {}
+        rows = (
+            payload.get("recommended_attack_skills", payload.get("recommended_skills"))
+            if isinstance(payload, dict)
+            else None
+        )
+        if not isinstance(rows, list):
+            return []
+        result: list[dict[str, Any]] = []
+        for index, item in enumerate(rows[:4], start=1):
+            if not isinstance(item, dict):
+                continue
+            skill_id = str(item.get("skill_id") or "").strip() or None
+            skill = self.db.get(SkillDefinition, skill_id) if skill_id else None
+            if skill is None and item.get("name"):
+                skill = self.db.scalars(
+                    select(SkillDefinition).where(SkillDefinition.skill_name == str(item["name"]))
+                ).first()
+            row = {
+                "skill_id": skill.skill_id if skill else skill_id,
+                "skill_name": skill.skill_name if skill else str(item.get("name") or "未知技能"),
+                "skill_icon": skill.skill_icon if skill else None,
+                "element_type": skill.element_type if skill else None,
+                "skill_category": skill.skill_category if skill else None,
+                "rank": item.get("rank") or index,
+                "percent": item.get("percent"),
+            }
+            if row["skill_id"] or row["skill_name"]:
+                result.append(row)
+        return result
+
+    @staticmethod
+    def _recommendation_data_source_for_elf(elf: ElfDefinition) -> str | None:
+        """返回赛季培养推荐数据来源标识。"""
+        payload = loads_json(elf.common_individual_talent_patterns_json, {}) or {}
+        if not isinstance(payload, dict):
+            return None
+        source = payload.get("source")
+        return str(source).strip() if source else None
 
     @staticmethod
     def _talents_for_stats(*stats: StatKey) -> dict[str, int]:
@@ -889,11 +1007,7 @@ class EstimateService:
 
     @staticmethod
     def _opposite_attack_stat(stat: StatKey) -> StatKey:
-        return (
-            StatKey.MAGIC_ATTACK
-            if stat == StatKey.PHYSICAL_ATTACK
-            else StatKey.PHYSICAL_ATTACK
-        )
+        return StatKey.MAGIC_ATTACK if stat == StatKey.PHYSICAL_ATTACK else StatKey.PHYSICAL_ATTACK
 
     @staticmethod
     def _stat_talent(elf: ElfDefinition, stat: StatKey) -> int:
@@ -910,16 +1024,14 @@ class EstimateService:
     def _has_physical_resistance(elf: ElfDefinition) -> bool:
         return (
             elf.base_physical_defense_talent >= RESISTANCE_DEFENSE_THRESHOLD
-            or elf.base_hp_talent + elf.base_physical_defense_talent
-            >= RESISTANCE_BULK_THRESHOLD
+            or elf.base_hp_talent + elf.base_physical_defense_talent >= RESISTANCE_BULK_THRESHOLD
         )
 
     @staticmethod
     def _has_magic_resistance(elf: ElfDefinition) -> bool:
         return (
             elf.base_magic_defense_talent >= RESISTANCE_DEFENSE_THRESHOLD
-            or elf.base_hp_talent + elf.base_magic_defense_talent
-            >= RESISTANCE_BULK_THRESHOLD
+            or elf.base_hp_talent + elf.base_magic_defense_talent >= RESISTANCE_BULK_THRESHOLD
         )
 
     def _preferred_resistance_stat(self, elf: ElfDefinition) -> StatKey:
@@ -929,11 +1041,7 @@ class EstimateService:
             return StatKey.PHYSICAL_DEFENSE
         if self._has_magic_resistance(elf) and not self._has_physical_resistance(elf):
             return StatKey.MAGIC_DEFENSE
-        return (
-            StatKey.PHYSICAL_DEFENSE
-            if physical_score >= magic_score
-            else StatKey.MAGIC_DEFENSE
-        )
+        return StatKey.PHYSICAL_DEFENSE if physical_score >= magic_score else StatKey.MAGIC_DEFENSE
 
     def _find_estimate(self, battle_id: str, elf_id: str) -> EnemyPanelEstimate | None:
         return self.db.scalars(
@@ -1665,11 +1773,9 @@ class EstimateService:
             base_power = cls._decimal(payload.get("base_power"), default=None)
             if base_power is None:
                 return None
-            display_power = (
-                base_power
-                * cls._decimal(payload.get("response_multiplier"), default=Decimal("1"))
-                + cls._decimal(payload.get("flat_power_bonus"), default=Decimal("0"))
-            )
+            display_power = base_power * cls._decimal(
+                payload.get("response_multiplier"), default=Decimal("1")
+            ) + cls._decimal(payload.get("flat_power_bonus"), default=Decimal("0"))
             display_power *= cls._decimal(payload.get("power_multiplier"), default=Decimal("1"))
             display_power *= cls._decimal(
                 payload.get("stat_stage_multiplier"),
@@ -1837,19 +1943,13 @@ class EstimateService:
         affected_stats = constraint_delta.get("affected_stats", [])
         status = evidence.confidence or constraint_delta.get("status") or "recorded"
         formula_inputs = (
-            formula_context.get("formula_inputs", {})
-            if isinstance(formula_context, dict)
-            else {}
+            formula_context.get("formula_inputs", {}) if isinstance(formula_context, dict) else {}
         )
         modifier_summary = (
-            formula_context.get("modifier_summary", {})
-            if isinstance(formula_context, dict)
-            else {}
+            formula_context.get("modifier_summary", {}) if isinstance(formula_context, dict) else {}
         )
         key_multipliers = (
-            formula_context.get("key_multipliers", {})
-            if isinstance(formula_context, dict)
-            else {}
+            formula_context.get("key_multipliers", {}) if isinstance(formula_context, dict) else {}
         )
         constraint_effects = (
             constraint_delta.get("constraint_effects", [])
@@ -1887,9 +1987,7 @@ class EstimateService:
                     else None
                 ),
                 "skill_id": (
-                    formula_context.get("skill_id")
-                    if isinstance(formula_context, dict)
-                    else None
+                    formula_context.get("skill_id") if isinstance(formula_context, dict) else None
                 ),
                 "skill_category": (
                     formula_context.get("skill_category")
@@ -2284,6 +2382,9 @@ class EstimateService:
                 "nature_id": nature.nature_id,
                 "individual_talent_distribution": individual.model_dump(),
                 "recommended_bloodlines": self._recommended_bloodlines_for_elf(elf),
+                "recommended_skills": self._recommended_skills_for_elf(elf),
+                "recommended_talents": self._recommended_talent_entries_for_elf(elf),
+                "recommendation_data_source": self._recommendation_data_source_for_elf(elf),
                 "repair": {
                     "reason": "previous_default_config_violated_realtime_constraints",
                     "preferred_stat": preferred_stat,

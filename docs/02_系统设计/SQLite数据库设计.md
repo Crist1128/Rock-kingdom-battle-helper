@@ -194,7 +194,7 @@ CREATE TABLE elf_definition (
 | `elf_id` | TEXT | 是 | 数据库录入 | 精灵唯一 ID。所有运行时状态、实时估计、事件日志都引用该字段。 |
 | `elf_name` | TEXT | 是 | 数据库录入 | 精灵标准名称。用于 UI 展示和搜索，不作为复杂识别别名。 |
 | `avatar` | TEXT | 是 | 资源维护 | 精灵头像资源路径或资源 ID。用于 UI 展示和图像识别。 |
-| `element_types_json` | TEXT(JSON) | 是 | 数据库录入 | 精灵系别数组，支持单系或双系。示例：`["fire"]`。 |
+| `element_types_json` | TEXT(JSON) | 是 | 数据库录入 | 精灵系别数组，支持单系或双系。数据库统一保存英文 canonical key，示例 `["fire"]`。BWiki 正式显示名称为普通系、草系、火系、水系、光系、地系、冰系、龙系、电系、毒系、虫系、武系、翼系、萌系、幽系、恶系、机械系、幻系。 |
 | `base_hp_talent` | INTEGER | 是 | 数据库录入 | 生命种族资质，用于面板属性计算。 |
 | `base_physical_attack_talent` | INTEGER | 是 | 数据库录入 | 物攻种族资质。 |
 | `base_physical_defense_talent` | INTEGER | 是 | 数据库录入 | 物防种族资质。 |
@@ -363,7 +363,7 @@ CREATE TABLE skill_definition (
 | `alias_names_json` | TEXT(JSON) | 否 | 手动维护 | 技能别名和 OCR 常见误识别名。注意：技能允许别名，精灵不允许。 |
 | `skill_icon` | TEXT | 否 | 资源维护 | 技能图标路径或资源 ID。 |
 | `raw_description` | TEXT | 否 | rocom cleaner / 回填脚本 | BWIKI 技能图鉴原始中文效果描述，前端规则库和工作台技能卡优先展示该字段；不要用 `manual_review.notes` 冒充原文。 |
-| `element_type` | TEXT | 是 | 数据库录入 | 技能系别，用于属性克制和天气 / 印记规则。 |
+| `element_type` | TEXT | 是 | 数据库录入 | 技能系别，统一保存英文 canonical key，用于属性克制和天气 / 印记规则。 |
 | `skill_category` | TEXT | 是 | 数据库录入 | 技能类型：`physical`、`magic`、`status`、`special`。 |
 | `base_power` | INTEGER | 条件 | 数据库录入 | 基础威力。攻击技能通常必填，状态技能可为空。 |
 | `base_energy_cost` | INTEGER | 是 | 数据库录入 | 基础能耗。运行时实际能耗会受技能槽和状态修正。 |

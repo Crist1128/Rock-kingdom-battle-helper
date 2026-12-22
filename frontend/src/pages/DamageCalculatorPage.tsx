@@ -10,6 +10,8 @@ import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
+import { ElementTypeChip } from "@/components/ElementTypeChip";
+import { SkillIcon } from "@/components/SkillIcon";
 import type {
   DamageCalculatorBattleOptionOut,
   DamageCalculatorCalculateInput,
@@ -852,9 +854,9 @@ export function DamageCalculatorPage() {
               ) : null}
               {effectiveSkill ? (
                 <div className="rounded-xl border bg-raised/60 p-3 text-sm">
-                  <div className="font-medium">{effectiveSkill.skill_name}</div>
+                  <div className="flex items-center gap-2"><SkillIcon src={effectiveSkill.skill_icon} name={effectiveSkill.skill_name} alt="" /><div className="font-medium">{effectiveSkill.skill_name}</div></div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    {effectiveSkill.element_type} / {skillCategoryName(effectiveSkill.skill_category)} / 威力 {effectiveSkill.base_power ?? "—"} / 能耗 {effectiveSkill.base_energy_cost}
+                    <ElementTypeChip type={effectiveSkill.element_type} /> · {skillCategoryName(effectiveSkill.skill_category)} / 威力 {effectiveSkill.base_power ?? "—"} / 能耗 {effectiveSkill.base_energy_cost}
                   </div>
                   {effectiveSkill.raw_description ? <div className="mt-2 rounded-lg bg-raised/60 p-2 text-xs text-foreground/80">{effectiveSkill.raw_description}</div> : null}
                 </div>

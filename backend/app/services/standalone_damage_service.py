@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.calculation.damage_calculator import DamageCalculator
+from app.calculation.damage_pipeline import calculate_resolved_damage
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
 from app.calculation.rule_resolver import RuleResolver
 from app.calculation.stat_calculator import (
@@ -171,8 +172,7 @@ class StandaloneDamageService:
         )
         resolver_payload = self._resolver_payload(payload)
         self._apply_manual_modifiers(context, payload)
-        resolved_context = RuleResolver(self.db).resolve_damage_context(context, resolver_payload)
-        result = DamageCalculator().calculate(resolved_context)
+        result, resolved_context = calculate_resolved_damage(self.db, context, resolver_payload)
         damage_percent = self._damage_percent(result.damage_value, defender_panel.hp)
         observed_comparison = self._observed_comparison(
             payload.observed_damage_value,
@@ -332,8 +332,7 @@ class StandaloneDamageService:
             context.type_multiplier = Decimal(str(payload.starfall_type_multiplier))
             resolver_payload["type_multiplier"] = payload.starfall_type_multiplier
 
-        resolved_context = RuleResolver(self.db).resolve_damage_context(context, resolver_payload)
-        result = DamageCalculator().calculate(resolved_context)
+        result, resolved_context = calculate_resolved_damage(self.db, context, resolver_payload)
         starfall_damage = 0 if result.status == "not_triggered" else result.damage_value
         return DamageCalculatorResultOut(
             status=result.status,
@@ -766,8 +765,7 @@ class StandaloneDamageService:
         )
         self._apply_modifier_values(context, modifiers)
         resolver_payload = self._resolver_payload_from_modifiers(modifiers)
-        resolved_context = RuleResolver(self.db).resolve_damage_context(context, resolver_payload)
-        result = DamageCalculator().calculate(resolved_context)
+        result, resolved_context = calculate_resolved_damage(self.db, context, resolver_payload)
         result.explanation.setdefault(
             "defender_candidate",
             {

@@ -51,8 +51,13 @@ def list_elves(
     if q:
         stmt = stmt.where(ElfDefinition.elf_name.contains(q))
 
-    # 按名称排序并应用分页
-    stmt = stmt.order_by(ElfDefinition.elf_name).limit(limit).offset(offset)
+    # 先按图鉴序号排序，方便列表、搜索和所有复用该接口的选择器保持一致。
+    # 少数旧记录没有来源序号时放到末尾，再用名称和 ID 保证顺序稳定。
+    stmt = stmt.order_by(
+        ElfDefinition.source_pet_id.asc().nulls_last(),
+        ElfDefinition.elf_name,
+        ElfDefinition.elf_id,
+    ).limit(limit).offset(offset)
 
     return list(db.scalars(stmt).all())
 

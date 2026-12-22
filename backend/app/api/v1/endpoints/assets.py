@@ -27,7 +27,15 @@ def _resolve_rocom_asset(relative_path: str) -> Path:
         raise HTTPException(status_code=400, detail="Invalid asset path")
 
     suffix = requested.suffix.lower()
-    if suffix not in ALLOWED_IMAGE_SUFFIXES:
+    is_skill_name_lookup = (
+        requested.parts
+        and requested.parts[0] == "raw"
+        and len(requested.parts) == 4
+        and requested.parts[1] == "images"
+        and requested.parts[2] == "skills"
+        and not suffix
+    )
+    if suffix not in ALLOWED_IMAGE_SUFFIXES and not is_skill_name_lookup:
         raise HTTPException(status_code=400, detail="Unsupported asset type")
 
     root = Path(settings.rocom_data_dir).resolve()
@@ -39,7 +47,17 @@ def _resolve_rocom_asset(relative_path: str) -> Path:
         raise HTTPException(status_code=403, detail="Asset path escapes rocom data dir") from exc
 
     if not candidate.is_file():
-        raise HTTPException(status_code=404, detail="Asset not found")
+        # 技能图标文件名包含爬取 URL 的哈希，前端只知道技能名称时允许按名称
+        # 解析本地缓存。限定在 skills 目录且只取唯一前缀，避免扩大静态资源暴露面。
+        if is_skill_name_lookup:
+            skill_stem = requested.stem
+            matches = sorted((root / "raw" / "images" / "skills").glob(f"{skill_stem}_*.*"))
+            if len(matches) == 1 and matches[0].suffix.lower() in ALLOWED_IMAGE_SUFFIXES:
+                candidate = matches[0]
+            else:
+                raise HTTPException(status_code=404, detail="Asset not found")
+        else:
+            raise HTTPException(status_code=404, detail="Asset not found")
     return candidate
 
 

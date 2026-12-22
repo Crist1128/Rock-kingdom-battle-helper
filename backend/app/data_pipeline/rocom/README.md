@@ -55,6 +55,9 @@ ROCOM_DATA_DIR=../data/rocom
 | `scraper.py` | 爬取 BWIKI，输出 `sprites_raw.json`、`skills_raw.json` 和 `image_urls.json`。默认不下载图片。 |
 | `cleaner.py` | 从 raw JSON 清洗出 `elves.json`、`skills.json`、`elf_learnable_skills.json`、`type_effectiveness_rules.json`。技能图鉴详情会优先覆盖精灵详情页中的同名技能。 |
 | `importer.py` | 把 cleaned JSON 或 raw JSON 导入数据库；默认 dry-run。 |
+| `candymo_api_source.py` | 抓取 Candymo 精灵、技能和性格基础目录。 |
+| `candymo_pet_stat_source.py` | 并发抓取 Candymo 全量 PVP 培养统计，支持进度回调和失败重试。 |
+| `candymo_pet_usage_cleaner.py` | 将 Candymo 赛季榜单按 NRC 来源身份映射到旧 `elf_id`，生成技能、性格、血脉、天分和进化链 cleaned 包。 |
 
 历史 CSV 入口在 `cleaner.py` / `importer.py` 中保留，仅用于兼容旧数据，不作为新流程使用。
 
@@ -131,6 +134,36 @@ GET  /api/v1/admin/data-updates/rocom/jobs
 ```text
 X-Admin-Token: <你的 token>
 ```
+
+## Candymo 赛季培养数据
+
+在线抓取前请设置环境变量 `CANDYMO_API_KEY`，也可在 Git 忽略的 `backend/.env.candymo`
+中填写 `CANDYMO_API_KEY=你的密钥`。环境变量优先，离线清洗和导入无需密钥。
+
+Candymo 培养统计与稳定精灵资料分开维护。推荐先准备 Candymo raw 文件，再执行清洗和
+dry-run。清洗会保留全部 674 个游戏编号，PVP 榜单为空的精灵不会用空值覆盖数据库里的
+旧预设；提交时会拒绝任何精灵身份、技能或性格映射警告。
+
+```bash
+cd backend
+python -m app.data_pipeline.rocom.candymo_api_source \
+  --output ../data/rocom/raw/candymo_pets_raw.json
+python -m app.data_pipeline.rocom.candymo_pet_stat_source \
+  --catalog ../data/rocom/raw/candymo_pets_raw.json \
+  --nrc-details ../data/rocom/raw/nrc_mediawiki_details_raw.json \
+  --output ../data/rocom/raw/candymo_pvp_stats_raw.json \
+  --workers 4
+python -m app.data_pipeline.rocom.candymo_pet_usage_cleaner
+python -m app.data_pipeline.nrc_pet_usage.importer \
+  --cleaned-dir ../data/rocom/cleaned_candymo_pet_usage
+python -m app.data_pipeline.nrc_pet_usage.importer \
+  --cleaned-dir ../data/rocom/cleaned_candymo_pet_usage \
+  --commit
+```
+
+Candymo PVP 统计的常用技能取前四、性格取前三并将第一名标记为默认、血脉取前三、
+天分取前三且统一按 10 点写入。进化链由 NRC 详情页的进化链键和 Candymo 的父级编号
+组合生成，来源标记为 `api_candymo_pet_usage`，可以按来源独立刷新或回滚。
 
 ## 被动更新
 

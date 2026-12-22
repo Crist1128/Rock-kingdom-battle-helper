@@ -145,7 +145,7 @@ export function DashboardPage() {
         </Badge>
       </div>
 
-      <div className="grid grid-cols-[420px_1fr] gap-6">
+      <div className="battle-home-columns grid grid-cols-1 items-start gap-6">
         <Card>
           <CardHeader>
             <CardTitle>新建战斗</CardTitle>
@@ -196,7 +196,7 @@ export function DashboardPage() {
             {displayedBattles.map((battle) => (
               <div
                 key={battle.battle_id}
-                className="group flex items-center gap-3 rounded-lg border border-transparent bg-raised/40 px-3 py-2.5 transition-colors hover:border-border hover:bg-raised"
+                className="group flex flex-wrap items-center gap-3 rounded-lg border border-transparent bg-raised/40 px-3 py-2.5 transition-colors hover:border-border hover:bg-raised"
               >
                 <span
                   className={cn(
@@ -208,7 +208,7 @@ export function DashboardPage() {
                         : "bg-muted-foreground/50",
                   )}
                 />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-24 flex-1">
                   <div className="truncate text-sm font-medium">{battle.battle_name ?? compactId(battle.battle_id)}</div>
                   <div className="font-num mt-0.5 truncate text-[11px] text-muted-foreground">
                     {compactId(battle.battle_id)}
@@ -235,7 +235,7 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <QuickLink to="/builds" title="己方配置" desc="录入确定面板与技能组" />
         <QuickLink to="/preparation" title="准备阶段" desc="录入双方 6 只精灵" />
         <QuickLink to="/battle" title="战斗工作台" desc="快速手动录入事件" />

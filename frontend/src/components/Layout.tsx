@@ -49,7 +49,10 @@ export function Layout() {
   const location = useLocation();
   const themeAnimationTimerRef = useRef<number | null>(null);
   const [collapsed, setCollapsed] = useState(
-    () => localStorage.getItem(COLLAPSE_STORAGE_KEY) === "1",
+    () => {
+      const saved = localStorage.getItem(COLLAPSE_STORAGE_KEY);
+      return saved === null ? window.innerWidth < 1100 : saved === "1";
+    },
   );
   const [toolsExpanded, setToolsExpanded] = useState(() =>
     toolNavItems.some((item) => item.to === location.pathname),
@@ -127,7 +130,7 @@ export function Layout() {
           ) : null}
         </Link>
 
-        <nav className="flex-1 space-y-0.5">
+        <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
           {[...primaryNavItems].map((item) => {
             const Icon = item.icon;
             return (
@@ -162,6 +165,7 @@ export function Layout() {
             <button
               type="button"
               onClick={() => setToolsExpanded((current) => !current)}
+              aria-expanded={toolsExpanded}
               title={collapsed ? "工具包" : undefined}
               className={cn(
                 "group relative flex w-full items-center gap-2.5 rounded-lg py-2 text-[13px] font-medium transition-colors",
@@ -181,7 +185,7 @@ export function Layout() {
               ) : null}
             </button>
             {toolsExpanded ? (
-              <div className={cn("mt-1 space-y-0.5", collapsed ? "pl-0" : "pl-3")}>
+              <div className={cn("mt-1 space-y-0.5 motion-safe:animate-fade-in-up", collapsed ? "pl-0" : "pl-3")}>
                 {toolNavItems.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -275,9 +279,9 @@ export function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <BattleHud />
-        <main className="min-w-0 flex-1 p-6">
+        <main className="min-w-0 flex-1 p-3 lg:p-6">
           <FormulaUnavailableBanner />
-          <div key={location.pathname} className="animate-page-in">
+          <div key={location.pathname} className="animate-page-in [container-type:inline-size]">
             <Outlet />
           </div>
         </main>
