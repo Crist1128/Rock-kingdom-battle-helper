@@ -71,11 +71,13 @@ class SkillCategory(StrEnum):
     Attributes:
         PHYSICAL: 物理技能，基于物攻和物防计算伤害
         MAGIC: 魔法技能，基于魔攻和魔防计算伤害
+        DEFENSE: 防御技能，区别于普通状态技能
         STATUS: 状态技能，用于施加状态或改变战场环境
         SPECIAL: 特殊技能，可能有特殊的伤害计算规则
     """
     PHYSICAL = "physical"
     MAGIC = "magic"
+    DEFENSE = "defense"
     STATUS = "status"
     SPECIAL = "special"
 
@@ -204,6 +206,7 @@ class BattleEventType(StrEnum):
         COMBO_DAMAGE: 连击伤害
         HEAL: 治疗/回复生命
         ENERGY_CHANGE: 能量变化
+        MANA_SET: 队伍魔力校正
         EFFECT_APPLY: 状态施加
         EFFECT_REMOVE: 状态移除
         EFFECT_STACK: 状态叠层
@@ -217,12 +220,14 @@ class BattleEventType(StrEnum):
         EFFECT_TRIGGER: 状态触发
         SKILL_SLOT_RUNTIME_CHANGE: 技能槽运行时修正
         TURN_END: 回合结束
+          TURN_START: 回合开始系统结算
     """
     SKILL_USE = "skill_use"
     DAMAGE = "damage"
     COMBO_DAMAGE = "combo_damage"
     HEAL = "heal"
     ENERGY_CHANGE = "energy_change"
+    MANA_SET = "mana_set"
     EFFECT_APPLY = "effect_apply"
     EFFECT_REMOVE = "effect_remove"
     EFFECT_STACK = "effect_stack"
@@ -239,3 +244,4 @@ class BattleEventType(StrEnum):
     ACTION_INTERRUPTED = "action_interrupted"
     SKILL_SLOT_RUNTIME_CHANGE = "skill_slot_runtime_change"
     TURN_END = "turn_end"
+    TURN_START = "turn_start"

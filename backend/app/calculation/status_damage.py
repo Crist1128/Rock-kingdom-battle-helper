@@ -1,6 +1,6 @@
 """状态伤害与阈值结算计算。"""
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from app.calculation.formula_context import CalculationPlaceholderResult, DamageFormulaContext
 from app.calculation.rounding import floor_damage
@@ -20,6 +20,14 @@ class StatusDamageCalculator:
         effect_id = context.effect_id
         if effect_id is None:
             return self._unavailable(context, ["effect_id"])
+        if effect_id == "effect_induction":
+            if (context.effect_layers or 0) < 2:
+                return self._unavailable(context, ["induction_threshold_not_met"])
+            return self._percent_damage(
+                context, percent_per_layer=Decimal("0.25"), element_type="电",
+                uses_type_effectiveness=True, after_settlement={"layer_change": "clear"},
+                single_trigger=True,
+            )
         if effect_id in self.BURN_EFFECT_IDS:
             return self._percent_damage(
                 context,
@@ -66,12 +74,23 @@ class StatusDamageCalculator:
         uses_type_effectiveness: bool,
         after_settlement: dict[str, str],
         heal_opponent_by_damage: bool = False,
+        single_trigger: bool = False,
     ) -> CalculationPlaceholderResult:
         """计算按最大生命百分比造成的状态伤害。"""
         if context.defender_max_hp is None:
             return self._unavailable(context, ["defender_max_hp"])
 
-        layers = max(int(context.effect_layers or 1), 1)
+        # 赛季定义优先，只有缺少配置的旧事件使用内置比例。
+        if context.status_percent_per_layer is not None:
+            try:
+                percent_per_layer = self._to_decimal(context.status_percent_per_layer)
+            except InvalidOperation:
+                return self._unavailable(context, ["invalid_status_percent_per_layer"])
+            if not percent_per_layer.is_finite() or percent_per_layer <= 0:
+                return self._unavailable(context, ["invalid_status_percent_per_layer"])
+        if context.status_uses_type_effectiveness is not None:
+            uses_type_effectiveness = context.status_uses_type_effectiveness
+        layers = 1 if single_trigger else max(int(context.effect_layers or 1), 1)
         type_multiplier = (
             self._to_decimal(context.type_multiplier) if uses_type_effectiveness else Decimal("1")
         )

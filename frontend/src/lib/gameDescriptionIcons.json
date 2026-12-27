@@ -1,0 +1,198 @@
+{
+  "source_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+  "count": 24,
+  "icons": [
+    {
+      "name": "中毒",
+      "category": "状态",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/5/58/2odr104rillnf4o3swm3nsdeyodrjwm.png/32px-BattleStatus_830077.png",
+      "asset_path": "icons/game-descriptions/中毒.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "灼烧",
+      "category": "状态",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/b/b2/cfzwybz0s80f7t93iqi41eas8yv9zk0.png/32px-BattleStatus_830071.png",
+      "asset_path": "icons/game-descriptions/灼烧.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "冻结",
+      "category": "状态",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/5/50/4tdp5fmb5jz81ko47qi8jnu7fzdiknq.png/32px-BattleStatus_830076.png",
+      "asset_path": "icons/game-descriptions/冻结.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "迅捷",
+      "category": "战斗规则",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/9/9f/8lykxou6k4rqb2d6rf9pf2n02g9j6lk.png/32px-BattleStatus_800021.png",
+      "asset_path": "icons/game-descriptions/迅捷.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "萌化",
+      "category": "状态",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/f/f7/qzvmxle8dlcjtd6ovzysc9lstlwcl5b.png/32px-BattleStatus_830019.png",
+      "asset_path": "icons/game-descriptions/萌化.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "寄生",
+      "category": "状态",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/9/97/bm9tc8r7nk0zonaijmmt6qfl7wr509d.png/32px-BattleStatus_830075.png",
+      "asset_path": "icons/game-descriptions/寄生.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "中毒印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/f/f9/ia6s7iepycamddvacpw8r7usmggkudb.png/32px-BattleStatus_830029.png",
+      "asset_path": "icons/game-descriptions/中毒印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "攻击印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/4/42/jju6re72tp2ksgkvw9tktvdc8n5f5jh.png/32px-BattleStatus_810013.png",
+      "asset_path": "icons/game-descriptions/攻击印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "棘刺印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/d/db/liiomqnhoy60m7asqbbbdwfxm0cjt9o.png/32px-BattleStatus_830017.png",
+      "asset_path": "icons/game-descriptions/棘刺印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "先手",
+      "category": "战斗规则",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/7/7e/97vc8marpsbwncc2inp2dcrhycfhqoh.png/32px-BattleStatus_830049.png",
+      "asset_path": "icons/game-descriptions/先手.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "光合印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/e/ee/si0a2k0zrlz0cxr8mik2azibmfq2su9.png/32px-BattleStatus_830011.png",
+      "asset_path": "icons/game-descriptions/光合印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "湿润印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/2/27/bb3rmrhgpwbd76phiww9d9amwibf0g4.png/32px-BattleStatus_830022.png",
+      "asset_path": "icons/game-descriptions/湿润印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "蓄电印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/d/d7/75lbqkfwc5yyof2rswa7t4066k0nlon.png/32px-BattleStatus_830028.png",
+      "asset_path": "icons/game-descriptions/蓄电印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "风起印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/a/aa/f69zjwiq193grm6u9ztjcqns72y1n78.png/32px-BattleStatus_830020.png",
+      "asset_path": "icons/game-descriptions/风起印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "降灵印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/4/48/mj0uwwi070uftgw0efpynjzkiiwkqxx.png/32px-BattleStatus_830016.png",
+      "asset_path": "icons/game-descriptions/降灵印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "吸血",
+      "category": "战斗动作",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/1/12/pu3rdf6m4a8q3v0qdv8d80s3dill00u.png/32px-BattleStatus_830070.png",
+      "asset_path": "icons/game-descriptions/吸血.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "蓄势印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/3/3e/tk6sbwnj3vshonb8qmalag96xl8lt0d.png/32px-BattleStatus_830068.png",
+      "asset_path": "icons/game-descriptions/蓄势印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "龙噬印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/2/29/femr27by26p82jm9vr845w0pysoqvls.png/32px-BattleStatus_830066.png",
+      "asset_path": "icons/game-descriptions/龙噬印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "减速印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/f/fe/g9odiys2ngkodbyuuyvvkbwpuhplxjt.png/32px-BattleStatus_830067.png",
+      "asset_path": "icons/game-descriptions/减速印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "星陨印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/8/8c/fci447h46aymcpy3xqpkfkwp4uubxbq.png/32px-BattleStatus_830030.png",
+      "asset_path": "icons/game-descriptions/星陨印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "萌芽印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/b/b9/e4d6uv2cxy7xdkvl7abc4s4bc9c8gij.png/32px-BattleStatus_830124.png",
+      "asset_path": "icons/game-descriptions/萌芽印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "暗涌印记",
+      "category": "印记",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/6/63/pt4fsbg2mkccip7z5nw17ekgvjd3va5.png/32px-BattleStatus_830138.png",
+      "asset_path": "icons/game-descriptions/暗涌印记.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "引电",
+      "category": "状态",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/6/6d/1110wi6lrn5uxl2bxhsblbh2o5fueha.png/32px-BattleStatus_830143.png",
+      "asset_path": "icons/game-descriptions/引电.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    },
+    {
+      "name": "禁足",
+      "category": "状态",
+      "source_url": "https://patchwiki.biligame.com/images/nrc/thumb/2/22/qpkmpc5pzfwmy2zsz7g0zc76afxgktu.png/32px-BattleStatus_800012.png",
+      "asset_path": "icons/game-descriptions/禁足.png",
+      "page_url": "https://wiki.biligame.com/nrc/游戏描述图鉴",
+      "source": "BWIKI 洛克王国世界游戏描述图鉴"
+    }
+  ]
+}

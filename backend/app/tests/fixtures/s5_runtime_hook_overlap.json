@@ -1,0 +1,461 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_a188611aa4",
+        "name": "迫近攻击",
+        "source": "https://wiki.biligame.com/nrc/迫近攻击",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "slot_power",
+            "phase": "after_use",
+            "target": "source_slot",
+            "operation": "slot_power",
+            "revision": 1,
+            "params": {
+              "mode": "add",
+              "value": 45
+            },
+            "element": null,
+            "listen": "used_slot",
+            "slot_positions": null,
+            "choice_id": null,
+            "choice_option": null
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000251",
+          "description": "造成物伤。每次使用后，本技能威力永久+45。",
+          "basis": {
+            "category": "physical",
+            "element": "normal",
+            "energy": 3,
+            "power": 90,
+            "hits": 1,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "累计与限次",
+            "威力与连击"
+          ]
+        },
+        "choices": []
+      },
+      "legacy_description": "造成物伤。每次使用后，本技能威力永久+45。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"status\": \"formula_unavailable\", \"damage_type\": \"normal_formula\", \"attack_stat\": \"physical_attack\", \"defense_stat\": \"physical_defense\", \"power_source\": \"base_power\", \"raw_description\": \"造成物伤。每次使用后，本技能威力永久+45。\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"Manual review: confirmed executable structured rule has been recorded.\", \"source\": \"manual_skill_rule_batch_importer\", \"reviewed_at\": \"2026-06-12\", \"future_hooks\": [{\"hook_type\": \"persistent_skill_power_modifier\", \"status\": \"executable\", \"target\": \"source_skill\", \"power_add\": 45, \"trigger\": \"after_skill_use\"}]}}"
+    },
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_263accf6b3",
+        "name": "乘胜追击",
+        "source": "https://wiki.biligame.com/nrc/乘胜追击",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "skill_growth",
+            "phase": "after_use",
+            "target": "source_slot",
+            "operation": "skill_growth",
+            "revision": 1,
+            "params": {
+              "delta": 1,
+              "field": "hits"
+            },
+            "element": null,
+            "listen": "used_slot",
+            "slot_positions": null,
+            "choice_id": null,
+            "choice_option": null
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000262",
+          "description": "造成物伤，1连击，每次使用后，本技能连击数永久+1。",
+          "basis": {
+            "category": "physical",
+            "element": "normal",
+            "energy": 2,
+            "power": 40,
+            "hits": 1,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "累计与限次",
+            "威力与连击"
+          ]
+        },
+        "choices": []
+      },
+      "legacy_description": "造成物伤，1连击，每次使用后，本技能连击数永久+1。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"status\": \"formula_unavailable\", \"damage_type\": \"normal_formula\", \"attack_stat\": \"physical_attack\", \"defense_stat\": \"physical_defense\", \"power_source\": \"base_power\", \"raw_description\": \"造成物伤，1连击，每次使用后，本技能连击数永久+1。\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"造成伤害；每次使用后本技能连击数永久 +1，已接入技能槽持久连击修正。\", \"source\": \"manual_skill_rule_batch_importer\", \"reviewed_at\": \"2026-07-05\", \"future_hooks\": [{\"status\": \"executable\", \"hook_type\": \"persistent_skill_hit_count_modifier\", \"trigger\": \"after_skill_use\", \"target\": \"source_skill\", \"hit_count_delta\": 1}]}}",
+      "legacy_effect_ids": [
+        "effect_skill_slot_hit_count_up_persistent"
+      ]
+    },
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_23d356e2dc",
+        "name": "重击",
+        "source": "https://wiki.biligame.com/nrc/重击",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "skill_growth",
+            "phase": "after_use",
+            "target": "source_slot",
+            "operation": "skill_growth",
+            "revision": 1,
+            "params": {
+              "delta": 1,
+              "field": "energy"
+            },
+            "element": null,
+            "listen": "used_slot",
+            "slot_positions": null,
+            "choice_id": null,
+            "choice_option": null
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000265",
+          "description": "造成物伤，每次使用后，本技能能耗永久+1。",
+          "basis": {
+            "category": "physical",
+            "element": "normal",
+            "energy": 2,
+            "power": 140,
+            "hits": 1,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "累计与限次",
+            "能量与能耗"
+          ]
+        },
+        "choices": []
+      },
+      "legacy_description": "造成物伤，每次使用后，本技能能耗永久+1。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"status\": \"formula_unavailable\", \"damage_type\": \"normal_formula\", \"attack_stat\": \"physical_attack\", \"defense_stat\": \"physical_defense\", \"power_source\": \"base_power\", \"raw_description\": \"造成物伤，每次使用后，本技能能耗永久+1。\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"Manual review: confirmed executable structured rule has been recorded.\", \"source\": \"manual_skill_rule_batch_importer\", \"reviewed_at\": \"2026-06-12\", \"future_hooks\": [{\"hook_type\": \"persistent_skill_cost_modifier\", \"status\": \"executable\", \"target\": \"source_skill\", \"cost_delta\": 1, \"trigger\": \"after_skill_use\"}]}}"
+    },
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_df17aa33df",
+        "name": "吹火",
+        "source": "https://wiki.biligame.com/nrc/吹火",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "slot_power",
+            "phase": "after_use",
+            "target": "source_slot",
+            "operation": "slot_power",
+            "revision": 1,
+            "params": {
+              "mode": "add",
+              "value": 20
+            },
+            "element": null,
+            "listen": "used_slot",
+            "slot_positions": null,
+            "choice_id": null,
+            "choice_option": null
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000382",
+          "description": "造成物伤，每次使用后，本技能威力永久+20。",
+          "basis": {
+            "category": "physical",
+            "element": "fire",
+            "energy": 1,
+            "power": 50,
+            "hits": 1,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "累计与限次",
+            "威力与连击"
+          ]
+        },
+        "choices": []
+      },
+      "legacy_description": "造成物伤，每次使用后，本技能威力永久+20。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"status\": \"formula_unavailable\", \"damage_type\": \"normal_formula\", \"attack_stat\": \"physical_attack\", \"defense_stat\": \"physical_defense\", \"power_source\": \"base_power\", \"raw_description\": \"造成物伤，每次使用后，本技能威力永久+20。\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"造成伤害；每次使用后本技能威力永久 +20。\", \"source\": \"manual_skill_rule_batch_importer\", \"reviewed_at\": \"2026-07-05\", \"future_hooks\": [{\"status\": \"executable\", \"hook_type\": \"persistent_skill_power_modifier\", \"trigger\": \"after_skill_use\", \"target\": \"source_skill\", \"power_add\": 20}]}}"
+    },
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_05cece45e9",
+        "name": "孢子爆散",
+        "source": "https://wiki.biligame.com/nrc/孢子爆散",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "skill_growth",
+            "phase": "after_use",
+            "target": "source_slot",
+            "operation": "skill_growth",
+            "revision": 1,
+            "params": {
+              "delta": 2,
+              "field": "hits"
+            },
+            "element": null,
+            "listen": "used_slot",
+            "slot_positions": null,
+            "choice_id": null,
+            "choice_option": null
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000361",
+          "description": "造成物伤，2连击，每次使用后，本技能连击数永久+2。",
+          "basis": {
+            "category": "physical",
+            "element": "grass",
+            "energy": 3,
+            "power": 30,
+            "hits": 2,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "累计与限次",
+            "威力与连击"
+          ]
+        },
+        "choices": []
+      },
+      "legacy_description": "造成物伤，2连击，每次使用后，本技能连击数永久+2。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"status\": \"formula_unavailable\", \"damage_type\": \"normal_formula\", \"attack_stat\": \"physical_attack\", \"defense_stat\": \"physical_defense\", \"power_source\": \"base_power\", \"raw_description\": \"造成物伤，1连击，每次使用后，本技能连击数永久+2。\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"基础 1 段；每次使用后本技能连击数永久 +2，从下次使用开始生效。\", \"source\": \"manual_skill_rule_batch_importer\", \"reviewed_at\": \"2026-07-05\", \"future_hooks\": [{\"status\": \"executable\", \"hook_type\": \"persistent_skill_hit_count_modifier\", \"trigger\": \"after_skill_use\", \"target\": \"source_skill\", \"hit_count_delta\": 2}]}}",
+      "legacy_effect_ids": [
+        "effect_skill_slot_hit_count_up_persistent"
+      ]
+    },
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_d249f44450",
+        "name": "天洪",
+        "source": "https://wiki.biligame.com/nrc/天洪",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "permanent_discount",
+            "phase": "after_use",
+            "target": "source_slot",
+            "operation": "permanent_discount",
+            "revision": 1,
+            "params": {
+              "amount": 6,
+              "response": "status"
+            },
+            "element": null,
+            "listen": "used_slot",
+            "slot_positions": null,
+            "choice_id": null,
+            "choice_option": null
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000424",
+          "description": "造成魔伤，应对状态：本技能能耗永久-6。",
+          "basis": {
+            "category": "magic",
+            "element": "water",
+            "energy": 7,
+            "power": 150,
+            "hits": 1,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "应对与打断",
+            "累计与限次",
+            "能量与能耗"
+          ]
+        },
+        "choices": []
+      },
+      "legacy_description": "造成魔伤，应对状态：本技能能耗永久-6。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"status\": \"formula_unavailable\", \"damage_type\": \"normal_formula\", \"attack_stat\": \"magic_attack\", \"defense_stat\": \"magic_defense\", \"power_source\": \"base_power\", \"raw_description\": \"造成魔伤，应对状态：本技能能耗永久-6。\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"应对状态成功后，本技能槽能耗持久-6，最低0，从下次使用生效。\", \"source\": \"manual_complex_branch_batch_20260705_02\", \"reviewed_at\": \"2026-07-05\", \"future_hooks\": [{\"hook_type\": \"persistent_skill_cost_modifier\", \"target\": \"source_skill\", \"cost_delta\": -6, \"trigger\": \"response_status_success\", \"status\": \"executable\"}]}}",
+      "response": "status"
+    },
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_c27e3e6367",
+        "name": "冲撞",
+        "source": "https://wiki.biligame.com/nrc/冲撞",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "permanent_discount",
+            "phase": "turn_end",
+            "target": "source_slot",
+            "operation": "permanent_discount",
+            "revision": 1,
+            "params": {
+              "amount": 1
+            },
+            "element": null,
+            "listen": "used_slot",
+            "slot_positions": null,
+            "choice_id": null,
+            "choice_option": null
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000253",
+          "description": "造成物伤，回合结束时，本技能能耗永久-1。",
+          "basis": {
+            "category": "physical",
+            "element": "normal",
+            "energy": 7,
+            "power": 135,
+            "hits": 1,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "天气与回合",
+            "累计与限次",
+            "能量与能耗"
+          ]
+        },
+        "choices": []
+      },
+      "legacy_description": "造成物伤，回合结束时，本技能能耗永久-1。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"status\": \"formula_unavailable\", \"damage_type\": \"normal_formula\", \"attack_stat\": \"physical_attack\", \"defense_stat\": \"physical_defense\", \"power_source\": \"base_power\", \"raw_description\": \"造成物伤，回合结束时，本技能能耗永久-1。\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"造成伤害；在场回合末本技能能耗永久 -1，已接入回合末在场技能槽钩子。\", \"source\": \"manual_skill_rule_batch_importer\", \"reviewed_at\": \"2026-07-05\", \"future_hooks\": [{\"status\": \"executable\", \"hook_type\": \"persistent_skill_cost_modifier\", \"trigger\": \"end_turn_in_field\", \"target\": \"source_skill\", \"cost_delta\": -1}]}}",
+      "trigger": "turn_end"
+    },
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_3743cefd25",
+        "name": "抛石",
+        "source": "https://wiki.biligame.com/nrc/抛石",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "permanent_discount",
+            "phase": "turn_end",
+            "target": "source_slot",
+            "operation": "permanent_discount",
+            "revision": 1,
+            "params": {
+              "amount": 5
+            },
+            "element": null,
+            "listen": "used_slot",
+            "slot_positions": null,
+            "choice_id": null,
+            "choice_option": null
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000504",
+          "description": "造成物伤，回合结束时，本技能能耗永久-5。",
+          "basis": {
+            "category": "physical",
+            "element": "earth",
+            "energy": 30,
+            "power": 140,
+            "hits": 1,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "天气与回合",
+            "累计与限次",
+            "能量与能耗"
+          ]
+        },
+        "choices": []
+      },
+      "legacy_description": "造成物伤，回合结束时，本技能能耗永久-5。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"status\": \"formula_unavailable\", \"damage_type\": \"normal_formula\", \"attack_stat\": \"physical_attack\", \"defense_stat\": \"physical_defense\", \"power_source\": \"base_power\", \"raw_description\": \"造成物伤，回合结束时，本技能能耗永久-5。\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"只要当前精灵在场，回合末本技能槽能耗持久-5；最低0，不需要本回合使用该技能。\", \"source\": \"manual_complex_branch_batch_20260705_02\", \"reviewed_at\": \"2026-07-05\", \"future_hooks\": [{\"hook_type\": \"persistent_skill_cost_modifier\", \"target\": \"source_skill\", \"cost_delta\": -5, \"trigger\": \"end_turn_in_field\", \"status\": \"executable\"}]}}",
+      "trigger": "turn_end"
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "slot_power",
+            "listen": "used_slot",
+            "operation": "slot_power",
+            "params": {
+              "mode": "add",
+              "value": 20
+            },
+            "phase": "turn_end",
+            "revision": 1,
+            "target": "source_slot"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_5a547b8e5a",
+        "kind": "skill",
+        "name": "水波术",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "element": "water",
+            "energy": 6,
+            "hits": 1,
+            "power": 90,
+            "reduction": null
+          },
+          "description": "造成魔伤，回合结束时，本技能威力永久+20。",
+          "source_key": "skill_000433",
+          "topics": [
+            "天气与回合",
+            "累计与限次",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/水波术"
+      },
+      "legacy_description": "造成魔伤，回合结束时，本技能威力永久+20。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"status\": \"formula_unavailable\", \"damage_type\": \"normal_formula\", \"attack_stat\": \"magic_attack\", \"defense_stat\": \"magic_defense\", \"power_source\": \"base_power\", \"raw_description\": \"造成魔伤，回合结束时，本技能威力永久+20。\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"只要当前精灵在场，回合末本技能槽威力持久+20；无上限，切换/返场保留。\", \"source\": \"manual_complex_branch_batch_20260705_02\", \"reviewed_at\": \"2026-07-05\", \"future_hooks\": [{\"hook_type\": \"persistent_skill_power_modifier\", \"target\": \"source_skill\", \"power_add\": 20, \"trigger\": \"end_turn_in_field\", \"status\": \"executable\"}]}}",
+      "trigger": "turn_end"
+    }
+  ]
+}

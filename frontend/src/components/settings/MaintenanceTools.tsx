@@ -13,9 +13,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
+import RuleTuningPanel from "./RuleTuningPanel";
 import { ErrorBox, InfoMini, getApiErrorText, toNumber, formatBytes } from "./shared";
 
-const tools = ["爬虫调试", "本地 JSON", "技能与状态", "赛季培养", "任务记录"] as const;
+const tools = ["爬虫调试", "本地 JSON", "技能与状态", "赛季培养", "任务记录", "赛季调参"] as const;
 
 export default function MaintenanceTools({ adminToken }: { adminToken: string }) {
   const [tool, setTool] = useState<typeof tools[number]>(tools[0]);
@@ -233,8 +234,9 @@ export default function MaintenanceTools({ adminToken }: { adminToken: string })
           </Button>
         ))}
       </div>
-      {dataJobsError && <ErrorBox text={dataJobsError} />}
-      {tool !== tools[4] && visibleJob && (
+      {tool !== tools[5] && dataJobsError && <ErrorBox text={dataJobsError} />}
+      {tool === tools[5] && <RuleTuningPanel adminToken={adminToken} />}
+      {tool !== tools[4] && tool !== tools[5] && visibleJob && (
         <RocomJobCard job={visibleJob} />
       )}
       {tool === tools[0] && <>

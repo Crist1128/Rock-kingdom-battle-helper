@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_dragon_bite_mark",
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor_side"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_a1748f4231",
+        "kind": "skill",
+        "name": "龙威",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "dragon",
+            "energy": 3,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得1层龙噬印记 。",
+          "source_key": "skill_000576",
+          "topics": [
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/龙威"
+      },
+      "legacy_description": "自己获得1层龙噬印记 。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_dragon_bite_mark",
+          "layers": 1,
+          "notes": "Confirmed by mechanism response doc."
+        }
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { BloodlineSelect, MagicSelect } from "@/components/battle/ResonancePanel";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
@@ -131,10 +132,12 @@ function PreparationForm({ battleId }: { battleId: string }) {
   const [initial] = useState(() => readDraft(battleId));
   const [selfSlots, setSelfSlots] = useState<SelfSlot[]>(initial.selfSlots);
   const [enemySlots, setEnemySlots] = useState<EnemySlot[]>(initial.enemySlots);
+  const [selfMagic, setSelfMagic] = useState(initial.selfMagic);
+  const [enemyMagic, setEnemyMagic] = useState(initial.enemyMagic);
   const [canSaveDraft, setCanSaveDraft] = useState(true);
   useEffect(() => {
-    setCanSaveDraft(saveDraft(battleId, { selfSlots, enemySlots }));
-  }, [battleId, selfSlots, enemySlots]);
+    setCanSaveDraft(saveDraft(battleId, { selfSlots, enemySlots, selfMagic, enemyMagic }));
+  }, [battleId, selfSlots, enemySlots, selfMagic, enemyMagic]);
 
   const [recognitionFile, setRecognitionFile] = useState<File | null>(null);
   const [recognitionResult, setRecognitionResult] = useState<EnemyLineupRecognitionOut | null>(null);
@@ -227,12 +230,14 @@ function PreparationForm({ battleId }: { battleId: string }) {
     const elves: LineupElfInput[] = [
       ...completeSelfSlots.map(({ slot }) => ({
         side: "self" as const,
+        bloodline: slot.bloodline,
         elf_id: slot.elf_id,
         build_id: slot.build_id,
         is_active_elf: slot.active,
       })),
       ...completeEnemySlots.map(({ slot }) => ({
         side: "enemy" as const,
+        bloodline: slot.bloodline,
         elf_id: slot.elf_id,
         is_active_elf: slot.active,
       })),
@@ -253,7 +258,9 @@ function PreparationForm({ battleId }: { battleId: string }) {
       if (preparation.issues.length > 0) {
         throw new Error(`准备阶段必做项未完成：${preparation.issues.join("；")}`);
       }
-      await api.battles.setupLineup(battleId, { elves: preparation.elves });
+      await api.battles.setupLineup(battleId, {
+        elves: preparation.elves, self_resonance: selfMagic, enemy_resonance: enemyMagic,
+      });
       return api.battles.start(battleId, {
         self_active_elf_id: preparation.selfActiveElfId,
         enemy_active_elf_id: preparation.enemyActiveElfId,
@@ -293,6 +300,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
       return {
         build_id: slot?.build_id ?? "",
         elf_id: slot?.elf_id ?? "",
+        bloodline: slot?.bloodline,
         active: index === 0 && Boolean(slot?.build_id),
       };
     });
@@ -301,6 +309,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
       if (firstFilledIndex >= 0) next[firstFilledIndex].active = true;
     }
     setSelfSlots(next);
+    setSelfMagic(preset.resonance ?? undefined);
   };
 
   const applyEnemyTeamPreset = (preset: TeamPresetOut) => {
@@ -308,6 +317,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
       const slot = preset.slots.find((item) => item.slot_index === index);
       return {
         elf_id: slot?.elf_id ?? "",
+        bloodline: slot?.bloodline,
         active: index === 0 && Boolean(slot?.elf_id),
       };
     });
@@ -316,6 +326,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
       if (firstFilledIndex >= 0) next[firstFilledIndex].active = true;
     }
     setEnemySlots(next);
+    setEnemyMagic(preset.resonance ?? undefined);
   };
 
   const applyRecognizedEnemy = (slotIndex: number, elf: EnemyAvatarMatchedElfOut) => {
@@ -325,6 +336,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
           ? {
               ...slot,
               elf_id: elf.elf_id,
+              bloodline: slot.elf_id === elf.elf_id ? slot.bloodline : undefined,
               active: slot.active || !current.some((item) => item.active),
             }
           : slot,
@@ -342,6 +354,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
       next[index] = {
         ...next[index],
         elf_id: matched.elf_id,
+        bloodline: next[index].elf_id === matched.elf_id ? next[index].bloodline : undefined,
       };
     });
     if (!next.some((slot) => slot.active)) {
@@ -473,6 +486,8 @@ function PreparationForm({ battleId }: { battleId: string }) {
       danger: true,
     })) return;
     const empty = emptyDraft();
+    setSelfMagic(undefined);
+    setEnemyMagic(undefined);
     setSelfSlots(empty.selfSlots);
     setEnemySlots(empty.enemySlots);
     setShowIssues(false);
@@ -509,7 +524,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
               "本标签页已暂存阵容，开战后清除。请核对双方首发。" : "双方各选至少 1 只精灵，并各设 1 个首发。"}
           </div>
         </div>
-        <Button variant="ghost" size="sm" disabled={!selfCount && !enemyCount} onClick={clearDraft}>清空阵容</Button>
+        <Button variant="ghost" size="sm" disabled={!selfCount && !enemyCount && !selfMagic && !enemyMagic} onClick={clearDraft}>清空阵容</Button>
         {submitButton}
       </div>
       {builds.isError && <div role="alert">己方配置读取失败 <Button onClick={() => builds.refetch()}>重新读取</Button></div>}
@@ -553,6 +568,9 @@ function PreparationForm({ battleId }: { battleId: string }) {
               ))}
             </Select>
           </div>
+          <MagicSelect label="己方共鸣" value={selfMagic} onChange={setSelfMagic} />
+          <MagicSelect label="敌方共鸣" value={enemyMagic} onChange={setEnemyMagic} />
+          <p className="text-xs text-muted-foreground md:col-span-2">每队选一种，开战后锁定。未知共鸣和血脉可留空，在工作台确认。</p>
         </CardContent>
       </Card>
 
@@ -582,6 +600,9 @@ function PreparationForm({ battleId }: { battleId: string }) {
                   })}
                 </Select>
                 <PreparationSelfSelection build={builds.data?.find((item) => item.build_id === slot.build_id)} />
+                {slot.elf_id && <BloodlineSelect value={slot.bloodline}
+                  onChange={(bloodline) => setSelfSlots(selfSlots.map((item, i) =>
+                    i === index ? { ...item, bloodline } : item))} />}
                 <SlotActions
                   filled={isSelfSlotComplete(slot)}
                   active={slot.active}
@@ -844,9 +865,13 @@ function PreparationForm({ battleId }: { battleId: string }) {
                   next[index] = {
                     ...next[index],
                     elf_id: id,
+                    bloodline: slot.elf_id === id ? slot.bloodline : undefined,
                   };
                   setEnemySlots(next);
                 }} />
+                {slot.elf_id && <BloodlineSelect value={slot.bloodline}
+                  onChange={(bloodline) => setEnemySlots(enemySlots.map((item, i) =>
+                    i === index ? { ...item, bloodline } : item))} />}
                 <SlotActions
                   filled={isEnemySlotComplete(slot)}
                   active={slot.active}

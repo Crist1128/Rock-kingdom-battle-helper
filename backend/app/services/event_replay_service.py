@@ -11,9 +11,10 @@
 from collections import defaultdict
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import case, delete, literal_column, select
 from sqlalchemy.orm import Session
 
+from app.calculation.energy import recover_energy
 from app.core.default_skills import DEFAULT_INITIAL_ENERGY
 from app.core.enums import BattleEventType, Side
 from app.db.base import utc_now
@@ -21,7 +22,10 @@ from app.models.battle import Battle, BattleElfState, BattleSkillSlot
 from app.models.effect import BattleEffectInstance, BattleEffectSnapshot
 from app.models.event import BattleEvent, DamageEvent, EffectChangeEvent, ResourceChangeEvent
 from app.models.static import ElfDefinition
+from app.services import slot_order_service
+from app.services.entry_service import valid_return_sources
 from app.services.estimate_service import EstimateService
+from app.services.event_dependency_service import EventDependencies
 from app.services.snapshot_service import SnapshotService
 from app.utils.json import dumps_json, loads_json
 
@@ -47,7 +51,21 @@ class EventReplayService:
         battle = self._require_battle(battle_id)
         self._require_event(battle_id, event_id)
 
-        events = self._ordered_events(battle_id)
+        invalid = EventDependencies.load(self.db, battle_id).invalid_ids()
+        events = [e for e in self._ordered_events(battle_id)
+                  if e.event_id not in invalid and valid_return_sources(self.db, e)]
+        valid_ids = {event.event_id for event in events}
+        events = [
+            row for row in events if row.event_type != "heal"
+            or not isinstance(data := loads_json(row.payload_json, {}), dict)
+            or not data.get("photosynthesis_source")
+            or data["photosynthesis_source"] in valid_ids
+        ]
+        events = [
+            row for row in events if row.event_type != BattleEventType.DAMAGE
+            or not isinstance(data := loads_json(row.payload_json, {}), dict)
+            or not data.get("induction_source") or data["induction_source"] in valid_ids
+        ]
         estimate_result = EstimateService(self.db).rebuild_battle_estimates_from_events(
             battle_id,
             from_event_id=event_id,
@@ -96,11 +114,15 @@ class EventReplayService:
                 .order_by(BattleSkillSlot.side, BattleSkillSlot.elf_id, BattleSkillSlot.slot_index)
             ).all()
         )
-        skill_slot_by_id = {slot.slot_id: slot for slot in skill_slots}
         self._reset_skill_slots(skill_slots)
+        self._undo_voided_replacements(battle.battle_id, state_by_key, skill_slots)
+        skill_slot_by_id = {slot.slot_id: slot for slot in skill_slots}
+        slot_order_service.restore_baseline(
+            skill_slot_by_id, self._ordered_events(battle.battle_id, include_invalid=True),
+        )
 
         event_ids = [event.event_id for event in events]
-        self._soft_delete_event_snapshots(battle.battle_id, event_ids)
+        sources = self._retire_event_snapshots(battle.battle_id, event_ids)
         resources_by_event_id: dict[str, list[ResourceChangeEvent]] = defaultdict(list)
         effect_changes_by_event_id: dict[str, list[EffectChangeEvent]] = defaultdict(list)
         damage_by_event_id: dict[str, DamageEvent] = {}
@@ -111,11 +133,14 @@ class EventReplayService:
         )
         if event_ids:
             for item in self.db.scalars(
-                select(ResourceChangeEvent).where(ResourceChangeEvent.battle_event_id.in_(event_ids))
+                select(ResourceChangeEvent).where(
+                    ResourceChangeEvent.battle_event_id.in_(event_ids)
+                ).order_by(ResourceChangeEvent.created_at, literal_column("rowid"))
             ).all():
                 resources_by_event_id[item.battle_event_id].append(item)
             for item in self.db.scalars(
                 select(EffectChangeEvent).where(EffectChangeEvent.battle_event_id.in_(event_ids))
+                .order_by(EffectChangeEvent.created_at, literal_column("rowid"))
             ).all():
                 effect_changes_by_event_id[item.battle_event_id].append(item)
             damage_by_event_id = {
@@ -143,12 +168,21 @@ class EventReplayService:
             self._apply_panel_event(state_by_key, event)
             if event.event_type == BattleEventType.TURN_END.value:
                 replayed_turn_number = self._turn_number_after_event(event, replayed_turn_number)
+            self._apply_turn_start_slot_order(skill_slot_by_id, event)
+            for report in slot_order_service.reports(event):
+                if report.get("operation") == "swap_adjacent_slots":
+                    slot_order_service.replay_report(skill_slot_by_id, report)
             if self._apply_skill_slot_runtime_event(skill_slot_by_id, event):
                 skill_slot_runtime_event_count += 1
 
             effect_changes = effect_changes_by_event_id.get(event.event_id, [])
             for change in effect_changes:
-                if self._apply_effect_change_event(effect_instances_by_id, change):
+                # 反击、天气等实际来源可能与触发事件的行动方不同。仅旧施加事件可回退。
+                source = sources.get(
+                    change.effect_instance_id,
+                    event.actor_side if change.change_type == "apply" else None,
+                )
+                if self._apply_effect_change_event(effect_instances_by_id, change, source):
                     effect_change_event_count += 1
                 else:
                     skipped_runtime_event_count += 1
@@ -175,6 +209,9 @@ class EventReplayService:
             ):
                 unsupported_event_types.add(event.event_type)
 
+            # 会话关闭 autoflush，快照查询前须写入本事件重建的实例与活跃标志。
+            # 否则新建或重新激活的状态会延迟到下一事件才进入历史快照。
+            self.db.flush()
             snapshot = SnapshotService(self.db).create_effect_snapshot(
                 battle.battle_id,
                 event.turn_number,
@@ -213,10 +250,13 @@ class EventReplayService:
             "runtime_skipped_event_count": skipped_runtime_event_count,
             "runtime_unsupported_event_types": sorted(unsupported_event_types),
         }
-    def _soft_delete_event_snapshots(self, battle_id: str, event_ids: list[str]) -> None:
-        """软删除本次重放会重新绑定的旧事件快照，避免重复重放持续堆积。"""
+    def _retire_event_snapshots(
+        self, battle_id: str, event_ids: list[str],
+    ) -> dict[str, str | None]:
+        """替换旧快照前提取状态初次施加时的阵营。来源未知也保留，不借用当前对手。"""
+        sources = {}
         if not event_ids:
-            return
+            return sources
         deleted_at = utc_now()
         snapshots = self.db.scalars(
             select(BattleEffectSnapshot).where(
@@ -226,7 +266,17 @@ class EventReplayService:
             )
         ).all()
         for snapshot in snapshots:
+            effects = loads_json(snapshot.full_snapshot_json, [])
+            if isinstance(effects, list):
+                for effect in effects:
+                    if (
+                        isinstance(effect, dict) and effect.get("instance_id")
+                        and effect.get("source_event_id") == snapshot.source_event_id
+                        and "source_side" in effect
+                    ):
+                        sources[effect["instance_id"]] = effect["source_side"]
             snapshot.deleted_at = deleted_at
+        return sources
 
     def _reset_runtime_states(
         self,
@@ -259,6 +309,47 @@ class EventReplayService:
             slot.cooldown_remaining = None
             slot.manual_override = False
 
+    def _undo_voided_replacements(
+        self, battle_id: str, states: dict[tuple[str, str], BattleElfState],
+        slots: list[BattleSkillSlot],
+    ) -> None:
+        """仅撤销仍指向同一新槽的替换。旧记录无槽位凭据时不推断原招。"""
+        for event in self.db.scalars(select(BattleEvent).where(
+            BattleEvent.battle_id == battle_id,
+            BattleEvent.event_type == BattleEventType.RUNTIME_FORM_CHANGE,
+            BattleEvent.is_voided.is_(True) | BattleEvent.deleted_at.is_not(None),
+        )):
+            data = loads_json(event.payload_json, {})
+            saved = data.get("leader_replacement") if isinstance(data, dict) else None
+            actor = states.get((event.actor_side, event.actor_elf_id))
+            if not actor or not isinstance(saved, dict) or data.get("reason") != "leader_resonance":
+                continue
+            owned = {s.slot_id: s for s in slots if s.side == actor.side
+                     and s.elf_id == actor.elf_id and s.deleted_at is None}
+            slot = owned.get(saved.get("slot_id"))
+            if not slot or slot.skill_id != saved.get("skill_id"):
+                continue
+            previous = saved.get("previous")
+            if previous:
+                slot.slot_id, slot.skill_id = previous["slot_id"], previous["skill_id"]
+                slot.current_power = previous["power"]
+                slot.current_energy_cost = previous["cost"]
+                slot.cooldown_remaining = previous["cooldown"]
+                slot.manual_override = previous["manual_override"]
+                slot.active_effect_instance_ids_json = dumps_json(previous["effects"])
+            else:
+                slots.remove(slot)
+                self.db.delete(slot)
+                self.db.flush()
+                if moved := owned.get(saved.get("moved_slot_id")):
+                    moved.slot_index = 0
+            for field in ("skill_ids_json", "confirmed_skill_ids_json"):
+                original = saved["original_lists"][field]
+                observed = loads_json(getattr(actor, field), []) or []
+                extra = [v for v in observed if v != saved["skill_id"] and v not in original]
+                setattr(actor, field, dumps_json(original + extra))
+            self.db.flush()
+
     def _restore_panel_baseline(self, battle_id: str, states: list[BattleElfState]) -> None:
         """包括已作废的首次变更，仅用其修改前快照还原基线。"""
         events = self.db.scalars(
@@ -286,6 +377,8 @@ class EventReplayService:
             # 只有发生形态事件时才重置形态，单独调整培养不应重置旧对局的形态。
             if event.event_type == BattleEventType.RUNTIME_FORM_CHANGE.value:
                 reset_forms.add(state.state_id)
+                if payload.get("reason") == "leader_resonance":
+                    state.leader_form_id = None
             if state.state_id in seen_state_ids:
                 continue
             if event.event_type == BattleEventType.SELF_BUILD_CHANGE.value:
@@ -353,30 +446,93 @@ class EventReplayService:
             slot.manual_override = bool(after.get("manual_override", True))
             return True
 
-        skill_runtime = payload.get("skill_runtime")
-        if not isinstance(skill_runtime, dict):
+        if event.event_type in (BattleEventType.SWITCH_ELF, BattleEventType.TURN_START):
+            changed = False
+            for item in payload.get("trait_results", []):
+                if item.get("field") != "current_power" or item.get("phase") != "entry":
+                    continue
+                slot = skill_slot_by_id.get(item.get("slot_id"))
+                if slot and slot.skill_id == item.get("skill_id"):
+                    slot.current_power = self._optional_int(item.get("after"))
+                    changed = True
+            return changed
+        # 按原执行顺序读取已结算的值。只恢复原技能，避免串到借用或交换后的槽位。
+        groups = []
+        if event.event_type == BattleEventType.TURN_END:
+            groups.append((payload.get("end_turn_skill_runtime_results"), None, None))
+        if event.event_type in (
+            BattleEventType.SKILL_USE, BattleEventType.DAMAGE, BattleEventType.COMBO_DAMAGE,
+        ):
+            runtime = payload.get("completion_runtime") or payload.get("skill_runtime")
+            if isinstance(runtime, dict):
+                groups.extend([
+                    (runtime.get("response_success_listener_results"), None, None),
+                    (runtime.get("hook_results"), runtime.get("slot_id"), event.skill_id),
+                    (runtime.get("other_skill_use_listener_results"), None, None),
+                    (runtime.get("charge_trait_results"), None, None),
+                ])
+            source_id = payload.get("action_event_id")
+            source = self.db.get(BattleEvent, source_id) if source_id else event
+            if (
+                source and not source.is_voided and not source.deleted_at
+                and source.battle_id == event.battle_id and source.skill_id == event.skill_id
+                and source.actor_side == event.actor_side
+                and source.actor_elf_id == event.actor_elf_id
+            ):
+                groups.append((payload.get("confirmed_defeat_growth"), None, None))
+            groups.append((payload.get("damage_taken_runtime_listener_results"), None, None))
+            groups.append(([
+                item for item in payload.get("post_damage_effect_operation_results") or []
+                if isinstance(item, dict) and item.get("defense_response_event_id")
+            ], None, None))
+        changed = False
+        for items, source_slot, source_skill in groups:
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                if not isinstance(item, dict) or item.get("status") != "executed":
+                    continue
+                slot = skill_slot_by_id.get(source_slot or item.get("slot_id"))
+                skill_id = source_skill or item.get("listener_skill_id") or item.get("skill_id")
+                if not slot or not skill_id or slot.skill_id != skill_id or "after" not in item:
+                    continue
+                field = item.get("field")
+                if field in ("current_power", "current_energy_cost"):
+                    setattr(slot, field, self._optional_int(item["after"]))
+                    changed = True
+        return changed
+
+    @staticmethod
+    def _apply_turn_start_slot_order(
+        skill_slot_by_id: dict[str, BattleSkillSlot], event: BattleEvent
+    ) -> bool:
+        """按回合开始事件恢复传动后的槽位顺序。"""
+        if event.event_type not in {
+            BattleEventType.TURN_START.value,
+            BattleEventType.TURN_END.value,
+        }:
             return False
-        slot_id = skill_runtime.get("slot_id")
-        if not slot_id:
-            return False
-        slot = skill_slot_by_id.get(str(slot_id))
-        if slot is None:
-            return False
-        hook_results = skill_runtime.get("hook_results")
-        if not isinstance(hook_results, list):
+        payload = loads_json(event.payload_json, {}) or {}
+        reports = payload.get("turn_start_transmission") if isinstance(payload, dict) else None
+        if not isinstance(reports, list):
             return False
         changed = False
-        for result in hook_results:
-            if not isinstance(result, dict) or result.get("status") != "executed":
+        for report in reports:
+            if not isinstance(report, dict) or report.get("status") != "applied":
                 continue
-            field = result.get("field")
-            after = self._optional_int(result.get("after"))
-            if field == "current_power":
-                slot.current_power = after
-                changed = True
-            elif field == "current_energy_cost":
-                slot.current_energy_cost = after
-                changed = True
+            if "input_slots" in report:
+                changed |= slot_order_service.replay_report(skill_slot_by_id, report)
+                continue
+            order = report.get("final_order")
+            if not isinstance(order, list):
+                continue
+            slots = [skill_slot_by_id.get(str(slot_id)) for slot_id in order]
+            if any(slot is None for slot in slots):
+                continue
+            for position, slot in enumerate(slots):
+                if slot is not None:
+                    slot.slot_index = position
+                    changed = True
         return changed
 
     def _apply_switch_event(
@@ -419,20 +575,48 @@ class EventReplayService:
         state_by_key: dict[tuple[str | None, str | None], BattleElfState],
         event: BattleEvent,
     ) -> bool:
-        if event.event_type not in (
-            BattleEventType.RUNTIME_FORM_CHANGE.value,
-            BattleEventType.SELF_BUILD_CHANGE.value,
-        ):
-            return False
         payload = loads_json(event.payload_json, {}) or {}
         if not isinstance(payload, dict):
             return False
-        side = event.actor_side or payload.get("side")
-        original_elf_id = event.actor_elf_id or payload.get("original_elf_id")
+        if event.event_type in (
+            BattleEventType.RUNTIME_FORM_CHANGE.value,
+            BattleEventType.SELF_BUILD_CHANGE.value,
+        ):
+            side = event.actor_side or payload.get("side")
+            original_elf_id = event.actor_elf_id or payload.get("original_elf_id")
+        else:
+            # 萌化记录附在实际施加事件中，行动方不一定是退化目标。
+            changes = [payload.get("leader_regression")]
+            for key in ("effect_operation_results", "post_damage_effect_operation_results"):
+                rows = payload.get(key)
+                if isinstance(rows, list):
+                    changes.extend(r.get("leader_regression") for r in rows if isinstance(r, dict))
+            changed = False
+            for change in changes:
+                if not isinstance(change, dict) or change.get("reason") != "cute_after_leader":
+                    continue
+                target = state_by_key.get((change.get("side"), change.get("original_elf_id")))
+                if (target and target.leader_form_id
+                        and target.leader_form_id == change.get("leader_form_id")
+                        and target.state_id == change.get("state_id")):
+                    self._restore_form(target, change)
+                    changed = True
+            return changed
         state = state_by_key.get((side, original_elf_id))
         if state is None:
             return False
 
+        if (event.event_type == BattleEventType.RUNTIME_FORM_CHANGE.value
+                and payload.get("reason") == "leader_resonance"
+                and payload.get("leader_form_id") == payload.get("effective_elf_id")):
+            state.leader_form_id = payload.get("leader_form_id")
+        return self._restore_form(
+            state, payload, build_only=event.event_type == BattleEventType.SELF_BUILD_CHANGE.value
+        )
+
+    def _restore_form(
+        self, state: BattleElfState, payload: dict, *, build_only: bool = False,
+    ) -> bool:
         panel_after = payload.get("panel_after")
         if isinstance(panel_after, dict):
             state.panel_stats_json = dumps_json(panel_after)
@@ -451,7 +635,7 @@ class EventReplayService:
         if isinstance(individual, dict):
             state.individual_talent_distribution_json = dumps_json(individual)
 
-        if event.event_type == BattleEventType.SELF_BUILD_CHANGE.value:
+        if build_only:
             return True
         effective_elf_id = payload.get("effective_elf_id")
         if effective_elf_id and str(effective_elf_id) != state.elf_id:
@@ -488,7 +672,19 @@ class EventReplayService:
     ) -> bool:
         if resource.value_type == "percent":
             if resource.after_value is not None:
-                state.current_hp_percent = self._clamp_percent(resource.after_value)
+                if (
+                    not resource.manual_override
+                    and resource.before_value is not None
+                    and (max_hp := self._max_hp_from_state(state))
+                ):
+                    # 自动执行的百分比治疗/伤害把 after_value 记录为实际 HP，
+                    # 而人工百分比校正的 after_value 表示百分比。不能混作同一单位。
+                    state.current_hp_value = max(int(resource.after_value), 0)
+                    state.current_hp_percent = self._clamp_percent(
+                        state.current_hp_value / max_hp * 100
+                    )
+                else:
+                    state.current_hp_percent = self._clamp_percent(resource.after_value)
             elif resource.change_type in {"damage", "consume"}:
                 state.current_hp_percent = self._clamp_percent(
                     (state.current_hp_percent or 0) - resource.value
@@ -513,7 +709,9 @@ class EventReplayService:
             else:
                 return False
             max_hp = self._max_hp_from_state(state)
-            if max_hp is not None:
+            if state.current_hp_value == 0:
+                state.current_hp_percent = 0.0
+            elif max_hp is not None:
                 state.current_hp_percent = self._clamp_percent(
                     state.current_hp_value / max_hp * 100
                 )
@@ -529,11 +727,11 @@ class EventReplayService:
             state.energy = max(int(resource.after_value), 0)
             return True
         value = int(resource.value)
-        if resource.change_type in {"consume", "spend", "remove"}:
+        if resource.change_type in {"consume", "spend", "remove", "lose"}:
             state.energy = max((state.energy or 0) - value, 0)
             return True
         if resource.change_type in {"gain", "heal", "add"}:
-            state.energy = (state.energy or 0) + value
+            state.energy = recover_energy(state.energy or 0, value)
             return True
         return False
 
@@ -553,29 +751,67 @@ class EventReplayService:
         self,
         effect_instances_by_id: dict[str, BattleEffectInstance],
         change: EffectChangeEvent,
+        source_side: str | None,
     ) -> bool:
         if not change.effect_instance_id:
             return False
         instance = effect_instances_by_id.get(change.effect_instance_id)
+        # 技能执行器的 stack 明确表示加层。保留当时实际增加量，不能把包含
+        # 已作废来源的 layers_after 当作本次新层数。上限截断后为零仍是零，
+        # 不读当前静态规则重算当时未实际获得的收益。其它变化继续保留事实语义。
+        added_layers = (
+            change.layers_after - change.layers_before
+            if change.change_type == "stack" and change.reason == "skill_effect_operation"
+            and change.layers_before is not None and change.layers_after is not None
+            and change.layers_after >= change.layers_before else None
+        )
+        replayed_layers = (
+            (instance.layers if instance and instance.is_active else 0) + added_layers
+            if added_layers is not None else None
+        )
         if instance is None and change.change_type in {
             "apply",
             "stack",
             "refresh",
             "switch_keep",
+            "inherit",
+            "weather_change",
+            "weather_refresh",
+            "settlement_apply",
         }:
-            instance = self._create_replayed_effect_instance(change)
+            instance = self._create_replayed_effect_instance(change, source_side)
+            if replayed_layers is not None:
+                instance.layers = replayed_layers
             effect_instances_by_id[instance.instance_id] = instance
         if instance is None:
             return False
 
-        if change.change_type in {"remove", "switch_clear", "dispel"}:
+        if (change.effect_id or "").startswith((
+            "effect_skill_next_attack_power_", "effect_trait_next_attack_power",
+        )):
+            instance.remaining_uses = 0 if self._effect_change_removes_instance(change) else 1
+        if change.change_type in {
+            "weather_tick", "weather_expire", "duration_tick", "duration_expire",
+        }:
+            if change.duration_after is None or not instance.is_active:
+                return False
+            instance.remaining_turns = change.duration_after
+            instance.expire_turn = change.turn_number + 1 + change.duration_after
+            instance.last_updated_turn = change.turn_number
+            if not change.duration_after:
+                instance.is_active = False
+                instance.layers = 0
+            return True
+        if self._effect_change_removes_instance(change):
             instance.is_active = False
             instance.layers = max(int(change.layers_after or 0), 0)
             instance.last_updated_turn = change.turn_number
             return True
 
-        instance.is_active = True
-        if change.layers_after is not None:
+        instance.is_active = replayed_layers != 0
+        if replayed_layers is not None:
+            instance.layers = replayed_layers
+        elif change.layers_after is not None:
             instance.layers = max(int(change.layers_after), 0)
         if change.duration_after is not None:
             instance.remaining_turns = change.duration_after
@@ -586,9 +822,11 @@ class EventReplayService:
     def _create_replayed_effect_instance(
         self,
         change: EffectChangeEvent,
+        source_side: str | None,
     ) -> BattleEffectInstance:
         instance = BattleEffectInstance(
             instance_id=change.effect_instance_id,
+            created_at=change.created_at,
             battle_id=change.battle_id,
             effect_id=change.effect_id,
             category=change.category or "unknown",
@@ -597,7 +835,7 @@ class EventReplayService:
             owner_elf_id=change.target_elf_id,
             owner_skill_slot_id=change.target_skill_slot_id,
             field_id="main" if change.owner_scope == "field" else None,
-            source_side=None,
+            source_side=source_side,
             source_elf_id=change.source_elf_id,
             source_skill_id=change.source_skill_id,
             source_event_id=change.battle_event_id,
@@ -637,9 +875,13 @@ class EventReplayService:
 
     @staticmethod
     def _event_has_runtime_handler(event: BattleEvent) -> bool:
+        if (event.event_type == BattleEventType.EFFECT_TRIGGER
+                and loads_json(event.payload_json, {}).get("trigger_type") == "threat_watch"):
+            return True
         return event.event_type in {
             BattleEventType.SWITCH_ELF.value,
             BattleEventType.TURN_END.value,
+            BattleEventType.TURN_START.value,
             BattleEventType.DAMAGE.value,
             BattleEventType.COMBO_DAMAGE.value,
             BattleEventType.HEAL.value,
@@ -648,16 +890,76 @@ class EventReplayService:
             BattleEventType.SELF_BUILD_CHANGE.value,
             BattleEventType.SKILL_SLOT_RUNTIME_CHANGE.value,
             "resource_change",
+            BattleEventType.MANA_SET.value,
         }
 
-    def _ordered_events(self, battle_id: str) -> list[BattleEvent]:
-        return list(
-            self.db.scalars(
-                select(BattleEvent)
-                .where(BattleEvent.battle_id == battle_id, BattleEvent.is_voided.is_(False))
-                .order_by(BattleEvent.turn_number, BattleEvent.action_order, BattleEvent.created_at)
-            ).all()
-        )
+    def _ordered_events(
+        self, battle_id: str, *, include_invalid: bool = False,
+    ) -> list[BattleEvent]:
+        """首发在前，回合末在后。只有明确填了行动序号的事件参与同阶段重排。"""
+        statement = select(BattleEvent).where(BattleEvent.battle_id == battle_id)
+        if not include_invalid:
+            statement = statement.where(
+                BattleEvent.is_voided.is_(False), BattleEvent.deleted_at.is_(None),
+            )
+        rows = list(self.db.scalars(statement.order_by(
+            BattleEvent.turn_number,
+            case(
+                (BattleEvent.event_type == BattleEventType.TURN_START, 0),
+                (BattleEvent.event_type == BattleEventType.TURN_END, 2),
+                else_=1,
+            ),
+            BattleEvent.created_at,
+        )).all())
+        positions = defaultdict(list)
+        for index, event in enumerate(rows):
+            if event.action_order is not None and event.event_type not in (
+                BattleEventType.TURN_START, BattleEventType.TURN_END,
+            ):
+                positions[event.turn_number].append(index)
+        for indices in positions.values():
+            ordered = sorted((rows[i] for i in indices), key=lambda row: row.action_order)
+            for index, event in zip(indices, ordered, strict=True):
+                rows[index] = event
+        # 返场入场事实属于下一回合，但结算先于本回合状态。旧记录沿用原时序。
+        by_id = {row.event_id: row for row in rows}
+        moved: dict[str, int] = {}
+        for row in rows:
+            if row.event_type != BattleEventType.TURN_END:
+                continue
+            data = loads_json(row.payload_json, {}) or {}
+            if not isinstance(data, dict) or not (data.get("end_turn_policy") or {}).get(
+                "returns_first"
+            ):
+                continue
+            for record in data.get("scheduled_returns", []):
+                switch = by_id.get(record.get("switch_event_id"))
+                if not switch or switch.event_type != BattleEventType.SWITCH_ELF:
+                    continue
+                moved[switch.event_id] = row.turn_number
+                info = loads_json(switch.payload_json, {}) or {}
+                for item in info.get("switch_in_settlement_events", []):
+                    if key := item.get("battle_event_id"):
+                        moved[key] = row.turn_number
+        if moved:
+            # 先把这些记录放回触发回合的实际发生时间，再让回合末汇总收尾。
+            ordered = []
+            groups = defaultdict(list)
+            for row in rows:
+                groups[moved.get(row.event_id, row.turn_number)].append(row)
+            for turn in sorted(groups):
+                batch = groups[turn]
+                earlier = [e for e in batch if e.event_id in moved]
+                rest = [e for e in batch if e.event_id not in moved]
+                if earlier:
+                    boundary = next(
+                        (i for i, e in enumerate(rest) if e.event_type == BattleEventType.TURN_END
+                         or e.created_at >= earlier[0].created_at), len(rest)
+                    )
+                    rest[boundary:boundary] = earlier
+                ordered.extend(rest)
+            return ordered
+        return rows
 
     def _require_battle(self, battle_id: str) -> Battle:
         battle = self.db.get(Battle, battle_id)

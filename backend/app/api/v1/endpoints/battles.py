@@ -25,8 +25,10 @@ from app.schemas.battle import (
     SelfBuildChangeInput,
     SkillSlotRuntimeUpdateInput,
     StartBattleInput,
+    StepChoiceInput,
     SwitchElfInput,
 )
+from app.schemas.dedication import DedicationSubmitOut, RandomDedicationSubmitInput
 from app.schemas.effect import BattleEffectSnapshotOut
 from app.schemas.event import (
     BattleEventCorrectInput,
@@ -41,12 +43,30 @@ from app.schemas.event import (
     ResourceChangeEventCreateResult,
     SkillUseEventCreate,
 )
+from app.schemas.resonance import ResonanceInput
+from app.schemas.threat import ThreatConfirmationInput
+from app.services import threat_service
 from app.services.battle_service import BattleService
 from app.services.damage_event_service import DamageEventService
+from app.services.dedication_service import DedicationService
+from app.services.resonance_service import activate
 from app.services.resource_event_service import ResourceEventService
 from app.utils.json import dumps_json
 
 router = APIRouter()
+
+
+@router.post("/{battle_id}/threat-confirmations", response_model=BattleEventOut)
+def confirm_threat(
+    battle_id: str, payload: ThreatConfirmationInput, db: Session = Depends(get_db),
+) -> BattleEvent:
+    """确认回合开始的致命威胁，同一回合重试不会重复获得属性。"""
+    try:
+        return threat_service.confirm(db, battle_id, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("", response_model=BattleOut, status_code=201)
@@ -242,6 +262,52 @@ def create_battle_event(
         return BattleService(db).create_event(battle_id, payload)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post(
+    "/{battle_id}/dedications/random",
+    response_model=DedicationSubmitOut,
+    status_code=201,
+)
+def submit_random_dedication(
+    battle_id: str,
+    payload: RandomDedicationSubmitInput,
+    db: Session = Depends(get_db),
+) -> DedicationSubmitOut:
+    """提交已确认的随机奉献分配，写入队伍侧状态并生成快照。"""
+    try:
+        return DedicationService(db).submit_random(battle_id, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/{battle_id}/resonance", response_model=BattleStateOut)
+def set_resonance(
+    battle_id: str, payload: ResonanceInput, db: Session = Depends(get_db)
+) -> BattleStateOut:
+    """补录队伍共鸣或立即执行非行动型魔法。"""
+    try:
+        return activate(BattleService(db), battle_id, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/{battle_id}/step-choices", response_model=BattleStateOut)
+def confirm_step(
+    battle_id: str, payload: StepChoiceInput, db: Session = Depends(get_db)
+) -> BattleStateOut:
+    try:
+        return BattleService(db).confirm_step(battle_id, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/{battle_id}/skill-events", response_model=BattleEventOut, status_code=201)
@@ -260,8 +326,32 @@ def create_skill_use_event(
             event_payload["combo_count_source"] = payload.combo_count_source or "manual_input"
         if payload.condition_flags:
             event_payload["condition_flags"] = payload.condition_flags
+        if payload.responded_skill_id:
+            event_payload["responded_skill_id"] = payload.responded_skill_id
+        if payload.responded_skill_energy_cost is not None:
+            event_payload["responded_skill_energy_cost"] = payload.responded_skill_energy_cost
         if payload.manual_flags:
             event_payload["manual_flags"] = payload.manual_flags
+        if payload.skill_completion is not None:
+            event_payload["skill_completion"] = payload.skill_completion
+        if payload.target_poison_immunity is not None:
+            event_payload["target_poison_immunity"] = payload.target_poison_immunity
+        if payload.actor_energy_empty_at_turn_end is not None:
+            event_payload["actor_energy_empty_at_turn_end"] = payload.actor_energy_empty_at_turn_end
+        if payload.hit_index is not None:
+            event_payload["hit_index"] = payload.hit_index
+        if payload.hit_result is not None:
+            event_payload["hit_result"] = payload.hit_result
+        if payload.hit_damage is not None:
+            event_payload["hit_damage"] = payload.hit_damage
+        if payload.damage_reduced is not None:
+            event_payload["damage_reduced"] = payload.damage_reduced
+        if payload.charge_received_attack is not None:
+            event_payload["charge_received_attack"] = payload.charge_received_attack
+        if payload.charge_received_attack_power is not None:
+            event_payload["charge_received_attack_power"] = payload.charge_received_attack_power
+        if payload.charge_release_outcome is not None:
+            event_payload["charge_release_outcome"] = payload.charge_release_outcome
         return service.create_event(
             battle_id,
             BattleEventCreate(
@@ -366,7 +456,7 @@ def void_battle_event(
     payload: BattleEventVoidInput,
     db: Session = Depends(get_db),
 ) -> BattleEvent:
-    """作废历史事件。当前不会自动重放重算。"""
+    """作废历史事件及显式依赖事件。当前不会自动重放重算。"""
     try:
         return BattleService(db).void_event(battle_id, event_id, payload)
     except LookupError as exc:

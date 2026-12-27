@@ -26,6 +26,7 @@ from app.schemas.estimate import (
     EnemyPanelEstimateEvidenceOut,
     EnemyPanelEstimateOut,
 )
+from app.services.event_dependency_service import EventDependencies
 from app.utils.json import dumps_json, loads_json
 
 HIGH_SPEED_THRESHOLD = 120
@@ -169,6 +170,20 @@ class EstimateService:
         estimate.default_config_json = dumps_json(default_config)
         estimate.default_panel_json = dumps_json(panel)
         estimate.estimated_panel_json = dumps_json(panel)
+        # 推算仍以原图鉴为基准，局内已变形的对手另按有效形态重算展示面板。
+        state = self.db.scalar(select(BattleElfState).where(
+            BattleElfState.battle_id == battle_id, BattleElfState.side == Side.ENEMY.value,
+            BattleElfState.elf_id == elf_id, BattleElfState.deleted_at.is_(None),
+        ))
+        if state and state.leader_form_id:
+            effective = self._require_elf(state.runtime_form_elf_id or elf_id)
+            runtime = StatCalculator.calculate_panel_stats(
+                base=self._elf_to_base_talent_block(effective),
+                individual=individual, nature=self._nature_to_rule(nature),
+            )
+            state.panel_stats_json = dumps_json(runtime)
+            if state.current_hp_percent is not None and state.current_hp_value is not None:
+                state.current_hp_value = int(runtime.hp * state.current_hp_percent / 100)
         if has_numeric_constraints:
             existing_unknowns = loads_json(estimate.unknown_factors_json, []) or []
             estimate.unknown_factors_json = dumps_json(
@@ -256,6 +271,8 @@ class EstimateService:
                 .order_by(BattleEvent.turn_number, BattleEvent.action_order, BattleEvent.created_at)
             ).all()
         )
+        invalid = EventDependencies.load(self.db, battle_id).invalid_ids()
+        events = [event for event in events if event.event_id not in invalid]
         damage_by_battle_event_id = {
             item.battle_event_id: item
             for item in self.db.scalars(
@@ -435,7 +452,8 @@ class EstimateService:
         """把已落库战斗事件转换为估计层可消费的 observation。"""
         observations: list[ObservationEventInput] = []
         if event.event_type == "skill_use" and event.actor_side == Side.ENEMY.value:
-            if event.actor_elf_id and event.skill_id:
+            if (event.actor_elf_id and event.skill_id
+                    and not event.skill_id.startswith("core_wish_team_")):
                 observations.append(
                     ObservationEventInput(
                         battle_id=event.battle_id,
@@ -485,7 +503,9 @@ class EstimateService:
             **formula_context,
             "enemy_role": enemy_role,
             "skill_confirmed": event.skill_confirmed,
-            "damage_display_type": damage_event.damage_display_type,
+            "damage_display_type": (
+                formula_context.get("damage_display_type") or damage_event.damage_display_type
+            ),
             "damage_tolerance": damage_tolerance or 0,
             "percent_tolerance": float(percent_tolerance or Decimal("1")),
             "source_damage_event_id": damage_event.event_id,
@@ -952,7 +972,7 @@ class EstimateService:
                 "skill_name": skill.skill_name if skill else str(item.get("name") or "未知技能"),
                 "skill_icon": skill.skill_icon if skill else None,
                 "element_type": skill.element_type if skill else None,
-                "skill_category": skill.skill_category if skill else None,
+                "skill_category": skill.battle_category if skill else None,
                 "rank": item.get("rank") or index,
                 "percent": item.get("percent"),
             }
@@ -1456,11 +1476,15 @@ class EstimateService:
         observed_damage: int,
     ) -> tuple[dict[str, Any] | None, list[str]]:
         percent_per_layer = cls._status_percent_per_layer(payload)
-        if percent_per_layer is None or percent_per_layer <= 0:
+        if percent_per_layer is None or not percent_per_layer.is_finite() or percent_per_layer <= 0:
             return None, ["status_percent_per_layer_missing_for_reverse_inference"]
         layers = cls._positive_int(payload.get("effect_layers"), default=1)
         type_multiplier = cls._decimal(payload.get("type_multiplier"), default=Decimal("1"))
-        factor = percent_per_layer * Decimal(layers) * (type_multiplier or Decimal("1"))
+        if payload.get("status_uses_type_effectiveness") is False:
+            type_multiplier = Decimal("1")
+        if type_multiplier is None or not type_multiplier.is_finite():
+            return None, ["status_damage_factor_invalid_for_reverse_inference"]
+        factor = percent_per_layer * Decimal(layers) * type_multiplier
         if factor <= 0:
             return None, ["status_damage_factor_invalid_for_reverse_inference"]
 

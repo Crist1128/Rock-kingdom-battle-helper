@@ -6085,8 +6085,8 @@
   {
     "skill_id": "rocom_skill_ccb3a36f6d",
     "skill_name": "漫反射",
-    "review_status": "needs_review",
-    "review_notes": "Manual review: effect is unclear or not safely representable yet; no executable rule is written.",
+    "review_status": "structured",
+    "review_notes": "已确认：成功使用后按当时槽序，为每种系别最靠前的一招绑定增加 35 威力；每次使用叠加，离场后失效。",
     "review_source": "manual_review_20260612_04",
     "reviewed_at": "2026-06-12",
     "clear_damage_rule": true,
@@ -6098,13 +6098,13 @@
         "target": "actor_side",
         "select": "up_to_one_skill_per_element",
         "power_add": 35,
-        "status": "reserved"
+        "status": "executable",
+        "binding": "skill_id",
+        "stacking": "per_successful_use",
+        "duration": "until_actor_leaves"
       }
     ],
-    "structure_gaps": [
-      "skill_set_composition_conditional_effects",
-      "skill_slot_power_modifier"
-    ]
+    "structure_gaps": []
   },
   {
     "skill_id": "rocom_skill_3a52425fe7",
@@ -9709,7 +9709,8 @@
         "status": "reserved",
         "target": "actor_side",
         "scope": "carried_attack_skills",
-        "mode": "one_triggered_burst"
+        "mode": "one_random_triggered_burst",
+        "selection": "manual_confirmation_required"
       },
       {
         "hook_type": "next_turn_selected_skill_burst_replay",
@@ -9717,7 +9718,8 @@
         "target": "actor_side",
         "scope": "carried_attack_skills",
         "mode": "all_triggered_bursts",
-        "trigger": "response_defense_success"
+        "trigger": "response_defense_success",
+        "selection": "manual_confirmation_required"
       }
     ],
     "structure_gaps": [

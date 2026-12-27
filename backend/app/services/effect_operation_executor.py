@@ -11,14 +11,36 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.battle_engine import tactical
+from app.battle_engine.completed_skill import SUN_GROWTH, next_power
+from app.battle_engine.mark_rules import group_skill
+from app.battle_engine.weather_rules import DREAM, ELECTRIFY, INDUCTION, THUNDER, weather_skill
+from app.calculation.energy import recover_energy
 from app.calculation.formula_context import DamageFormulaContext
 from app.calculation.hit_rule_resolver import HitRuleResolver
+from app.calculation.switch_events import turn_switches
 from app.core.enums import EventSource, OwnerScope, Side
 from app.models.battle import Battle, BattleElfState, BattleSkillSlot
 from app.models.effect import BattleEffectInstance
 from app.models.event import BattleEvent, EffectChangeEvent, ResourceChangeEvent
 from app.models.static import EffectDefinition, SkillDefinition
+from app.services import modifier_transfer, weather_service
+from app.services.buff_service import (
+    CUTE,
+    apply_cute_growth,
+    cute_increment,
+    cute_power_reward,
+    cute_reward,
+    ensure_buff_definitions,
+    nutrition_layers,
+    ordinary_modifier,
+    protected_buff,
+    regress_leader,
+)
 from app.services.effect_operation_registry import get_operation_handler
+from app.services.entry_service import current_ability
+from app.services.mana_service import record_defeat
+from app.services.return_service import FORCE_RETURN
 from app.utils.json import dumps_json, loads_json
 
 
@@ -36,6 +58,7 @@ class EffectOperationExecutor:
         "resource_change_multi_target",
         "resource_change_from_effect_layers",
         "heal_from_damage_dealt",
+        "heal_from_damage_reduced",
         "convert_effect",
         "convert_effects_by_polarity",
         "swap_hp_percent",
@@ -46,6 +69,8 @@ class EffectOperationExecutor:
         "conditional_branch",
         "modify_skill_slots",
         "prepare_next_switch_in_effect",
+        "next_attack_power",
+        "self_leave_battlefield",
         "interrupt_action",
     }
     ALWAYS_CONDITIONS = {None, "", "always", "normal", "on_skill_use"}
@@ -67,7 +92,44 @@ class EffectOperationExecutor:
                 }
             ]
 
+        text = (skill.raw_description or "").strip()
+        if (text in tactical.HISTORY or text in (tactical.MIST, ELECTRIFY)
+                or next_power(text) or group_skill(text) or text == SUN_GROWTH
+                or cute_power_reward(text)):
+            return []  # 通电与独立伤害录入共用整招完成入口。
+        if weather := weather_skill(text):
+            # 严格匹配后整条接管，不执行旧包内可能重复或时长已过期的操作。
+            facts = loads_json(battle_event.payload_json, {}) or {}
+            if not battle_event.skill_confirmed or battle_event.is_voided or facts.get(
+                "skill_completion"
+            ) in {"unknown", "interrupted"}:
+                return [dict(status="skipped", reason="skill_completion_unconfirmed")]
+            key, turns = weather
+            return self.execute_operations_for_event(battle_event, [
+                dict(op_type="change_weather", effect_id=key, target="field", layers=1,
+                     remaining_turns=turns),
+            ])
+        if text in modifier_transfer.HANDLED:
+            return modifier_transfer.transfer_skill(self, battle_event, text)
+        # 已核实的萌化技能整条接管，避免旧版赤子之心重复施加萌化。
+        if reward := cute_reward((skill.raw_description or "").strip()):
+            facts = loads_json(battle_event.payload_json, {}) or {}
+            if not battle_event.skill_confirmed or battle_event.is_voided or facts.get(
+                "skill_completion"
+            ) in {"unknown", "interrupted"}:
+                return [dict(status="skipped", reason="skill_completion_unconfirmed")]
+            return apply_cute_growth(self, battle_event, reward)
         operations = loads_json(skill.effect_operations_json, [])
+        if (
+            (skill.raw_description or "").strip() == "迅捷，驱散敌方1种增益。"
+            and isinstance(operations, list)
+        ):
+            # 旧飞羽配置等同全清，多种候选时不替玩家猜测实际被驱散的种类。
+            operations = [
+                dict(op, require_single_kind=True)
+                if isinstance(op, dict) and op.get("op_type") == "clear_effects" else op
+                for op in operations
+            ]
         if operations in (None, []):
             return []
         if not isinstance(operations, list):
@@ -85,6 +147,12 @@ class EffectOperationExecutor:
                 item
                 for item in operations
                 if isinstance(item, dict) and item.get("timing") != "after_damage"
+                # 强制重启由回合末调度接管，禁止再留下旧版待切换操作。
+                and not (
+                    (skill.raw_description or "").strip() == FORCE_RETURN
+                    and item.get("effect_type") == "force_switch"
+                    and item.get("switch_mode") == "return_to_field"
+                )
             ],
         )
 
@@ -94,6 +162,17 @@ class EffectOperationExecutor:
             return []
         skill = self.db.get(SkillDefinition, battle_event.skill_id)
         if skill is None or skill.deleted_at is not None:
+            return []
+        text = (skill.raw_description or "").strip()
+        if (text in tactical.HISTORY or text in (tactical.MIST, ELECTRIFY)
+                or weather_skill(text) or next_power(text)
+                or group_skill(text) or text == SUN_GROWTH or cute_power_reward(text)):
+            return []
+        if text in modifier_transfer.HANDLED:
+            data = loads_json(battle_event.payload_json, {}) or {}
+            if (data.get("formula_type") == "attack"
+                    and data.get("action_event_id") == battle_event.event_id):
+                return modifier_transfer.transfer_skill(self, battle_event, text)
             return []
         operations = loads_json(skill.effect_operations_json, [])
         if not isinstance(operations, list):
@@ -174,6 +253,14 @@ class EffectOperationExecutor:
                 operation,
                 operation_index,
             )
+        if operation_type == "next_attack_power":
+            return self._execute_next_attack_power(
+                battle_event, operation, operation_index,
+            )
+        if operation_type == "self_leave_battlefield":
+            return self._execute_self_leave_battlefield(
+                battle_event, operation, operation_index,
+            )
         if operation_type == "interrupt_action":
             return self._execute_interrupt_action(battle_event, operation, operation_index)
         if operation_type == "resource_change":
@@ -192,6 +279,10 @@ class EffectOperationExecutor:
             )
         if operation_type == "heal_from_damage_dealt":
             return self._execute_heal_from_damage_dealt(battle_event, operation, operation_index)
+        if operation_type == "heal_from_damage_reduced":
+            return self._execute_heal_from_damage_reduced(
+                battle_event, operation, operation_index,
+            )
         if operation_type == "convert_effect":
             return self._execute_convert_effect(battle_event, operation, operation_index)
         if operation_type == "convert_effects_by_polarity":
@@ -223,6 +314,8 @@ class EffectOperationExecutor:
         effect_id = operation.get("effect_id")
         if not isinstance(effect_id, str) or not effect_id:
             return self._skipped(operation, operation_index, "effect_id_missing")
+        if effect_id in (THUNDER, DREAM, INDUCTION):
+            weather_service.ensure_definitions(self.db)
         definition = self.db.get(EffectDefinition, effect_id)
         if definition is None or definition.deleted_at is not None:
             return self._skipped(operation, operation_index, "effect_definition_missing")
@@ -290,6 +383,26 @@ class EffectOperationExecutor:
             owner_skill_slot_id=target.get("owner_skill_slot_id"),
             field_id=target.get("field_id"),
         )
+        if effect_id == INDUCTION:
+            types, blocked = weather_service.induction_target(
+                self.db, battle_event.battle_id, target["owner_side"], target["owner_elf_id"],
+            )
+            if blocked:
+                return self._skipped(operation, operation_index, blocked)
+        if effect_id == CUTE:
+            layers, reason = cute_increment(
+                self.db, battle_event.battle_id, target["owner_side"], target["owner_elf_id"],
+                existing.layers if existing else 0, layers,
+            )
+            if reason == "cute_reset":
+                return self._execute_remove_effect(
+                    battle_event, operation, operation_index, definition, target,
+                )
+            if reason:
+                return dict(
+                    status="unknown" if reason == "cute_stage_unknown" else "skipped",
+                    reason=reason, effect_id=effect_id, operation_index=operation_index,
+                )
         if existing is None:
             instance = self._create_instance(
                 battle_event=battle_event,
@@ -322,7 +435,35 @@ class EffectOperationExecutor:
             condition_branch=str(condition) if condition not in self.ALWAYS_CONDITIONS else None,
             reason="skill_effect_operation",
         )
+        discharge = None
+        if effect_id == INDUCTION:
+            discharge = weather_service.discharge(self.db, instance, battle_event, types)
+        regression = None
+        if effect_id == CUTE and instance.layers > (layers_before or 0):
+            regression = regress_leader(self.db, instance, battle_event)
+        extra = []
+        if (effect_id in ("effect_freeze", "effect_poison") and not operation.get("from_status")
+                and instance.layers > (layers_before or 0)
+                and instance.owner_side != battle_event.actor_side):
+            from app.services.return_service import active_states
+            actor = active_states(self.db,self.db.get(Battle,battle_event.battle_id)).get(
+                battle_event.actor_side
+            )
+            if actor and actor.elf_id == battle_event.actor_elf_id:
+                text = current_ability(self.db,actor).get("description")
+                if rewards := tactical.ON_STATUS.get((effect_id,text)):
+                    extra = self.execute_operations_for_event(battle_event,[
+                        dict(op_type="apply_effect",target="enemy_side",effect_id=eid,
+                             layers=n,from_status=True) for eid,n in rewards
+                    ])
+        mirror = None if operation.get("mirror_copy") else modifier_transfer.mirror_gain(
+            self, battle_event, instance, definition, layers_before
+        )
         return {
+            **({"induction_damage": discharge} if discharge else {}),
+            **({"mirror_gain": mirror} if mirror else {}),
+            **({"status_trait": extra} if extra else {}),
+            **({"leader_regression": regression} if regression else {}),
             "status": "executed",
             "operation_index": operation_index,
             "operation": operation_type,
@@ -350,9 +491,13 @@ class EffectOperationExecutor:
         当前落地已确认的萌芽印记口径：新获得的属性/技能增益额外 +1 层；
         不作用于印记、天气、技能槽增益等非可叠层增益。
         """
-        if not self._eligible_for_positive_stat_layer_bonus(definition):
-            return []
         target_side = target.get("owner_side")
+        bonus = nutrition_layers(
+            self.db, definition, battle_event.battle_id, target_side, target.get("owner_elf_id"),
+        )
+        sources = [dict(reason="营养液泡", layers_bonus=bonus)] if bonus else []
+        if not self._eligible_for_positive_stat_layer_bonus(definition):
+            return sources
         if target_side not in {Side.SELF.value, Side.ENEMY.value}:
             return []
         marks = self.db.scalars(
@@ -365,10 +510,11 @@ class EffectOperationExecutor:
             )
         ).all()
         if not marks:
-            return []
+            return sources
         # 用户确认：萌化印记让“新获得的那个增益多 +1 层”，不是按印记层数累加。
         source = marks[0]
         return [
+            *sources,
             {
                 "effect_id": source.effect_id,
                 "effect_instance_id": source.instance_id,
@@ -379,7 +525,8 @@ class EffectOperationExecutor:
 
     @staticmethod
     def _eligible_for_positive_stat_layer_bonus(definition: EffectDefinition) -> bool:
-        if definition.polarity != "positive":
+        if (protected_buff(definition) or definition.polarity != "positive"
+                or definition.special_rule_id == "next_attack_power_once"):
             return False
         if definition.category not in {"stat_modifier", "skill_modifier"}:
             return False
@@ -470,6 +617,70 @@ class EffectOperationExecutor:
             **item,
         }
 
+    def _execute_next_attack_power(
+        self,
+        battle_event: BattleEvent,
+        operation: dict,
+        operation_index: int,
+    ) -> dict:
+        """登记下一次成功攻击的威力修正，并由技能修正消费器扣除一次。"""
+        mode = str(operation.get("mode") or "add")
+        value = operation.get("value")
+        if (
+            mode not in {"add", "multiply"}
+            or type(value) is not int
+            or value <= 0
+            or (mode == "multiply" and value not in (2, 4))
+        ):
+            return self._skipped(operation, operation_index, "invalid_next_attack_power")
+        effect_id = (
+            "effect_skill_next_attack_power_add_once"
+            if mode == "add" else "effect_skill_next_attack_power_multiply_once"
+        )
+        ensure_buff_definitions(self.db, [{"effect_id": effect_id}])
+        result = self._execute_operation(
+            battle_event,
+            {
+                "op_type": "apply_effect",
+                "effect_id": effect_id,
+                "target": operation.get("target") or "actor_side",
+                "layers": value if mode == "add" else value - 1,
+                "remaining_uses": 1,
+                "condition": "always",
+            },
+            operation_index,
+        )
+        result["operation"] = "next_attack_power"
+        result["mode"] = mode
+        result["value"] = value
+        return result
+
+    def _execute_self_leave_battlefield(
+        self,
+        battle_event: BattleEvent,
+        operation: dict,
+        operation_index: int,
+    ) -> dict:
+        """记录技能成功后的自身离场，替补选择继续由玩家录入。"""
+        payload = loads_json(battle_event.payload_json, {})
+        if not isinstance(payload, dict):
+            payload = {}
+        completion = payload.get("skill_completion")
+        if completion in {"interrupted", "unknown"}:
+            return self._skipped(operation, operation_index, "skill_completion_unconfirmed")
+        payload["self_leave_battlefield"] = {
+            "status": "ready_for_resolution",
+            "source_event_id": battle_event.event_id,
+            "replacement_selection": "manual",
+        }
+        battle_event.payload_json = dumps_json(payload)
+        return {
+            "status": "executed",
+            "operation_index": operation_index,
+            "operation": "self_leave_battlefield",
+            "replacement_selection": "manual",
+        }
+
     def _execute_interrupt_action(
         self,
         battle_event: BattleEvent,
@@ -484,11 +695,24 @@ class EffectOperationExecutor:
         payload = loads_json(battle_event.payload_json, {})
         if not isinstance(payload, dict):
             payload = {}
+        skill_id = self._responded_skill_id(battle_event)
+        source_skill = self.db.get(SkillDefinition, battle_event.skill_id)
+        if (
+            skill_id and operation.get("condition") == "response_status_success"
+            and source_skill is not None and source_skill.skill_name == "截拳"
+        ):
+            target_skill = self.db.get(SkillDefinition, skill_id)
+            if target_skill is None or target_skill.deleted_at is not None:
+                return dict(self._skipped(operation, operation_index, "responded_skill_unknown"),
+                            status="unknown")
+            if target_skill.battle_category != "status":
+                return self._skipped(operation, operation_index, "responded_skill_not_status")
         interrupted = payload.get("interrupted_actions")
         if not isinstance(interrupted, list):
             interrupted = []
         item = {
             "source_skill_id": battle_event.skill_id,
+            "target_skill_id": skill_id,
             "target": operation.get("target") or "responded_skill",
             "reason": operation.get("reason") or "skill_interrupt_action",
         }
@@ -533,7 +757,7 @@ class EffectOperationExecutor:
             skill = self.db.get(SkillDefinition, slot.skill_id)
             if skill is None or skill.deleted_at is not None:
                 continue
-            if skill_category is not None and skill.skill_category != str(skill_category):
+            if skill_category is not None and skill.battle_category != str(skill_category):
                 continue
             if slot_kind == "defense" and not self._skill_has_defense_rule(skill):
                 continue
@@ -561,6 +785,8 @@ class EffectOperationExecutor:
 
     @staticmethod
     def _skill_has_defense_rule(skill: SkillDefinition) -> bool:
+        if skill.battle_category == "defense":
+            return True
         rule = loads_json(skill.damage_rule_json, {})
         if not isinstance(rule, dict):
             return False
@@ -577,7 +803,7 @@ class EffectOperationExecutor:
         definition: EffectDefinition,
     ) -> dict:
         """切换天气：先清除同 conflict_group 的旧天气，再施加新天气。"""
-        if definition.owner_scope != OwnerScope.FIELD.value:
+        if definition.owner_scope != OwnerScope.FIELD.value or definition.category != "weather":
             return self._skipped(operation, operation_index, "weather_effect_not_field_scope")
         removed = self._clear_matching_effects(
             battle_event=battle_event,
@@ -659,6 +885,8 @@ class EffectOperationExecutor:
         target: dict,
     ) -> dict:
         """移除目标上的指定状态。"""
+        if protected_buff(definition):
+            return self._skipped(operation, operation_index, "protected_trait_buff")
         existing = self._find_existing_instance(
             battle_id=battle_event.battle_id,
             definition=definition,
@@ -712,6 +940,35 @@ class EffectOperationExecutor:
             effect_ids = {str(operation["effect_id"])}
         if not effect_ids and not categories and polarity is None:
             return self._skipped(operation, operation_index, "clear_selector_missing")
+        if operation.get("require_single_kind"):
+            side = self._resolve_target_side(battle_event, operation.get("target"))
+            battle = self.db.get(Battle, battle_event.battle_id)
+            elf_id = self._resolve_target_elf_id(battle, battle_event, side)
+            eligible = {
+                definition.effect_id for definition in self.db.scalars(
+                    select(EffectDefinition)
+                    .join(BattleEffectInstance,
+                          BattleEffectInstance.effect_id == EffectDefinition.effect_id)
+                    .where(
+                        BattleEffectInstance.battle_id == battle_event.battle_id,
+                        BattleEffectInstance.owner_side == side,
+                        BattleEffectInstance.owner_elf_id == elf_id,
+                        BattleEffectInstance.owner_scope == "elf",
+                        BattleEffectInstance.is_active.is_(True),
+                        BattleEffectInstance.deleted_at.is_(None),
+                        BattleEffectInstance.layers > 0,
+                        EffectDefinition.polarity == "positive",
+                        EffectDefinition.deleted_at.is_(None),
+                    )
+                ) if ordinary_modifier(definition)
+            }
+            if len(eligible) != 1:
+                return dict(
+                    status="unknown" if eligible else "skipped",
+                    reason="confirm_dispelled_buff" if eligible else "no_matching_effects",
+                    candidates=sorted(eligible), operation_index=operation_index,
+                )
+            effect_ids = eligible
         removed = self._clear_matching_effects(
             battle_event=battle_event,
             operation=operation,
@@ -753,6 +1010,12 @@ class EffectOperationExecutor:
         multiplier = operation.get("multiplier")
         if not isinstance(multiplier, int | float) or multiplier <= 0:
             return self._skipped(operation, operation_index, "invalid_multiplier")
+        if definition.effect_id == INDUCTION:
+            types, blocked = weather_service.induction_target(
+                self.db, battle_event.battle_id, target["owner_side"], target["owner_elf_id"],
+            )
+            if blocked:
+                return self._skipped(operation, operation_index, blocked)
         layers_before = existing.layers
         next_layers = int(existing.layers * multiplier)
         if definition.max_layers is not None:
@@ -769,7 +1032,11 @@ class EffectOperationExecutor:
             condition_branch=str(condition) if condition not in self.ALWAYS_CONDITIONS else None,
             reason="skill_multiply_layers",
         )
+        discharge = weather_service.discharge(
+            self.db, existing, battle_event, types,
+        ) if definition.effect_id == INDUCTION else None
         return {
+            **({"induction_damage": discharge} if discharge else {}),
             "status": "executed",
             "operation_index": operation_index,
             "operation": "multiply_layers",
@@ -822,6 +1089,7 @@ class EffectOperationExecutor:
             if (
                 instance is None
                 or instance.battle_id != battle_event.battle_id
+                or instance.deleted_at is not None
                 or not instance.is_active
             ):
                 skipped.append(
@@ -854,6 +1122,10 @@ class EffectOperationExecutor:
                     continue
 
             layers_before = instance.layers
+            if protected_buff(definition):
+                skipped.append(dict(index=index, instance_id=instance_id,
+                                    reason="protected_trait_buff"))
+                continue
             clear_layers = min(int(raw_layers), max(instance.layers, 0))
             instance.layers = max(instance.layers - clear_layers, 0)
             instance.is_active = instance.layers > 0
@@ -901,6 +1173,10 @@ class EffectOperationExecutor:
         if not isinstance(multiplier, int | float) or multiplier <= 0:
             return self._skipped(operation, operation_index, "invalid_multiplier")
         target_side = self._resolve_target_side(battle_event, operation.get("target"))
+        battle = self.db.get(Battle, battle_event.battle_id)
+        if not target_side or not battle:
+            return self._skipped(operation, operation_index, "target_side_missing")
+        target_elf = self._resolve_target_elf_id(battle, battle_event, target_side)
         definitions_by_id = self._load_effect_definitions()
         changed: list[dict] = []
         for instance in self.db.scalars(
@@ -912,9 +1188,9 @@ class EffectOperationExecutor:
             definition = definitions_by_id.get(instance.effect_id)
             if definition is None or definition.polarity != polarity:
                 continue
-            if target_side is not None and instance.owner_scope != OwnerScope.FIELD.value:
-                if instance.owner_side != target_side:
-                    continue
+            if (not ordinary_modifier(definition) or instance.deleted_at
+                    or instance.owner_side != target_side or instance.owner_elf_id != target_elf):
+                continue
             layers_before = instance.layers
             next_layers = int(instance.layers * multiplier)
             if definition.max_layers is not None:
@@ -933,6 +1209,7 @@ class EffectOperationExecutor:
                 ),
                 reason="skill_multiply_layers_by_polarity",
             )
+            modifier_transfer.mirror_gain(self, battle_event, instance, definition, layers_before)
             changed.append(
                 {
                     "effect_id": instance.effect_id,
@@ -988,6 +1265,49 @@ class EffectOperationExecutor:
         result["rounding"] = "floor"
         return result
 
+    def _execute_heal_from_damage_reduced(
+        self,
+        battle_event: BattleEvent,
+        operation: dict,
+        operation_index: int,
+    ) -> dict:
+        """按当前伤害段实际减免值回复生命，逐段向下取整。"""
+        payload = loads_json(battle_event.payload_json, {})
+        reduced = payload.get("damage_reduced") if isinstance(payload, dict) else None
+        if type(reduced) is not int or reduced < 0:
+            return {
+                "status": "unknown",
+                "reason": "damage_reduced_missing",
+                "operation_index": operation_index,
+                "operation": "heal_from_damage_reduced",
+            }
+        percent = operation.get("percent", 100)
+        if type(percent) is not int or not 0 < percent <= 100 or "ratio" in operation:
+            return self._skipped(operation, operation_index, "invalid_percent")
+        target = self._resolve_resource_target(battle_event, operation.get("target"))
+        if (not target or target.is_defeated or target.current_hp_percent == 0
+                or target.current_hp_value == 0):
+            return self._skipped(operation, operation_index, "target_unavailable")
+        if target.current_hp_value is None or not self._max_hp(target):
+            return dict(status="unknown", operation="heal_from_damage_reduced",
+                        reason="缺少精确生命", operation_index=operation_index)
+        heal_value = reduced * percent // 100
+        heal_operation = dict(operation)
+        heal_operation.update({
+            "op_type": "resource_change",
+            "resource_type": "hp",
+            "change_type": "heal",
+            "value_type": "value",
+            "value": heal_value,
+        })
+        result = self._execute_resource_change(battle_event, heal_operation, operation_index)
+        result["operation"] = "heal_from_damage_reduced"
+        result["damage_reduced"] = reduced
+        result["percent"] = percent
+        result["heal_value"] = heal_value
+        result["rounding"] = "floor"
+        return result
+
     def _execute_convert_effect(
         self,
         battle_event: BattleEvent,
@@ -1003,6 +1323,8 @@ class EffectOperationExecutor:
             return self._skipped(operation, operation_index, "to_effect_id_missing")
         from_definition = self.db.get(EffectDefinition, from_effect_id)
         to_definition = self.db.get(EffectDefinition, to_effect_id)
+        if from_definition and protected_buff(from_definition):
+            return self._skipped(operation, operation_index, "protected_trait_buff")
         if from_definition is None or from_definition.deleted_at is not None:
             return self._skipped(operation, operation_index, "from_effect_definition_missing")
         if to_definition is None or to_definition.deleted_at is not None:
@@ -1144,6 +1466,8 @@ class EffectOperationExecutor:
         ).all():
             definition = definitions_by_id.get(instance.effect_id)
             if definition is None or definition.polarity != from_polarity:
+                continue
+            if not ordinary_modifier(definition) or instance.deleted_at:
                 continue
             if instance.effect_id == to_effect_id:
                 continue
@@ -1351,13 +1675,11 @@ class EffectOperationExecutor:
 
         from app.services.turn_settlement_service import TurnSettlementService
 
-        result = TurnSettlementService(self.db)._settle_status_damage(
-            battle=battle,
-            turn_number=battle_event.turn_number,
-            instance=instance,
-            definition=definition,
-            resource_rule=resource_rule,
-            settlement_phase=str(operation.get("settlement_phase") or "skill_triggered"),
+        state = self._resolve_resource_target(battle_event, operation.get("target"))
+        if state is None:
+            return self._skipped(operation, operation_index, "resource_target_missing")
+        result = TurnSettlementService(self.db).settle_immediate_status(
+            battle, battle_event, state, effect_id,
         )
         settled = result.get("status") in {"settled", "settled_percent"}
         return {
@@ -1384,11 +1706,21 @@ class EffectOperationExecutor:
         value_type = str(operation.get("value_type") or "value")
         raw_value = self._resolve_resource_change_value(battle_event, operation)
         if not isinstance(raw_value, int | float):
+            if operation.get("value_from") in {
+                "responded_skill_energy_cost", "target_skill_energy_cost",
+            }:
+                return dict(self._skipped(operation, operation_index,
+                                          "responded_skill_cost_unconfirmed"), status="unknown")
             return self._skipped(operation, operation_index, "resource_value_missing")
+        if raw_value == 0 and operation.get("value_from") in {
+            "responded_skill_energy_cost", "target_skill_energy_cost",
+        }:
+            return self._skipped(operation, operation_index, "zero_energy_cost")
 
         before_value: float | int | None
         after_value: float | int | None
         if resource_type == "hp":
+            was_defeated = target_state.is_defeated
             before_value = target_state.current_hp_value
             after_value = self._apply_hp_resource_change(
                 target_state,
@@ -1396,6 +1728,7 @@ class EffectOperationExecutor:
                 float(raw_value),
                 value_type,
             )
+            record_defeat(self.db, battle_event, target_state, was_defeated)
         elif resource_type == "energy":
             before_value = target_state.energy
             after_value = self._apply_energy_resource_change(
@@ -1451,6 +1784,7 @@ class EffectOperationExecutor:
         changed: list[dict] = []
         for target_state in targets:
             if resource_type == "hp":
+                was_defeated = target_state.is_defeated
                 before_value = target_state.current_hp_value
                 after_value = self._apply_hp_resource_change(
                     target_state,
@@ -1458,6 +1792,7 @@ class EffectOperationExecutor:
                     float(raw_value),
                     value_type,
                 )
+                record_defeat(self.db, battle_event, target_state, was_defeated)
             elif resource_type == "energy":
                 before_value = target_state.energy
                 after_value = self._apply_energy_resource_change(
@@ -1703,7 +2038,7 @@ class EffectOperationExecutor:
         battle_event: BattleEvent,
         operation: dict,
     ) -> object:
-        """解析资源变化数值，支持从被应对技能能耗读取。"""
+        """读取当次已确认费用，不能拿当前基础能耗冒充历史实战费用。"""
         value_from = operation.get("value_from")
         if value_from not in {"responded_skill_energy_cost", "target_skill_energy_cost"}:
             return operation.get("value")
@@ -1711,9 +2046,19 @@ class EffectOperationExecutor:
         if not skill_id:
             return None
         skill = self.db.get(SkillDefinition, skill_id)
-        if skill is None or skill.deleted_at is not None:
+        if skill is None or skill.deleted_at is not None or skill.battle_category != "status":
             return None
-        return max(int(skill.base_energy_cost or 0), 0)
+        payload = loads_json(battle_event.payload_json, {})
+        if not isinstance(payload, dict):
+            return None
+        interrupted = payload.get("interrupted_actions")
+        if not isinstance(interrupted, list) or not any(
+            isinstance(item, dict) and item.get("source_skill_id") == battle_event.skill_id
+            and item.get("target_skill_id") == skill_id for item in interrupted
+        ):
+            return None
+        value = payload.get("responded_skill_energy_cost")
+        return value if type(value) is int and value >= 0 else None
 
     @staticmethod
     def _responded_skill_id(battle_event: BattleEvent) -> str | None:
@@ -1749,17 +2094,8 @@ class EffectOperationExecutor:
 
     def _switch_condition_matches(self, battle_event: BattleEvent, condition: str) -> bool:
         switched_sides = {
-            side
-            for side in self.db.scalars(
-                select(BattleEvent.actor_side).where(
-                    BattleEvent.battle_id == battle_event.battle_id,
-                    BattleEvent.turn_number == battle_event.turn_number,
-                    BattleEvent.event_type == "switch_elf",
-                    BattleEvent.actor_side.is_not(None),
-                    BattleEvent.is_voided.is_(False),
-                )
-            ).all()
-            if side
+            e.actor_side
+            for e in turn_switches(self.db, battle_event.battle_id, battle_event.turn_number)
         }
         if condition == "self_switched_this_turn":
             return Side.SELF.value in switched_sides
@@ -2086,7 +2422,7 @@ class EffectOperationExecutor:
         payload = loads_json(battle_event.payload_json, {})
         if not isinstance(payload, dict):
             return {"status": "unknown", "reason": "payload_missing"}
-        hit_count = self._positive_int(payload.get("hit_count"))
+        hit_count = 1 if payload.get("hit_index") else self._positive_int(payload.get("hit_count"))
         if hit_count is None:
             damage_display_type = payload.get("damage_display_type")
             hit_count = 1 if damage_display_type in {None, "single_damage"} else None
@@ -2213,6 +2549,11 @@ class EffectOperationExecutor:
         source_definition: EffectDefinition,
     ) -> dict:
         """解析动态层数读取源，默认读取本次操作目标，必要时读取对方当前精灵。"""
+        if (layers_from == "target_existing_effect_layers"
+                and source_definition.owner_scope == "side"):
+            return dict(status="resolved", battle_id=target["battle_id"],
+                        owner_side=target["owner_side"], owner_elf_id=None,
+                        owner_skill_slot_id=None, field_id=None)
         if layers_from == "opponent_existing_effect_layers":
             battle_id = str(target.get("battle_id") or "")
             battle = self.db.get(Battle, battle_id)
@@ -2287,6 +2628,10 @@ class EffectOperationExecutor:
             definition = definitions_by_id.get(instance.effect_id)
             if definition is None:
                 continue
+            if protected_buff(definition) or instance.deleted_at:
+                continue
+            if polarity and not categories and not effect_ids and not ordinary_modifier(definition):
+                continue
             if exclude_effect_id is not None and instance.effect_id == exclude_effect_id:
                 continue
             if effect_ids and instance.effect_id not in effect_ids:
@@ -2301,6 +2646,12 @@ class EffectOperationExecutor:
                 if instance.owner_side != target_side:
                     continue
 
+            if target_side and instance.owner_scope == OwnerScope.ELF.value:
+                battle = self.db.get(Battle, battle_event.battle_id)
+                if instance.owner_elf_id != self._resolve_target_elf_id(
+                    battle, battle_event, target_side
+                ):
+                    continue
             layers_before = instance.layers
             instance.is_active = False
             instance.layers = 0
@@ -2406,7 +2757,8 @@ class EffectOperationExecutor:
         if change_type in {"consume", "damage", "lose"}:
             target_state.energy = max(int(before_value - raw_value), 0)
         elif change_type in {"gain", "heal", "recover"}:
-            target_state.energy = int(before_value + raw_value)
+            target_state.energy = recover_energy(before_value, raw_value, max_value)
+            return target_state.energy
         elif change_type == "manual_set":
             target_state.energy = max(int(raw_value), 0)
         if max_value is not None:
@@ -2419,6 +2771,11 @@ class EffectOperationExecutor:
         target: object,
     ) -> list[BattleElfState]:
         """解析资源变化的多目标列表。"""
+        if target == "both_living_teams":
+            return [state for state in self.db.scalars(select(BattleElfState).where(
+                BattleElfState.battle_id == battle_event.battle_id,
+                BattleElfState.deleted_at.is_(None), BattleElfState.is_defeated.is_(False),
+            )) if state.current_hp_percent != 0 and state.current_hp_value != 0]
         if target in {"bench_allies", "ally_bench", "self_bench"}:
             battle = self.db.get(Battle, battle_event.battle_id)
             if battle is None or battle.deleted_at is not None or battle_event.actor_side is None:
@@ -2449,6 +2806,40 @@ class EffectOperationExecutor:
         except (TypeError, ValueError):
             return None
 
+    def apply_overheal(
+        self, event: BattleEvent, state: BattleElfState, before: int | None, heal: int,
+    ) -> None:
+        """按整点溢出治疗累计。先乘 100 再整除，最大生命不整除 20 时也保留零头。"""
+        maximum = self._max_hp(state)
+        if not maximum or before is None or not state.is_active_elf or before + heal <= maximum:
+            return
+        if current_ability(self.db, state).get("description") != (
+            "入场时获得50%吸血，每过量回复5%生命转化为10%物攻。"
+        ):
+            return
+        context = BattleEvent(
+            event_id=event.event_id, battle_id=event.battle_id, turn_number=event.turn_number,
+            actor_side=state.side, actor_elf_id=state.elf_id, event_type=event.event_type,
+        )
+        counter = dict(
+            op_type="apply_effect", effect_id="effect_trait_overheal", target="actor_side",
+            layers=before + heal - maximum,
+        )
+        ensure_buff_definitions(self.db, [counter])
+        result = self._execute_operation(context, counter, 0)
+        if result.get("status") != "executed":
+            return
+        from app.battle_engine.lifecycle import overheal_steps
+
+        gained = overheal_steps(
+            int(result["layers_before"] or 0),
+            int(result["layers_after"]) - int(result["layers_before"] or 0), maximum,
+        )
+        if gained:
+            gain = dict(counter, effect_id="effect_trait_physical_attack", layers=gained)
+            ensure_buff_definitions(self.db, [gain])
+            self._execute_operation(context, gain, 1)
+
     def _add_resource_event_for_state(
         self,
         *,
@@ -2462,6 +2853,9 @@ class EffectOperationExecutor:
         after_value: float | int | None,
     ) -> ResourceChangeEvent:
         """为资源变化写入统一的 ResourceChangeEvent。"""
+        if resource_type == "hp" and change_type in ("heal", "gain", "recover"):
+            amount = value * (self._max_hp(state) or 0) if value_type == "percent" else value
+            self.apply_overheal(battle_event, state, before_value, int(amount))
         event = ResourceChangeEvent(
             event_id=f"resource_event_{uuid4().hex}",
             battle_id=battle_event.battle_id,
@@ -2539,6 +2933,7 @@ class EffectOperationExecutor:
             BattleEffectInstance.owner_skill_slot_id == owner_skill_slot_id,
             BattleEffectInstance.field_id == field_id,
             BattleEffectInstance.is_active.is_(True),
+            BattleEffectInstance.deleted_at.is_(None),
         )
         return self.db.scalars(stmt).first()
 

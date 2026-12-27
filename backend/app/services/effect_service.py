@@ -10,13 +10,18 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.battle_engine.weather_rules import DREAM, INDUCTION, THUNDER
 from app.core.enums import BattleEventType, EventSource, OwnerScope
 from app.models.battle import Battle, BattleSkillSlot
 from app.models.effect import BattleEffectInstance
 from app.models.event import BattleEvent, EffectChangeEvent
 from app.models.static import EffectDefinition
 from app.schemas.effect import EffectApplyInput, EffectRemoveInput
-from app.utils.json import dumps_json
+from app.services import weather_service
+from app.services.buff_service import CUTE, cute_increment, protected_buff, regress_leader
+from app.services.effect_operation_executor import EffectOperationExecutor
+from app.services.modifier_transfer import mirror_gain
+from app.utils.json import dumps_json, loads_json
 
 
 class BattleEffectService:
@@ -59,10 +64,35 @@ class BattleEffectService:
         - replace / 其他：直接覆盖为新层数和持续时间。
         """
         battle = self._require_battle(payload.battle_id)
+        if payload.effect_id in (THUNDER, DREAM, INDUCTION):
+            weather_service.ensure_definitions(self.db)
         definition = self._require_definition(payload.effect_id)
         payload = self._normalize_apply_payload(payload, definition)
         turn_number = payload.turn_number if payload.turn_number is not None else battle.turn_number
         existing = self._find_existing_instance(payload, definition)
+        if definition.effect_id == INDUCTION:
+            types, blocked = weather_service.induction_target(
+                self.db, battle.battle_id, payload.owner_side, payload.owner_elf_id,
+            )
+            if blocked:
+                raise ValueError(blocked)
+            if turn_number != battle.turn_number:
+                raise ValueError("引电须在当前回合录入，以免套用错误的形态和生命")
+        if definition.effect_id == CUTE:
+            layers, reason = cute_increment(
+                self.db, battle.battle_id, payload.owner_side, payload.owner_elf_id,
+                existing.layers if existing else 0, self._resolve_layers(payload, definition),
+            )
+            if existing and reason == "cute_reset":
+                return self.remove_effect(
+                    existing.instance_id, EffectRemoveInput(reason="拉拉队长再次萌化"),
+                    commit=commit,
+                )
+            if reason == "cute_already_initial":
+                raise ValueError("当前已退至最初形态，不能继续增加萌化层数")
+            # 进化链缺失时保留局内实测的手动录入，不能据此推定技能自动奖励。
+            if not reason:
+                payload = payload.model_copy(update={"layers": layers})
         battle_event = self._create_battle_event(
             battle_id=payload.battle_id,
             turn_number=turn_number,
@@ -74,6 +104,7 @@ class BattleEffectService:
             skill_id=payload.source_skill_id,
             payload={"effect_id": definition.effect_id, "owner_scope": payload.owner_scope},
             notes=payload.notes,
+            source=payload.source,
         )
 
         if (
@@ -112,9 +143,11 @@ class BattleEffectService:
                 applied_turn=turn_number,
                 expire_turn=self._calculate_expire_turn(turn_number, payload, definition),
                 last_updated_turn=turn_number,
-                recognition_source=EventSource.MANUAL_INPUT.value,
-                recognition_confidence=1.0,
-                manual_override=True,
+                recognition_source=payload.source,
+                recognition_confidence=(
+                    1.0 if payload.source == EventSource.MANUAL_INPUT.value else 0.9
+                ),
+                manual_override=payload.source == EventSource.MANUAL_INPUT.value,
                 notes=payload.notes,
             )
             self.db.add(instance)
@@ -136,7 +169,19 @@ class BattleEffectService:
             reason="manual_apply",
             source_skill_id=payload.source_skill_id,
             source_elf_id=payload.source_elf_id,
+            source=payload.source,
         )
+        if definition.effect_id == INDUCTION:
+            weather_service.discharge(self.db, instance, battle_event, types)
+        if definition.effect_id == CUTE and layers_after > (layers_before or 0):
+            if change := regress_leader(self.db, instance, battle_event):
+                data = loads_json(battle_event.payload_json, {})
+                battle_event.payload_json = dumps_json(dict(data, leader_regression=change))
+        if turn_number == battle.turn_number and (mirror := mirror_gain(
+            EffectOperationExecutor(self.db), battle_event, instance, definition, layers_before,
+        )):
+            data = loads_json(battle_event.payload_json, {})
+            battle_event.payload_json = dumps_json(dict(data, mirror_gain=mirror))
         self._attach_snapshot_to_event(battle_event, payload.battle_id, turn_number)
         if commit:
             self.db.commit()
@@ -192,6 +237,8 @@ class BattleEffectService:
             raise LookupError(f"状态实例不存在：{instance_id}")
         battle = self._require_battle(instance.battle_id)
         definition = self._require_definition(instance.effect_id)
+        if protected_buff(definition):
+            raise ValueError("特性增益不能被驱散，请更正原始触发事件")
         turn_number = payload.turn_number if payload.turn_number is not None else battle.turn_number
         event = self._create_battle_event(
             battle_id=instance.battle_id,
@@ -355,6 +402,7 @@ class BattleEffectService:
         skill_id: str | None = None,
         payload: dict | None = None,
         notes: str | None = None,
+        source: str = EventSource.MANUAL_INPUT.value,
     ) -> BattleEvent:
         """创建与状态变化关联的通用事件。"""
         event = BattleEvent(
@@ -368,8 +416,8 @@ class BattleEffectService:
             target_elf_id=target_elf_id,
             skill_id=skill_id,
             skill_confirmed=skill_id is not None,
-            source=EventSource.MANUAL_INPUT.value,
-            manual_override=True,
+            source=source,
+            manual_override=source == EventSource.MANUAL_INPUT.value,
             payload_json=dumps_json(payload or {}),
             notes=notes,
         )
@@ -394,6 +442,7 @@ class BattleEffectService:
         reason: str | None,
         source_skill_id: str | None = None,
         source_elf_id: str | None = None,
+        source: str = EventSource.MANUAL_INPUT.value,
     ) -> EffectChangeEvent:
         """创建状态变化详情事件。"""
         event = EffectChangeEvent(
@@ -417,8 +466,8 @@ class BattleEffectService:
             source_skill_id=source_skill_id,
             source_elf_id=source_elf_id,
             reason=reason,
-            source=EventSource.MANUAL_INPUT.value,
-            manual_override=True,
+            source=source,
+            manual_override=source == EventSource.MANUAL_INPUT.value,
         )
         self.db.add(event)
         self.db.flush()

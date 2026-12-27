@@ -22,6 +22,7 @@ from app.models.battle import Battle, BattleElfState, BattleSkillSlot
 from app.models.effect import BattleEffectInstance, BattleEffectSnapshot
 from app.models.event import BattleEvent, EffectChangeEvent, ResourceChangeEvent
 from app.models.static import EffectDefinition, ElfDefinition, SkillDefinition
+from app.services.effect_operation_executor import EffectOperationExecutor
 from app.utils.json import dumps_json, loads_json
 
 
@@ -121,6 +122,116 @@ def test_skill_use_applies_starfall_mark_to_enemy_side(
         assert snapshot is not None
         snapshot_items = loads_json(snapshot.full_snapshot_json, [])
         assert snapshot_items[0]["effect_id"] == "effect_starfall_mark"
+
+
+def test_next_attack_power_is_persisted_as_one_shot_skill_modifier(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """下一次攻击威力修正进入统一状态表，并带有一次性消费次数。"""
+    client, session_factory = api_client
+    with session_factory() as session:
+        _seed_battle_with_starfall_skill(session, skill_id="skill_next_attack", layers=1)
+        skill = session.get(SkillDefinition, "skill_next_attack")
+        assert skill is not None
+        skill.effect_operations_json = dumps_json([
+            {
+                "op_type": "next_attack_power",
+                "target": "actor_side",
+                "mode": "add",
+                "value": 20,
+            }
+        ])
+        session.commit()
+
+    response = client.post(
+        "/api/v1/battles/battle_ops/events",
+        json={
+            "turn_number": 1,
+            "event_type": BattleEventType.SKILL_USE.value,
+            "actor_side": "self",
+            "actor_elf_id": "elf_self",
+            "target_side": "enemy",
+            "target_elf_id": "elf_enemy",
+            "skill_id": "skill_next_attack",
+            "skill_confirmed": True,
+            "skill_completion": "completed",
+        },
+    )
+    assert response.status_code == 201
+    payload = loads_json(response.json()["payload_json"], {})
+    assert payload["effect_operation_results"][0]["operation"] == "next_attack_power"
+    with session_factory() as session:
+        instance = session.scalar(
+            select(BattleEffectInstance).where(
+                BattleEffectInstance.battle_id == "battle_ops",
+                BattleEffectInstance.effect_id == "effect_skill_next_attack_power_add_once",
+            )
+        )
+        assert instance is not None
+        assert instance.layers == 20
+        assert instance.remaining_uses == 1
+
+
+def test_self_leave_battlefield_records_manual_replacement(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """自身离场只记录待处理事实，不替玩家猜测替补。"""
+    client, session_factory = api_client
+    with session_factory() as session:
+        _seed_battle_with_starfall_skill(session, skill_id="skill_self_leave", layers=1)
+        skill = session.get(SkillDefinition, "skill_self_leave")
+        assert skill is not None
+        skill.effect_operations_json = dumps_json([{"op_type": "self_leave_battlefield"}])
+        session.commit()
+
+    response = client.post(
+        "/api/v1/battles/battle_ops/events",
+        json={
+            "turn_number": 1,
+            "event_type": BattleEventType.SKILL_USE.value,
+            "actor_side": "self",
+            "actor_elf_id": "elf_self",
+            "target_side": "enemy",
+            "target_elf_id": "elf_enemy",
+            "skill_id": "skill_self_leave",
+            "skill_confirmed": True,
+            "skill_completion": "completed",
+        },
+    )
+    assert response.status_code == 201
+    payload = loads_json(response.json()["payload_json"], {})
+    assert payload["self_leave_battlefield"]["replacement_selection"] == "manual"
+
+
+def test_heal_from_damage_reduced_uses_actual_segment_value(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """减伤转治疗只读取当前伤害段的实测减免值，并向下取整。"""
+    _, session_factory = api_client
+    with session_factory() as session:
+        _seed_battle_with_starfall_skill(session, skill_id="skill_reduced_heal", layers=1)
+        event = BattleEvent(
+            event_id="event_reduced_heal",
+            battle_id="battle_ops",
+            turn_number=1,
+            event_type=BattleEventType.DAMAGE.value,
+            actor_side="enemy",
+            actor_elf_id="elf_enemy",
+            target_side="self",
+            target_elf_id="elf_self",
+            payload_json=dumps_json({"damage_reduced": 37}),
+        )
+        session.add(event)
+        session.flush()
+        session.get(BattleElfState, "state_self").current_hp_value = 400
+        result = EffectOperationExecutor(session).execute_operations_for_event(
+            event,
+            [{"op_type": "heal_from_damage_reduced", "target": "target_side", "percent": 50}],
+        )
+        assert result[0]["status"] == "executed"
+        assert result[0]["heal_value"] == 18
+        assert session.get(BattleElfState, "state_self").current_hp_value == 418
+        assert session.get(BattleElfState, "state_enemy").current_hp_value == 500
 
 
 def test_strength_amplification_applies_ten_physical_attack_layers(
@@ -274,7 +385,9 @@ def test_dedicated_skill_event_endpoint_executes_operations(
     assert body["turn_number"] == 1
     assert body["event_type"] == BattleEventType.SKILL_USE.value
     payload = loads_json(body["payload_json"], {})
-    assert payload["condition_flags"] == {"response_defense_success": True}
+    assert payload["condition_flags"]["response_defense_success"] is True
+    assert payload["condition_flags"]["burst_active"] is False
+    assert payload["condition_flags"]["burst_triggered"] is False
     assert payload["effect_operation_results"][0]["status"] == "executed"
     assert body["snapshot_id"]
 
@@ -288,6 +401,76 @@ def test_dedicated_skill_event_endpoint_executes_operations(
         assert instance is not None
         assert instance.owner_side == "enemy"
         assert instance.layers == 4
+
+
+def test_dedicated_skill_event_captures_completion_and_poison_immunity_facts(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """工作台提交的整招完成和目标免疫事实应进入事件载荷并绑定快照。"""
+    client, session_factory = api_client
+    with session_factory() as session:
+        _seed_battle_with_starfall_skill(session, skill_id="skill_projection", layers=1)
+        session.commit()
+
+    response = client.post(
+        "/api/v1/battles/battle_ops/skill-events",
+        json={
+            "actor_side": "self",
+            "actor_elf_id": "elf_self",
+            "target_side": "enemy",
+            "target_elf_id": "elf_enemy",
+            "skill_id": "skill_projection",
+            "skill_confirmed": True,
+            "skill_completion": "completed",
+            "target_poison_immunity": False,
+            "hit_count": 1,
+            "hit_index": 1,
+            "hit_result": "connected",
+            "hit_damage": 23,
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    payload = loads_json(body["payload_json"], {})
+    assert payload["skill_completion"] == "completed"
+    assert payload["target_poison_immunity"] is False
+    assert payload["hit_damage"] == 23
+    assert body["snapshot_id"]
+
+
+def test_damage_event_captures_completion_and_poison_immunity_facts(
+    api_client: tuple[TestClient, sessionmaker[Session]],
+) -> None:
+    """伤害录入也要保留整招事实，方便后续按快照解释预演。"""
+    client, session_factory = api_client
+    with session_factory() as session:
+        _seed_battle_with_starfall_skill(session, skill_id="skill_projection", layers=1)
+        session.commit()
+
+    response = client.post(
+        "/api/v1/battles/battle_ops/damage-events",
+        json={
+            "attacker_side": "self",
+            "attacker_elf_id": "elf_self",
+            "defender_side": "enemy",
+            "defender_elf_id": "elf_enemy",
+            "skill_id": "skill_projection",
+            "skill_confirmed": True,
+            "skill_completion": "interrupted",
+            "target_poison_immunity": True,
+            "damage_display_type": "single_damage",
+            "damage_value": 10,
+            "sync_observation": False,
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    payload = loads_json(body["battle_event"]["payload_json"], {})
+    assert payload["skill_completion"] == "interrupted"
+    assert payload["target_poison_immunity"] is True
+    assert body["snapshot_id"]
 
 
 def test_skill_use_adds_layers_to_existing_starfall_mark(

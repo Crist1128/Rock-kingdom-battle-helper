@@ -79,8 +79,7 @@ SKILL_CATEGORY_MAP: dict[str, str] = {
     "物攻": "physical",
     "魔攻": "magic",
     "状态": "status",
-    # 后端枚举目前没有 defense，防御类技能按 status 入库，并保留 raw_category/tags。
-    "防御": "status",
+    "防御": "defense",
 }
 
 STAT_FIELD_MAP = {

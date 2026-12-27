@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, CloudSun, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { effectRuleHint } from "@/lib/effectLayerSummary";
+import { effectIconUrl } from "@/lib/effectIcon";
 import { cn, safeJsonParse, sideName } from "@/lib/utils";
 import type {
-  BattleEffectInstanceDict, BattleElfStateDict, BattleOut, EffectDefinitionOut, Side,
+  BattleEffectInstanceDict, BattleElfStateDict, BattleOut, DedicationKind, EffectDefinitionOut, Side,
 } from "@/types/api";
 import { useBattleEffects } from "./useBattleEffects";
 
@@ -41,19 +42,31 @@ export function BattleEffectBar({ battle, elf, effects, disabled }: {
   effects: BattleEffectInstanceDict[];
   disabled: boolean;
 }) {
-  const { definitions, applyMutation, removeMutation, clearLayersMutation } =
+  const { definitions, applyMutation, removeMutation, clearLayersMutation, dedicationMutation } =
     useBattleEffects(battle.battle_id, battle.turn_number);
   const [group, setGroup] = useState<Group | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [amount, setAmount] = useState("1");
   const [source, setSource] = useState<Side | "">("");
   const [showMoreModifiers, setShowMoreModifiers] = useState(false);
+  const [showDedicationInput, setShowDedicationInput] = useState(false);
+  const [dedicationAllocation, setDedicationAllocation] = useState<Record<DedicationKind, string>>({
+    power: "0", hits: "0", poison: "0", energy: "0", lifesteal: "0",
+  });
   const defs = definitions.data ?? [];
   const visible = effects.filter((item) => item.is_active !== false && (elf
     ? item.owner_side === elf.side && (item.owner_scope === "side" ||
       (item.owner_scope === "elf" && item.owner_elf_id === elf.elf_id))
     : item.owner_scope === "field" && item.category === "weather" && (item.field_id ?? "main") === "main"));
-  const choices = defs.filter((def) => groupOf(def) === group);
+  const missingTrait = visible.find((item) => (item.effect_id.startsWith("effect_trait_")
+    || item.effect_id.startsWith("effect_skill_permanent_") || item.effect_id === "effect_induction"
+    || item.effect_id.startsWith("weather_"))
+    && !defs.some((def) => def.effect_id === item.effect_id))?.effect_id;
+  const { refetch, isSuccess } = definitions;
+  useEffect(() => {
+    if (missingTrait && isSuccess) void refetch();
+  }, [missingTrait, isSuccess, refetch]);
+  const choices = defs.filter((def) => groupOf(def) === group && !def.effect_id.startsWith("effect_trait_"));
   if (group === "属性") choices.sort((a, b) => statPosition(a) - statPosition(b));
   const statChoices = choices.filter((def) => def.category === "stat_modifier");
   const skillChoices = choices.filter((def) => def.category !== "stat_modifier");
@@ -67,6 +80,13 @@ export function BattleEffectBar({ battle, elf, effects, disabled }: {
   const valid = Number.isSafeInteger(layers) && layers > 0;
   const next = layers + (additive ? current?.layers ?? 0 : 0);
   const error = applyMutation.error ?? removeMutation.error ?? clearLayersMutation.error;
+  const dedicationTotal = Object.values(dedicationAllocation).reduce((sum, value) => {
+    const parsed = Number(value);
+    return sum + (Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0);
+  }, 0);
+  const dedicationLabels: Record<DedicationKind, string> = {
+    power: "威力 +20", hits: "连击 +1", poison: "中毒 +2层", energy: "能耗 -2", lifesteal: "吸血 10%",
+  };
   const close = () => setGroup(null);
   function open(nextGroup: Group, def?: EffectDefinitionOut) {
     setGroup(nextGroup);
@@ -113,7 +133,61 @@ export function BattleEffectBar({ battle, elf, effects, disabled }: {
               disabled={disabled || definitions.isPending} onClick={() => open("队伍")}><Plus size={12} />队伍印记</Button>}
           </>
         )}
+        {elf && <Button type="button" size="sm" variant="outline" className="h-6 px-1.5"
+          disabled={disabled} aria-expanded={showDedicationInput}
+          onClick={() => setShowDedicationInput((shown) => !shown)}>
+          奉献 {showDedicationInput ? "收起" : "手动录入"}
+        </Button>}
       </div>
+      {elf && showDedicationInput && (
+        <fieldset disabled={disabled || dedicationMutation.isPending}
+          className="space-y-2 rounded-lg border border-info/30 bg-info/5 p-2">
+          <legend className="px-1 text-xs font-semibold">记录{sideName(elf.side)}本局已确认的随机奉献</legend>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            奉献类别需要根据局内画面手动确认。此处不会根据技能名称或局外数据猜测；以后识屏也会先填入待确认内容。
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {(Object.keys(dedicationLabels) as DedicationKind[]).map((kind) => (
+              <label key={kind} className="space-y-1 text-[11px] text-muted-foreground">
+                <span>{dedicationLabels[kind]}</span>
+                <Input type="number" min={0} max={99} step={1} aria-label={dedicationLabels[kind]}
+                  className="h-7 px-2 text-xs" value={dedicationAllocation[kind]}
+                  onChange={(event) => setDedicationAllocation((current) => ({
+                    ...current, [kind]: event.target.value,
+                  }))} />
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">本次总层数 {dedicationTotal}</span>
+            <Button type="button" size="sm" className="h-7 px-2"
+              disabled={dedicationTotal < 1 || dedicationTotal > 99 ||
+                (Object.values(dedicationAllocation).some((value) => {
+                  const parsed = Number(value);
+                  return !Number.isSafeInteger(parsed) || parsed < 0 || parsed > 99;
+                }))}
+              onClick={() => dedicationMutation.mutate({
+                battleId: battle.battle_id,
+                payload: {
+                  side: elf.side,
+                  expected_layers: dedicationTotal,
+                  allocations: (Object.keys(dedicationLabels) as DedicationKind[])
+                    .map((kind) => ({ kind, layers: Number(dedicationAllocation[kind]) }))
+                    .filter((item) => item.layers > 0),
+                  source: "manual",
+                  confirmed: true,
+                  notes: "战斗工作台手动确认随机奉献分配",
+                },
+              }, { onSuccess: () => {
+                setShowDedicationInput(false);
+                setDedicationAllocation({ power: "0", hits: "0", poison: "0", energy: "0", lifesteal: "0" });
+              } })}>
+              {dedicationMutation.isPending ? "记录中…" : "确认并记录"}
+            </Button>
+            {dedicationMutation.error && <span role="alert" className="text-xs text-destructive">{dedicationMutation.error.message}</span>}
+          </div>
+        </fieldset>
+      )}
       {group && (
         <fieldset disabled={disabled} className="min-w-0 space-y-2 rounded-lg border bg-background/80 p-2"
           onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
@@ -162,6 +236,11 @@ export function BattleEffectBar({ battle, elf, effects, disabled }: {
                 {current && " · 当前 " + current.layers + " 层"}
                 <div>{effectRuleHint(selected, defs)}</div>
               </div>
+              {selected.effect_id.startsWith("effect_trait_") ? (
+                <p className="text-xs text-muted-foreground">
+                  特性增益 · 不可驱散、窃取或传递 · {selected.clear_on_switch ? "离场清除" : "离场保留"}
+                </p>
+              ) : <>
               {!refresh && selected.max_layers !== 1 && (
                 <div className="flex flex-wrap items-center gap-1">
                   {additive && current ? "变动层数" : "层数"}
@@ -199,6 +278,7 @@ export function BattleEffectBar({ battle, elf, effects, disabled }: {
                 {current && <Button type="button" size="sm" className="h-7 px-2" variant="destructive"
                   onClick={() => removeMutation.mutate(current.instance_id, { onSuccess: close })}>移除</Button>}
               </div>
+              </>}
               {error && <div role="alert" className="text-destructive">{error.message}</div>}
             </>
           )}
@@ -224,6 +304,7 @@ function EffectChoice({ def, selectedId, onSelect }: {
   selectedId: string;
   onSelect: () => void;
 }) {
+  const icon = effectIconUrl(def.effect_id, def.effect_name);
   return (
     <Button
       type="button"
@@ -237,6 +318,7 @@ function EffectChoice({ def, selectedId, onSelect }: {
       aria-pressed={selectedId === def.effect_id}
       onClick={onSelect}
     >
+      {icon && <img src={icon} alt="" className="mr-1 h-4 w-4 shrink-0 object-contain" />}
       {shortName(def)}
     </Button>
   );

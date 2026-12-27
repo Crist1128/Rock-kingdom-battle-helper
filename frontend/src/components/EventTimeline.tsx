@@ -112,6 +112,7 @@ function CombatLogRow({ event }: { event: BattleEventOut }) {
           </span>
         ) : null}
       </div>
+      <ManaDetails payload={payload} voided={event.is_voided} />
       {ruleConflicts.length > 0 ? (
         <div className="ml-5 text-warning">
           规则冲突：
@@ -122,6 +123,31 @@ function CombatLogRow({ event }: { event: BattleEventOut }) {
       ) : null}
     </div>
   );
+}
+
+/** 只解释事件冻结的修正，避免用后来换上的精灵反推当时的扣心。 */
+function ManaDetails({ payload, voided }: { payload: Record<string, unknown>; voided?: boolean }) {
+  if (voided || !Array.isArray(payload.mana_losses)) return null;
+  return payload.mana_losses.filter(isRecord).map((item, index) => {
+    if ((item.side !== "self" && item.side !== "enemy") || typeof item.amount !== "number") return null;
+    const reason: string[] = [];
+    if (item.base === 4) {
+      reason.push("御驾亲征固定扣 4");
+    } else if (item.base === 1) {
+      reason.push("基础 1");
+      if (item.victim_modifier === -1) reason.push("诈死 −1");
+      if (item.victim_modifier === 1) reason.push(String(item.victim_trait || "力竭特性") + " +1");
+      if (item.attacker_modifier === 1) reason.push(String(item.attacker_trait || "击败特性") + " +1");
+    }
+    return (
+      <div key={index} className="my-1 flex flex-wrap items-baseline gap-x-2 text-xs">
+        <span className={cn("font-semibold", item.side === "self" ? "text-self" : "text-enemy")}>
+          {sideName(item.side)}{item.amount ? "魔力 −" + item.amount : "未损失魔力"}
+        </span>
+        <span className="text-muted-foreground">{reason.join(" · ")}</span>
+      </div>
+    );
+  });
 }
 
 function FullTimeline({
@@ -170,6 +196,7 @@ function FullTimeline({
                     <span>技能：{compactId(item.event.skill_id)}</span>
                     <span>快照：{compactId(item.event.snapshot_id)}</span>
                   </div>
+                  <ManaDetails payload={payload} voided={item.event.is_voided} />
                   {ruleConflicts.length > 0 ? (
                     <div className="mt-2 rounded-lg border border-warning/25 bg-warning/10 p-2 text-xs text-warning">
                       规则冲突：

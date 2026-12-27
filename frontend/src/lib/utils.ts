@@ -211,6 +211,7 @@ export function skillCategoryName(key?: string | null) {
   const names: Record<string, string> = {
     physical: "物理",
     magic: "魔法",
+    defense: "防御",
     status: "状态",
     special: "特殊",
   };
@@ -268,6 +269,7 @@ export function eventTypeName(type?: string | null) {
     combo_damage: "连击伤害",
     heal: "治疗",
     energy_change: "能量变化",
+    mana_set: "魔力校正",
     effect_apply: "施加状态",
     effect_remove: "移除状态",
     switch_elf: "切换精灵",

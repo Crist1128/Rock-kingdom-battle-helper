@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
 import { effectRuleHint } from "@/lib/effectLayerSummary";
-import type { BattleEffectInstanceDict, BattleOut, EffectDefinitionOut } from "@/types/api";
+import type { BattleEffectInstanceDict, BattleOut, DedicationSubmitOut, EffectDefinitionOut } from "@/types/api";
 import { BattleEffectBar } from "./BattleEffectBar";
 import { damageBreakdown } from "./damageDisplay";
 
@@ -122,5 +122,25 @@ describe("常驻状态栏", () => {
     expect(screen.queryByText("能耗减少")).toBeNull();
     fireEvent.click(screen.getByText("更多修正（能耗等）"));
     expect(screen.getByText("能耗减少")).toBeTruthy();
+  });
+
+  it("随机奉献只按用户录入的分配提交，并要求按下确认", async () => {
+    const submit = vi.spyOn(api.battles, "submitRandomDedication").mockResolvedValue({
+      battle_id: "match", side: "self", counts: [], source: "manual", effect_instance_ids: [],
+    } satisfies DedicationSubmitOut);
+    setup();
+    fireEvent.click(screen.getByText("奉献 手动录入"));
+    expect(screen.getByText(/不会根据技能名称或局外数据猜测/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("威力 +20"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("吸血 10%"), { target: { value: "1" } });
+    fireEvent.click(screen.getByText("确认并记录"));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit.mock.calls[0]).toMatchObject([
+      "match",
+      {
+        side: "self", expected_layers: 3, confirmed: true, source: "manual",
+        allocations: [{ kind: "power", layers: 2 }, { kind: "lifesteal", layers: 1 }],
+      },
+    ]);
   });
 });

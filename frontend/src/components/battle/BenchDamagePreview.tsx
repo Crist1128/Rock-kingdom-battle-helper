@@ -60,6 +60,8 @@ export function BenchDamagePreview({ slot, elves, refreshing }: {
                   <KnockoutBadge knockout={knockout} incoming={incoming} />
                   <div className="min-w-14 text-right">
                     {percent !== null && <strong className="block text-sm">{percent}%</strong>}
+                    {target?.wish_response_percent != null &&
+                      <span className="block text-xs text-primary">应对状态 {target.wish_response_percent}%</span>}
                     {total !== null && <span className="text-[11px] text-muted-foreground">{total} HP</span>}
                   </div>
                 </>}

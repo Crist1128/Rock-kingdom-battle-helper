@@ -1,0 +1,244 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "energy_gain",
+            "listen": "used_slot",
+            "operation": "energy_gain",
+            "params": {
+              "amount": 4
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "effect_magic_attack_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_magic_attack_up_layered",
+              "layers": 7
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_e89bd4ef10",
+        "kind": "skill",
+        "name": "氧输送",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "element": "grass",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己回复4能量，并获得魔攻+70%。",
+          "source_key": "skill_000348",
+          "topics": [
+            "能量与能耗",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/氧输送"
+      },
+      "legacy_description": "自己回复4能量，并获得魔攻+70%。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "energy",
+          "change_type": "gain",
+          "value_type": "value",
+          "value": 4,
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        },
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_magic_attack_up_layered",
+          "target": "actor_side",
+          "layers": 7,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill.",
+          "standardized_from_effect_id": "effect_magic_attack_up_70"
+        }
+      ],
+      "legacy_damage_rule_json": "{\"manual_review\": {\"status\": \"structured\", \"notes\": \"Manual review: executable direct effect is structured; no unsupported branch remains except documented runtime context.\", \"source\": \"manual_review_20260612_04\", \"reviewed_at\": \"2026-06-12\"}}",
+      "legacy_effect_ids": [
+        "effect_magic_attack_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_skill_power_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_skill_power_up_layered",
+              "layers": 4
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "switch_effect_skill_power_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_skill_power_up_layered",
+              "layers": 5,
+              "when": {
+                "kind": "opponent_switched"
+              }
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_f1217099a9",
+        "kind": "skill",
+        "name": "提气",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "element": "fighting",
+            "energy": 4,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得全技能威力+40，若敌方本回合更换精灵，额外获得威力+50。",
+          "source_key": "skill_000681",
+          "topics": [
+            "天气与回合",
+            "入场与离场",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/提气"
+      },
+      "legacy_description": "自己获得全技能威力+40，若敌方本回合更换精灵，额外获得威力+50。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_skill_power_up_layered",
+          "target": "actor_side",
+          "layers": 4,
+          "timing": "on_skill_use",
+          "notes": "All-skill power +40 as 4 layers of +10."
+        },
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_skill_power_up_layered",
+          "target": "actor_side",
+          "layers": 5,
+          "condition": "enemy_switched_this_turn",
+          "timing": "on_skill_use",
+          "notes": "If enemy switched this turn, add +50 as 5 layers of +10."
+        }
+      ],
+      "legacy_damage_rule_json": "{\"manual_review\": {\"status\": \"structured\", \"notes\": \"Implemented skill-power layered state: base +4 layers; if enemy switched this turn, add another +5 layers.\", \"source\": \"manual_skill_rule_batch_importer\", \"reviewed_at\": \"2026-06-11\", \"future_hooks\": [{\"hook_type\": \"all_skill_power_modifier\", \"target\": \"actor_side\", \"power_add\": 40, \"status\": \"reserved\"}, {\"hook_type\": \"all_skill_power_modifier\", \"target\": \"actor_side\", \"power_add\": 50, \"trigger\": \"enemy_switched_this_turn\", \"status\": \"reserved\"}]}}",
+      "legacy_effect_ids": [
+        "effect_skill_power_up_layered"
+      ],
+      "conditions": {
+        "opponent_switched": true
+      }
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_magic_attack_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_magic_attack_up_layered",
+              "layers": 3,
+              "when": {
+                "kind": "opponent_effect",
+                "per_unit": true,
+                "subject": "effect_poison"
+              }
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_6899ed83ec",
+        "kind": "skill",
+        "name": "以毒攻毒",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "element": "poison",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方每有1层中毒效果，自己获得魔攻+30%。",
+          "source_key": "skill_000618",
+          "topics": [
+            "属性与攻防",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/以毒攻毒"
+      },
+      "legacy_description": "敌方每有1层中毒效果，自己获得魔攻+30%。",
+      "legacy_operations": [
+        {
+          "op_type": "dynamic_apply_effect",
+          "effect_id": "effect_magic_attack_up_layered",
+          "target": "self",
+          "layers_from": "opponent_existing_effect_layers",
+          "source_effect_id": "effect_poison",
+          "layers_multiplier": 3,
+          "timing": "on_skill_use",
+          "notes": "敌方每1层中毒转为自己3层魔攻增加；标准层数每层魔攻+10%。",
+          "standardized_from_effect_id": "effect_magic_attack_up_30"
+        }
+      ],
+      "legacy_damage_rule_json": "{\"status\": \"no_direct_damage\", \"damage_type\": \"status_only\", \"raw_description\": \"敌方每有1层中毒，自己获得魔攻+30%。\", \"source\": \"manual_review_20260611\", \"manual_review\": {\"status\": \"structured\", \"notes\": \"已接入动态层数读取：按敌方当前中毒层数，自己获得等量×3 的魔攻增加层数，每层标准属性修正为 10%。\", \"source\": \"manual_skill_rule_batch_importer\", \"reviewed_at\": \"2026-06-11\"}}",
+      "legacy_effect_ids": [
+        "effect_magic_attack_up_layered",
+        "effect_poison"
+      ],
+      "opponent_effects": [
+        {
+          "effect_id": "effect_poison",
+          "layers": 2
+        }
+      ]
+    }
+  ]
+}

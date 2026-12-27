@@ -1,0 +1,104 @@
+"""奉献局内确认服务。
+
+随机奉献的类别来自本局画面，静态规则无法推断。该服务只接受玩家或 OCR
+确认后的分配，把五类层数作为队伍侧统一状态保存，并由现有快照链记录事实。
+"""
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.battle_engine.dedication import (
+    DEDICATION_EFFECT_IDS,
+    RandomDedicationInput,
+    apply_random_dedication,
+    snapshot_from_effects,
+)
+from app.battle_engine.schema import DedicationSnapshot
+from app.core.enums import EventSource
+from app.models.battle import Battle
+from app.models.effect import BattleEffectInstance
+from app.schemas.dedication import DedicationSubmitOut, RandomDedicationSubmitInput
+from app.schemas.effect import EffectApplyInput
+from app.services.effect_service import BattleEffectService
+
+
+class DedicationService:
+    """写入已确认的随机奉献，并复用统一状态实例和快照。"""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+
+    def submit_random(
+        self, battle_id: str, payload: RandomDedicationSubmitInput
+    ) -> DedicationSubmitOut:
+        battle = self.db.get(Battle, battle_id)
+        if battle is None or battle.deleted_at is not None:
+            raise LookupError(f"战斗不存在：{battle_id}")
+        if battle.phase in {"finished", "archived"}:
+            raise ValueError("已结束或已归档的战斗不能录入奉献")
+
+        result = RandomDedicationInput(
+            expected_layers=payload.expected_layers,
+            allocations=tuple(
+                {"kind": item.kind, "layers": item.layers} for item in payload.allocations
+            ),
+            source=payload.source,
+            confirmed=payload.confirmed,
+        )
+        result.validate_complete()
+        effects = self._active_effects(battle_id)
+        current = snapshot_from_effects(effects, owner_side=payload.side) or DedicationSnapshot()
+        merged = apply_random_dedication(current, result)
+        source = (
+            EventSource.AUTO_RECOGNITION.value
+            if payload.source == "ocr"
+            else EventSource.MANUAL_INPUT.value
+        )
+        service = BattleEffectService(self.db)
+        try:
+            for item in payload.allocations:
+                service.apply_effect(
+                    EffectApplyInput(
+                        battle_id=battle_id,
+                        effect_id=DEDICATION_EFFECT_IDS[item.kind],
+                        owner_scope="side",
+                        owner_side=payload.side,
+                        turn_number=battle.turn_number,
+                        layers=item.layers,
+                        source=source,
+                        notes=payload.notes or "随机奉献已确认",
+                    ),
+                    commit=False,
+                )
+            self.db.commit()
+        except Exception:
+            # 一次随机分配可能包含多个类别，必须一起成功或一起撤销。
+            self.db.rollback()
+            raise
+        effects = self._active_effects(battle_id)
+        latest = self.db.get(Battle, battle_id).current_snapshot_id
+        snapshot = snapshot_from_effects(effects, owner_side=payload.side) or merged
+        return DedicationSubmitOut(
+            battle_id=battle_id,
+            side=payload.side,
+            counts=[item.model_dump() for item in snapshot.counts],
+            source=payload.source,
+            latest_snapshot_id=latest,
+            effect_instance_ids=[
+                item.instance_id
+                for item in effects
+                if item.owner_scope == "side"
+                and item.owner_side == payload.side
+                and item.effect_id in DEDICATION_EFFECT_IDS.values()
+            ],
+        )
+
+    def _active_effects(self, battle_id: str) -> list[BattleEffectInstance]:
+        return list(
+            self.db.scalars(
+                select(BattleEffectInstance).where(
+                    BattleEffectInstance.battle_id == battle_id,
+                    BattleEffectInstance.is_active.is_(True),
+                )
+            ).all()
+        )

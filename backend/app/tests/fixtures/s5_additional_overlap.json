@@ -1,0 +1,143 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_physical_defense_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_defense_up_layered",
+              "layers": 10,
+              "when": {
+                "kind": "opponent_switched"
+              }
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_8392758730",
+        "kind": "skill",
+        "name": "砂石冲撞",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "element": "earth",
+            "energy": 3,
+            "hits": 1,
+            "power": 80,
+            "reduction": null
+          },
+          "description": "造成物伤，若敌方本回合更换精灵，自己获得物防+100%。",
+          "source_key": "skill_000529",
+          "topics": [
+            "天气与回合",
+            "入场与离场",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/砂石冲撞"
+      },
+      "legacy_description": "造成物伤，若敌方本回合更换精灵，自己获得物防+100%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "target_switched_this_turn",
+          "timing": "after_damage_or_skill_use",
+          "effect_id": "effect_physical_defense_up_layered",
+          "layers": 10,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_magic_attack_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_magic_attack_up_layered",
+              "layers": 9
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "switch_effect_speed_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_speed_up_layered",
+              "layers": 7,
+              "when": {
+                "kind": "opponent_switched"
+              }
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_8f1cc84ca8",
+        "kind": "skill",
+        "name": "嘲弄",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "ghost",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得魔攻+90%，若敌方本回合更换精灵，自己获得速度+70。",
+          "source_key": "skill_000756",
+          "topics": [
+            "先手与速度",
+            "天气与回合",
+            "入场与离场",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/嘲弄"
+      },
+      "legacy_description": "自己获得魔攻+90%，若敌方本回合更换精灵，自己获得速度+70。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_magic_attack_up_layered",
+          "target": "actor_side",
+          "layers": 9,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "自己获得魔攻+90%。",
+          "standardized_from_effect_id": "effect_magic_attack_up_90"
+        },
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_speed_up_layered",
+          "target": "actor_side",
+          "layers": 7,
+          "condition": "enemy_switched_this_turn",
+          "timing": "on_skill_use",
+          "notes": "敌方本回合更换精灵时自己获得速度+70。",
+          "standardized_from_effect_id": "effect_speed_up_70"
+        }
+      ]
+    }
+  ]
+}

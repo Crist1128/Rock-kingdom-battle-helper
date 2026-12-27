@@ -1,0 +1,722 @@
+{
+  "source": "S5/analysis.58 与 analysis.73 只读盘点的十项直接交集",
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_burn",
+              "layers": 4
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "add_layers_1",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_burn",
+              "layers": 4,
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "current_attack",
+            "listen": "used_slot",
+            "operation": "current_attack",
+            "params": {
+              "field": "power",
+              "mode": "multiply",
+              "response": "status",
+              "value": 2
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "source_slot"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_104730f830",
+        "kind": "skill",
+        "name": "炙热波动",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "fire",
+            "energy": 3,
+            "hits": 1,
+            "power": 55,
+            "reduction": null
+          },
+          "description": "造成魔伤，敌方获得4层灼烧，应对状态：本次技能威力和赋予灼烧翻倍。",
+          "source_key": "skill_000399",
+          "topics": [
+            "应对与打断",
+            "状态与印记",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/炙热波动"
+      },
+      "legacy_description": "造成魔伤，敌方获得4层灼烧，应对状态：本次技能威力和赋予灼烧翻倍。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_burn",
+          "target": "enemy_side",
+          "layers": 4,
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        },
+        {
+          "op_type": "add_layers",
+          "effect_id": "effect_burn",
+          "target": "enemy_side",
+          "layers": 4,
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "change_weather",
+            "listen": "used_slot",
+            "operation": "change_weather",
+            "params": {
+              "turns": 8,
+              "weather_id": "weather_rain"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "field"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_39736afad7",
+        "kind": "skill",
+        "name": "落雨",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "water",
+            "energy": 5,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "将天气改为雨天，持续8回合。",
+          "source_key": "skill_000428",
+          "topics": [
+            "天气与回合"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/落雨"
+      },
+      "legacy_description": "将天气改为雨天，持续8回合。",
+      "legacy_operations": [
+        {
+          "op_type": "change_weather",
+          "target": "field",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "weather_rain",
+          "layers": 1,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps.",
+          "remaining_turns": 8
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "interrupt_action",
+            "listen": "used_slot",
+            "operation": "interrupt_action",
+            "params": {
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_1538dc34b5",
+        "kind": "skill",
+        "name": "地刺",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "earth",
+            "energy": 3,
+            "hits": 1,
+            "power": 90,
+            "reduction": null
+          },
+          "description": "造成物伤，应对状态：额外打断被应对技能。",
+          "source_key": "skill_000500",
+          "topics": [
+            "应对与打断"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/地刺"
+      },
+      "legacy_description": "造成物伤，应对状态：额外打断被应对技能。",
+      "legacy_operations": [
+        {
+          "op_type": "interrupt_action",
+          "target": "responded_skill",
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "reason": "地刺应对状态成功"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "change_weather",
+            "listen": "used_slot",
+            "operation": "change_weather",
+            "params": {
+              "turns": 8,
+              "weather_id": "weather_sandstorm"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "field"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_3a6899ce4b",
+        "kind": "skill",
+        "name": "沙涌",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "earth",
+            "energy": 7,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "将天气改为沙暴，持续8回合。",
+          "source_key": "skill_000508",
+          "topics": [
+            "天气与回合"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/沙涌"
+      },
+      "legacy_description": "将天气改为沙暴，持续8回合。",
+      "legacy_operations": [
+        {
+          "op_type": "change_weather",
+          "effect_id": "weather_sandstorm",
+          "target": "field",
+          "layers": 1,
+          "remaining_turns": 8,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_defense_up_layered",
+              "layers": 7
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "add_layers_1",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_defense_up_layered",
+              "layers": 7,
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "current_attack",
+            "listen": "used_slot",
+            "operation": "current_attack",
+            "params": {
+              "field": "power",
+              "mode": "multiply",
+              "response": "status",
+              "value": 2
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "source_slot"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_e0564bd070",
+        "kind": "skill",
+        "name": "地陷",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "earth",
+            "energy": 5,
+            "hits": 1,
+            "power": 80,
+            "reduction": null
+          },
+          "description": "造成物伤，自己获得物防+70%，应对状态：本次技能威力翻倍，且物防额外+70%。",
+          "source_key": "skill_000519",
+          "topics": [
+            "应对与打断",
+            "属性与攻防",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/地陷"
+      },
+      "legacy_description": "造成物伤，自己获得物防+70%，应对状态：本次技能威力翻倍，且物防额外+70%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_physical_defense_up_layered",
+          "target": "actor_side",
+          "layers": 7,
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "自己获得物防+70%。",
+          "standardized_from_effect_id": "effect_physical_defense_up_70"
+        },
+        {
+          "op_type": "add_layers",
+          "effect_id": "effect_physical_defense_up_layered",
+          "target": "actor_side",
+          "layers": 7,
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "notes": "应对状态成功时物防额外+70%。",
+          "standardized_from_effect_id": "effect_physical_defense_up_70"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_freeze",
+              "layers": 2
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "add_layers_1",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_freeze",
+              "layers": 2,
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "current_attack",
+            "listen": "used_slot",
+            "operation": "current_attack",
+            "params": {
+              "field": "power",
+              "mode": "multiply",
+              "response": "status",
+              "value": 2
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "source_slot"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_9453a553bd",
+        "kind": "skill",
+        "name": "滚雪球",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "ice",
+            "energy": 3,
+            "hits": 1,
+            "power": 55,
+            "reduction": null
+          },
+          "description": "造成物伤，敌方获得2层冻结，应对状态：额外获得2层，本次技能威力翻倍。",
+          "source_key": "skill_000546",
+          "topics": [
+            "应对与打断",
+            "状态与印记",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/滚雪球"
+      },
+      "legacy_description": "造成物伤，敌方获得2层冻结，应对状态：额外获得2层，本次技能威力翻倍。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_freeze",
+          "target": "enemy_side",
+          "layers": 2,
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        },
+        {
+          "op_type": "add_layers",
+          "effect_id": "effect_freeze",
+          "target": "enemy_side",
+          "layers": 2,
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "change_weather",
+            "listen": "used_slot",
+            "operation": "change_weather",
+            "params": {
+              "turns": 8,
+              "weather_id": "weather_blizzard"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "field"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_7d12251b52",
+        "kind": "skill",
+        "name": "冬至",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "ice",
+            "energy": 7,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "将天气改为暴风雪，持续8回合。",
+          "source_key": "skill_000556",
+          "topics": [
+            "天气与回合"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/冬至"
+      },
+      "legacy_description": "将天气改为暴风雪，持续8回合。",
+      "legacy_operations": [
+        {
+          "op_type": "change_weather",
+          "effect_id": "weather_blizzard",
+          "target": "field",
+          "layers": 1,
+          "remaining_turns": 8,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "将天气改为暴风雪，持续8回合。"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers_1",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_freeze",
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "add_layers_2",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_freeze",
+              "layers": 4,
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "skill_morph_3",
+            "listen": "used_slot",
+            "operation": "skill_morph",
+            "params": {
+              "pool": "unresolved_freeze"
+            },
+            "phase": "after_use",
+            "revision": 3,
+            "target": "source_slot"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_a5c7f5af8d",
+        "kind": "skill",
+        "name": "寒潮",
+        "pending": [
+          "冻结相关技能的确切巧变范围待确认"
+        ],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "ice",
+            "energy": 3,
+            "hits": 1,
+            "power": 95,
+            "reduction": null
+          },
+          "description": "造成魔伤，敌方获得1层冻结，应对状态：额外获得4层冻结，巧变：冻结相关技能。",
+          "source_key": "skill_000560",
+          "topics": [
+            "应对与打断",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/寒潮"
+      },
+      "legacy_description": "造成魔伤，敌方获得1层冻结，应对状态：额外获得4层冻结，巧变：冻结相关技能。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_freeze",
+          "target": "enemy_side",
+          "layers": 1,
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "敌方获得1层冻结。"
+        },
+        {
+          "op_type": "add_layers",
+          "effect_id": "effect_freeze",
+          "target": "enemy_side",
+          "layers": 4,
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "notes": "应对状态成功时额外获得4层冻结。"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "interrupt_action",
+            "listen": "used_slot",
+            "operation": "interrupt_action",
+            "params": {
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_5e6abf2159",
+        "kind": "skill",
+        "name": "斩断",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "fighting",
+            "energy": 2,
+            "hits": 1,
+            "power": 70,
+            "reduction": null
+          },
+          "description": "造成物伤，应对状态：额外打断被应对技能。",
+          "source_key": "skill_000664",
+          "topics": [
+            "应对与打断"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/斩断"
+      },
+      "legacy_description": "造成物伤，应对状态：额外打断被应对技能。",
+      "legacy_operations": [
+        {
+          "op_type": "interrupt_action",
+          "target": "enemy_side",
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "reason": "response_status_interrupt"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "interrupt_action",
+            "listen": "used_slot",
+            "operation": "interrupt_action",
+            "params": {
+              "category": "status",
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "refund_interrupted_energy",
+            "listen": "used_slot",
+            "operation": "refund_interrupted_energy",
+            "params": {
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_d760d29c0c",
+        "kind": "skill",
+        "name": "截拳",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "fighting",
+            "energy": 3,
+            "hits": 1,
+            "power": 85,
+            "reduction": null
+          },
+          "description": "造成物伤，应对状态：造成打断，回复被打断技能能耗的能量。",
+          "source_key": "skill_000667",
+          "topics": [
+            "应对与打断",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/截拳"
+      },
+      "legacy_description": "造成物伤，应对状态：额外造成打断，回复该技能能耗的能量。",
+      "legacy_operations": [
+        {
+          "op_type": "interrupt_action",
+          "target": "responded_skill",
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "reason": "截拳应对状态成功"
+        },
+        {
+          "op_type": "resource_change",
+          "resource_type": "energy",
+          "change_type": "gain",
+          "target": "actor_side",
+          "value_from": "responded_skill_energy_cost",
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use"
+        }
+      ]
+    }
+  ]
+}

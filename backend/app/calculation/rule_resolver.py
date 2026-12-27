@@ -45,6 +45,8 @@ class RuleResolver:
         self,
         context: DamageFormulaContext,
         payload: dict[str, Any] | None = None,
+        *,
+        frozen_slot: dict[str, Any] | None = None,
     ) -> DamageFormulaContext:
         """解析普通攻击伤害所需的规则字段。
 
@@ -57,7 +59,13 @@ class RuleResolver:
 
         details: dict[str, Any] = {}
         self._fill_skill_definition(context, details)
-        self._fill_runtime_skill_slot(context, details)
+        if frozen_slot is None:
+            self._fill_runtime_skill_slot(context, details)
+        else:
+            overridden = frozen_slot.get("current_power") is not None
+            if overridden:
+                context.base_power = frozen_slot["current_power"]
+            details["skill_slot_runtime"] = dict(frozen_slot, base_power_overridden=overridden)
         self._fill_element_types(context, payload, details)
         details.update(self.hit_rule_resolver.resolve_hit_rule(context, payload))
         self._load_attack_skill_response_rule(context, payload, details)
@@ -67,6 +75,10 @@ class RuleResolver:
         self._resolve_type_multiplier(context, payload, details)
         details.update(self.modifier_resolver.resolve_formula_modifiers(context, payload))
 
+        if "conditional_trait_stats" in context.rule_resolution_details:
+            details["conditional_trait_stats"] = context.rule_resolution_details[
+                "conditional_trait_stats"
+            ]
         context.rule_resolution_enabled = True
         context.rule_resolution_details = details
         return context
@@ -85,7 +97,7 @@ class RuleResolver:
             return
 
         if context.skill_category is None:
-            context.skill_category = skill.skill_category
+            context.skill_category = skill.battle_category
         if context.base_power is None:
             context.base_power = skill.base_power
         if context.skill_element_type is None:
@@ -93,7 +105,7 @@ class RuleResolver:
         details["skill_definition"] = {
             "skill_id": skill.skill_id,
             "element_type": skill.element_type,
-            "skill_category": skill.skill_category,
+            "skill_category": skill.battle_category,
             "base_power": skill.base_power,
         }
 

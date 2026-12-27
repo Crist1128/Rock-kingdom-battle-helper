@@ -54,7 +54,9 @@ def list_skills(
         GET /api/v1/skills?q=火&limit=10
     """
     # 构建基础查询，排除已软删除的记录
-    stmt = select(SkillDefinition).where(SkillDefinition.deleted_at.is_(None))
+    stmt = select(SkillDefinition).where(
+        SkillDefinition.deleted_at.is_(None), ~SkillDefinition.skill_id.startswith("core_wish_")
+    )
 
     # 如果有搜索关键词，添加模糊匹配条件
     if q:

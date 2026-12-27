@@ -84,6 +84,48 @@ describe("工作台伤害预览", () => {
     expect(onSelect).toHaveBeenCalledWith(slot);
   });
 
+  it("仅在存在特性费用修正时展示来源与变化", () => {
+    render(card(false, {
+      ...slot,
+      effective_energy_cost: 4,
+      trait_energy_cost_modifier: {
+        energy_cost_delta: 1,
+        items: [{ source: "冰封", scope: "opponent_all_skills", energy_cost_delta: 1 }],
+      },
+    }));
+    expect(screen.getByLabelText("特性能耗修正").textContent).toContain("冰封 +1 能耗");
+  });
+
+  it("明确展示过滤特性固定连击，冲突时提示伤害段数待确认", () => {
+    const { rerender } = render(card(false, {
+      ...slot,
+      trait_fixed_hit_count: {
+        status: "resolved", hit_count: 2,
+        items: [{ source: "无差别过滤", hit_count: 2 }],
+      },
+    }));
+    expect(screen.getByLabelText("特性固定连击数").textContent).toContain("固定连击 2 段");
+    expect(screen.getByLabelText("特性固定连击数").textContent).toContain("无差别过滤");
+    rerender(card(false, {
+      ...slot,
+      trait_fixed_hit_count: {
+        status: "conflict", hit_count: null,
+        items: [
+          { source: "无差别过滤", hit_count: 2 },
+          { source: "强制过滤", hit_count: 1 },
+        ],
+      },
+    }));
+    expect(screen.getByRole("status").textContent).toContain("固定连击特性冲突");
+  });
+
+  it("特性加成只在展开明细时出现", () => {
+    render(card(false, { ...slot, trait_hit_delta: 2 }));
+    expect(screen.queryByText(/特性加成/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "技能信息" }));
+    expect(screen.getByText("特性加成 · 连击 +2")).toBeTruthy();
+  });
+
   it.each([
     ["carried", null, "50"],
     ["recommended_virtual", null, "50"],
@@ -200,4 +242,16 @@ describe("工作台伤害预览", () => {
     expect(screen.getByText("99/99")).toBeTruthy();
     expect(container.querySelectorAll("span")).toHaveLength(count);
   });
+});
+
+
+it("四槽信息不足时展示缺失原因且不误报斩杀", () => {
+  const target: SkillDamageTargetPreview = {
+    side: "enemy", elf_id: "e", status: "formula_unavailable",
+    missing_parts: ["skill_formation"], unknown_factors: ["目标四槽单次费用未确认"],
+  };
+  const result = damageDisplay(target, { current_hp_value: 1 });
+  expect(result.reason).toBe("目标四槽单次费用未确认");
+  expect(result.total).toBeNull();
+  expect(result.knockout).toBe("unknown");
 });

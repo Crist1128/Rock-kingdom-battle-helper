@@ -1,0 +1,524 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_speed_up_layered",
+            "listen": "used_slot",
+            "operation": "response_layers",
+            "params": {
+              "against": "defense",
+              "effect_id": "effect_speed_up_layered",
+              "layers": 8,
+              "mode": "replace",
+              "response_layers": 16
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_7d018a5a13",
+        "kind": "skill",
+        "name": "快速移动",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "normal",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得速度+80，应对防御：改为速度+160。",
+          "source_key": "skill_000279",
+          "topics": [
+            "应对与打断",
+            "先手与速度"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/快速移动"
+      },
+      "legacy_description": "自己获得速度+80，应对防御：改为速度+160。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_speed_up_layered",
+          "target": "actor_side",
+          "layers": 16,
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "notes": "应对防御成功：速度+160。"
+        },
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_speed_up_layered",
+          "target": "actor_side",
+          "layers": 8,
+          "condition": "not_response_defense_success",
+          "timing": "on_skill_use",
+          "notes": "未应对防御成功：速度+80。"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_energy_cost_up_layered",
+            "listen": "used_slot",
+            "operation": "response_layers",
+            "params": {
+              "against": "defense",
+              "effect_id": "effect_energy_cost_up_layered",
+              "layers": 1,
+              "mode": "replace",
+              "response_layers": 3
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_4acc1727ed",
+        "kind": "skill",
+        "name": "精神扰乱",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "normal",
+            "energy": 0,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得全技能能耗+1，应对防御：改为能耗+3。",
+          "source_key": "skill_000285",
+          "topics": [
+            "应对与打断",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/精神扰乱"
+      },
+      "legacy_description": "敌方获得全技能能耗+1，应对防御：改为能耗+3。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "enemy_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_energy_cost_up_layered",
+          "layers": 1,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        },
+        {
+          "op_type": "add_layers",
+          "target": "enemy_side",
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "effect_id": "effect_energy_cost_up_layered",
+          "layers": 2,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_skill_power_up_layered",
+            "listen": "used_slot",
+            "operation": "response_layers",
+            "params": {
+              "against": "defense",
+              "effect_id": "effect_skill_power_up_layered",
+              "layers": 3,
+              "mode": "replace",
+              "response_layers": 6
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_a8b8715b58",
+        "kind": "skill",
+        "name": "盛开",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "grass",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得全技能威力+30，应对防御：改为威力+60。",
+          "source_key": "skill_000346",
+          "topics": [
+            "应对与打断",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/盛开"
+      },
+      "legacy_description": "自己获得全技能威力+30，应对防御：改为威力+60。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_skill_power_up_layered",
+          "layers": 3,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        },
+        {
+          "op_type": "add_layers",
+          "target": "actor_side",
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "effect_id": "effect_skill_power_up_layered",
+          "layers": 3,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "response_layers",
+            "listen": "used_slot",
+            "operation": "response_layers",
+            "params": {
+              "against": "defense",
+              "effect_id": "effect_burn",
+              "layers": 10,
+              "mode": "replace",
+              "response_layers": 30
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_9950798f9b",
+        "kind": "skill",
+        "name": "天火",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "fire",
+            "energy": 3,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得10层灼烧，应对防御：改为获得30层。",
+          "source_key": "skill_000391",
+          "topics": [
+            "应对与打断",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/天火"
+      },
+      "legacy_description": "敌方获得10层灼烧，应对防御：改为获得30层。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_burn",
+          "target": "enemy_side",
+          "layers": 10,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "敌方获得10层灼烧。"
+        },
+        {
+          "op_type": "add_layers",
+          "effect_id": "effect_burn",
+          "target": "enemy_side",
+          "layers": 20,
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "notes": "应对防御成功时额外获得20层，合计30层。"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_energy_cost_down_layered",
+            "listen": "used_slot",
+            "operation": "response_layers",
+            "params": {
+              "against": "defense",
+              "effect_id": "effect_energy_cost_down_layered",
+              "layers": 2,
+              "mode": "replace",
+              "response_layers": 3
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_6fecf205d9",
+        "kind": "skill",
+        "name": "盐水浴",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "water",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得全技能能耗-2，应对防御：改为技能能耗-3。",
+          "source_key": "skill_000443",
+          "topics": [
+            "应对与打断",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/盐水浴"
+      },
+      "legacy_description": "自己获得全技能能耗-2，应对防御：改为技能能耗-3。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_energy_cost_down_layered",
+          "layers": 2,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        },
+        {
+          "op_type": "add_layers",
+          "target": "actor_side",
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "effect_id": "effect_energy_cost_down_layered",
+          "layers": 1,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "response_layers",
+            "listen": "used_slot",
+            "operation": "response_layers",
+            "params": {
+              "against": "defense",
+              "effect_id": "effect_freeze",
+              "layers": 5,
+              "mode": "extra",
+              "response_layers": 5
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_3f6782a767",
+        "kind": "skill",
+        "name": "冰点",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "ice",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得5层冻结，应对防御：额外获得5层。",
+          "source_key": "skill_000558",
+          "topics": [
+            "应对与打断",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/冰点"
+      },
+      "legacy_description": "敌方获得5层冻结，应对防御：额外获得5层。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_freeze",
+          "target": "enemy_side",
+          "layers": 5,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "敌方获得5层冻结。"
+        },
+        {
+          "op_type": "add_layers",
+          "effect_id": "effect_freeze",
+          "target": "enemy_side",
+          "layers": 5,
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "notes": "应对防御成功时额外获得5层；条件未知时不自动执行。"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "response_layers",
+            "listen": "used_slot",
+            "operation": "response_layers",
+            "params": {
+              "against": "status",
+              "effect_id": "effect_poison",
+              "layers": 2,
+              "mode": "replace",
+              "response_layers": 6
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_39c352410b",
+        "kind": "skill",
+        "name": "毒囊",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "element": "poison",
+            "energy": 2,
+            "hits": 1,
+            "power": 25,
+            "reduction": null
+          },
+          "description": "造成物伤，敌方获得2层中毒，应对状态：改为获得6层。",
+          "source_key": "skill_000612",
+          "topics": [
+            "应对与打断",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/毒囊"
+      },
+      "legacy_description": "造成物伤，敌方获得2层中毒，应对状态：改为获得6层。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_poison",
+          "target": "enemy_side",
+          "layers": 2,
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        },
+        {
+          "op_type": "add_layers",
+          "effect_id": "effect_poison",
+          "target": "enemy_side",
+          "layers": 4,
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "response_layers",
+            "listen": "used_slot",
+            "operation": "response_layers",
+            "params": {
+              "against": "defense",
+              "effect_id": "effect_poison",
+              "layers": 3,
+              "mode": "replace",
+              "response_layers": 8
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_92a837c35d",
+        "kind": "skill",
+        "name": "剧毒",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "poison",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得3层中毒，应对防御：改为获得8层。",
+          "source_key": "skill_000617",
+          "topics": [
+            "应对与打断",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/剧毒"
+      },
+      "legacy_description": "敌方获得3层中毒，应对防御：改为获得8层。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_poison",
+          "target": "enemy_side",
+          "layers": 3,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "敌方获得3层中毒。"
+        },
+        {
+          "op_type": "add_layers",
+          "effect_id": "effect_poison",
+          "target": "enemy_side",
+          "layers": 5,
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "notes": "应对防御成功时额外获得5层，合计8层。"
+        }
+      ]
+    }
+  ]
+}

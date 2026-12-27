@@ -157,7 +157,7 @@ class StandaloneDamageService:
             defender_elf_id=defender.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
-            skill_category=skill.skill_category,
+            skill_category=skill.battle_category,
             base_power=self._effective_base_power(skill, payload.modifiers),
             attacker_panel_stats=attacker_panel,
             defender_panel_stats=defender_panel,
@@ -307,10 +307,10 @@ class StandaloneDamageService:
             defender_elf_id=defender.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
-            skill_category=skill.skill_category,
+            skill_category=skill.battle_category,
             trigger_skill_id=skill.skill_id,
             trigger_skill_element_type=skill.element_type,
-            trigger_skill_category=skill.skill_category,
+            trigger_skill_category=skill.battle_category,
             attacker_panel_stats=attacker_panel,
             defender_panel_stats=defender_panel,
             defender_max_hp=defender_panel.hp,
@@ -356,7 +356,7 @@ class StandaloneDamageService:
     ) -> DamageCalculatorInferDefenderOut:
         """枚举防御方性格和关键资质，按扣血百分比/真实伤害返回软候选。"""
         skill = self._require_skill(payload.skill_id)
-        if skill.skill_category not in {"physical", "magic"}:
+        if skill.battle_category not in {"physical", "magic"}:
             raise ValueError("当前反推只支持物理/魔法攻击技能")
         defender_elf = self._require_elf(payload.defender_elf_id)
         attacker = self._build_participant(payload.attacker)
@@ -385,7 +385,7 @@ class StandaloneDamageService:
         )
         calculator = DamageCalculator()
         relevant_defense_stat = (
-            "physical_defense" if skill.skill_category == "physical" else "magic_defense"
+            "physical_defense" if skill.battle_category == "physical" else "magic_defense"
         )
         candidates: list[DamageCalculatorDefenderCandidateOut] = []
         calculation_cache: dict[
@@ -542,7 +542,7 @@ class StandaloneDamageService:
     ) -> DamageCalculatorInferAttackerOut:
         """枚举攻击方性格和三维资质，按真实伤害返回软候选。"""
         skill = self._require_skill(payload.skill_id)
-        if skill.skill_category not in {"physical", "magic"}:
+        if skill.battle_category not in {"physical", "magic"}:
             raise ValueError("当前反推只支持物理/魔法攻击技能")
         attacker_elf = self._require_elf(payload.attacker_elf_id)
         defender = self._build_participant(payload.defender)
@@ -569,7 +569,7 @@ class StandaloneDamageService:
         )
         calculator = DamageCalculator()
         relevant_attack_stat = (
-            "physical_attack" if skill.skill_category == "physical" else "magic_attack"
+            "physical_attack" if skill.battle_category == "physical" else "magic_attack"
         )
         candidates: list[DamageCalculatorAttackerCandidateOut] = []
         searched_count = 0
@@ -750,7 +750,7 @@ class StandaloneDamageService:
             defender_elf_id=defender_elf.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
-            skill_category=skill.skill_category,
+            skill_category=skill.battle_category,
             base_power=self._effective_base_power(skill, modifiers),
             attacker_panel_stats=attacker_panel,
             defender_panel_stats=defender_panel,
@@ -803,7 +803,7 @@ class StandaloneDamageService:
             defender_elf_id=defender_elf.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
-            skill_category=skill.skill_category,
+            skill_category=skill.battle_category,
             base_power=self._effective_base_power(skill, modifiers),
             attacker_panel_stats=attacker_panel,
             defender_panel_stats=placeholder_panel,
@@ -848,7 +848,7 @@ class StandaloneDamageService:
             defender_elf_id=defender.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
-            skill_category=skill.skill_category,
+            skill_category=skill.battle_category,
             base_power=self._effective_base_power(skill, modifiers),
             attacker_panel_stats=placeholder_panel,
             defender_panel_stats=defender_panel,

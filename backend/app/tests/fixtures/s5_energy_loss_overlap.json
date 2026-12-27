@@ -1,0 +1,181 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "energy_loss",
+            "listen": "used_slot",
+            "operation": "energy_loss",
+            "params": {
+              "amount": 6,
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_5ffa8d366e",
+        "kind": "skill",
+        "name": "惊吓盒子",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "element": "ghost",
+            "energy": 3,
+            "hits": 1,
+            "power": 80,
+            "reduction": null
+          },
+          "description": "造成物伤，应对状态：使敌方失去6能量。",
+          "source_key": "skill_000743",
+          "topics": [
+            "应对与打断",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/惊吓盒子"
+      },
+      "legacy_description": "造成物伤，应对状态：使敌方失去6能量。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "energy",
+          "change_type": "lose",
+          "value_type": "value",
+          "value": 6,
+          "target": "enemy_side",
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "notes": "应对状态成功时敌方失去6能量。"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "energy_loss",
+            "listen": "used_slot",
+            "operation": "energy_loss",
+            "params": {
+              "against": "defense",
+              "amount": 3,
+              "response_amount": 6
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_2bdd09e467",
+        "kind": "skill",
+        "name": "恶作剧",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "ghost",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方失去3能量，应对防御：改为敌方失去6能量。",
+          "source_key": "skill_000746",
+          "topics": [
+            "应对与打断",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/恶作剧"
+      },
+      "legacy_description": "敌方失去3能量，应对防御：改为敌方失去6能量。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "energy",
+          "change_type": "lose",
+          "value_type": "value",
+          "value": 3,
+          "target": "enemy_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "敌方失去3能量。"
+        },
+        {
+          "op_type": "resource_change",
+          "resource_type": "energy",
+          "change_type": "lose",
+          "value_type": "value",
+          "value": 3,
+          "target": "enemy_side",
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "notes": "应对防御成功时敌方额外失去3能量，合计6。"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "energy_loss",
+            "listen": "used_slot",
+            "operation": "energy_loss",
+            "params": {
+              "amount": 3,
+              "response": "attack"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_56f5a7e806",
+        "kind": "skill",
+        "name": "报复",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "defense",
+            "element": "ghost",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": 70
+          },
+          "description": "减伤70%，应对攻击：敌方失去3能量。",
+          "source_key": "skill_000748",
+          "topics": [
+            "应对与打断",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/报复"
+      },
+      "legacy_description": "减伤70%，应对攻击：敌方失去3能量。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "energy",
+          "change_type": "lose",
+          "value_type": "value",
+          "value": 3,
+          "target": "enemy_side",
+          "condition": "response_attack_success",
+          "timing": "on_skill_use",
+          "notes": "应对攻击成功时敌方失去3能量。"
+        }
+      ]
+    }
+  ]
+}

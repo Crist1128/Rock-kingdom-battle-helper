@@ -37,6 +37,8 @@ DEFAULT_SKILL_REVIEWS_PATH = DEFAULT_SEED_DIR / "manual_skill_rule_reviews_all_2
 DEFAULT_EFFECT_DEFINITION_PATHS = (
     DEFAULT_SEED_DIR / "manual_skill_effect_definitions_all_20260612.json",
     DEFAULT_SEED_DIR / "effect_definitions_p0.json",
+    DEFAULT_SEED_DIR / "dedication_effect_definitions.json",
+    DEFAULT_SEED_DIR / "trait_effect_definitions.json",
 )
 
 

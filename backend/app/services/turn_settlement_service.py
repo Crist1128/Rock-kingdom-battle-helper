@@ -1,14 +1,19 @@
 """回合阶段自动结算服务。"""
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import literal_column, select
 from sqlalchemy.orm import Session
 
+from app.battle_engine import tactical
+from app.battle_engine.lifecycle import STARWATCH, starfall_remaining
+from app.battle_engine.weather_rules import INDUCTION
 from app.calculation.damage_calculator import DamageCalculator
+from app.calculation.energy import recover_energy
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
 from app.calculation.rule_resolver import RuleResolver
+from app.core.element_aliases import element_type_matches
 from app.core.enums import BattleEventType, DamageDisplayType, EventSource
 from app.inference.observation_event import ObservationEventInput
 from app.inference.observation_payload import build_damage_observation_payload
@@ -16,8 +21,13 @@ from app.inference.observation_types import ObservationType
 from app.models.battle import Battle, BattleElfState
 from app.models.effect import BattleEffectInstance
 from app.models.event import BattleEvent, DamageEvent, EffectChangeEvent, ResourceChangeEvent
-from app.models.static import EffectDefinition, SkillDefinition
+from app.models.static import EffectDefinition, ElfDefinition, SkillDefinition
+from app.services import resonance_service, trait_service, weather_service
+from app.services.effect_operation_executor import EffectOperationExecutor
+from app.services.entry_service import current_ability
 from app.services.estimate_service import EstimateService
+from app.services.mana_service import record_defeat
+from app.services.return_service import active_states
 from app.services.snapshot_service import SnapshotService
 from app.utils.json import dumps_json, loads_json
 
@@ -25,18 +35,47 @@ from app.utils.json import dumps_json, loads_json
 class TurnSettlementService:
     """按回合阶段结算当前生效状态并生成系统事件。"""
 
-    END_TURN_ORDER = {
-        "effect_poison_mark": 400,
-        "effect_poison": 500,
-        "effect_burn": 600,
-        "effect_leech_seed": 700,
-        "effect_freeze": 800,
-    }
-
     def __init__(self, db: Session) -> None:
         self.db = db
+        self._used_manual_damage: set[str] = set()
 
-    def settle_end_turn(self, battle: Battle, turn_number: int) -> list[dict]:
+    def settle_immediate_status(
+        self, battle: Battle, source: BattleEvent, target: BattleElfState, effect_id: str,
+    ) -> dict:
+        """技能触发一次完整异常结算，不递增回合，不借用本回合手工回合末伤害。"""
+        if (source.battle_id != battle.battle_id or target.battle_id != battle.battle_id
+                or source.turn_number != battle.turn_number or source.is_voided
+                or source.deleted_at):
+            raise ValueError("即时异常结算的事件或目标不属于当前有效对局")
+        instance = self._find_active_effect_instance(
+            battle_id=battle.battle_id, effect_id=effect_id, owner_scope="elf",
+            owner_side=target.side, owner_elf_id=target.elf_id,
+        )
+        definition = self.db.get(EffectDefinition, effect_id)
+        if not instance or not instance.layers or not definition or definition.deleted_at:
+            return dict(status="skipped", reason="no_active_status", effect_id=effect_id)
+        rule = loads_json(definition.resource_modifier_json, {})
+        if not isinstance(rule, dict) or not self._is_end_turn_status_damage(
+            loads_json(definition.formula_hooks_json, []), rule,
+        ):
+            return dict(status="unknown", reason="missing_status_settlement_rule",
+                        effect_id=effect_id)
+        result = self._settle_status_damage(
+            battle=battle, turn_number=battle.turn_number, instance=instance,
+            definition=definition, resource_rule=rule,
+            settlement_phase="skill_trigger", target_override=target,
+        )
+        if key := result.get("battle_event_id"):
+            child = self.db.get(BattleEvent, key)
+            data = loads_json(child.payload_json, {})
+            data["trigger_battle_event_id"] = source.event_id
+            child.payload_json = dumps_json(data)
+        return result
+
+    def settle_end_turn(
+        self, battle: Battle, turn_number: int, *, repeats: int = 1,
+        poison_repeats: int | None = None,
+    ) -> list[dict]:
         """结算回合末状态，调用方负责最终 commit。"""
         instances = self._load_active_effects(battle.battle_id)
         definitions = self._load_definitions([item.effect_id for item in instances])
@@ -48,35 +87,27 @@ class TurnSettlementService:
                 summaries.append(self._skipped(instance, "effect_definition_missing"))
                 continue
 
-            hooks = loads_json(definition.formula_hooks_json, [])
-            resource_rule = loads_json(definition.resource_modifier_json, {})
-            if self._is_end_turn_status_damage(hooks, resource_rule):
-                summaries.append(
-                    self._settle_status_damage(
-                        battle=battle,
-                        turn_number=turn_number,
-                        instance=instance,
-                        definition=definition,
-                        resource_rule=resource_rule,
-                        settlement_phase="end_turn",
-                    )
-                )
-            elif self._is_freeze_threshold(hooks, resource_rule):
-                summaries.append(
-                    self._settle_freeze_threshold(
-                        battle=battle,
-                        turn_number=turn_number,
-                        instance=instance,
-                        definition=definition,
-                    )
-                )
-            elif (
-                resource_rule.get("settlement_type") == "end_turn"
-                or "end_turn_apply_effect" in hooks
-            ):
-                if self._is_end_turn_resource_change(resource_rule):
+            # 只给中毒本体增加次数，按原施加顺序完成该项再处理下一项。
+            count = repeats
+            if instance.effect_id == "effect_poison" and poison_repeats is not None:
+                count = poison_repeats
+            for _ in range(count):
+                if not instance.is_active or instance.layers <= 0:
+                    break
+                target = self._resolve_target_state(battle, instance)
+                if target and (target.is_defeated or target.current_hp_percent == 0):
+                    break
+                if instance.effect_id == resonance_service.PHOTO:
+                    if target and target.is_active_elf:
+                        summaries.append(resonance_service.tick(
+                            self.db, battle, instance, target, turn_number
+                        ))
+                    continue
+                hooks = loads_json(definition.formula_hooks_json, [])
+                resource_rule = loads_json(definition.resource_modifier_json, {})
+                if self._is_end_turn_status_damage(hooks, resource_rule):
                     summaries.append(
-                        self._settle_resource_change(
+                        self._settle_status_damage(
                             battle=battle,
                             turn_number=turn_number,
                             instance=instance,
@@ -85,20 +116,125 @@ class TurnSettlementService:
                             settlement_phase="end_turn",
                         )
                     )
-                elif self._is_end_turn_apply_effect(hooks, resource_rule):
-                    summaries.extend(
-                        self._settle_end_turn_apply_effect(
+                elif self._is_freeze_threshold(hooks, resource_rule):
+                    summaries.append(
+                        self._settle_freeze_threshold(
                             battle=battle,
                             turn_number=turn_number,
                             instance=instance,
                             definition=definition,
-                            resource_rule=resource_rule,
                         )
                     )
-                else:
-                    summaries.append(self._skipped(instance, "unsupported_end_turn_operation"))
+                elif (
+                    resource_rule.get("settlement_type") == "end_turn"
+                    or "end_turn_apply_effect" in hooks
+                ):
+                    if self._is_end_turn_resource_change(resource_rule):
+                        summaries.append(
+                            self._settle_resource_change(
+                                battle=battle,
+                                turn_number=turn_number,
+                                instance=instance,
+                                definition=definition,
+                                resource_rule=resource_rule,
+                                settlement_phase="end_turn",
+                            )
+                        )
+                    elif self._is_end_turn_apply_effect(hooks, resource_rule):
+                        summaries.extend(
+                            self._settle_end_turn_apply_effect(
+                                battle=battle,
+                                turn_number=turn_number,
+                                instance=instance,
+                                definition=definition,
+                                resource_rule=resource_rule,
+                            )
+                        )
+                    else:
+                        summaries.append(self._skipped(instance, "unsupported_end_turn_operation"))
+
+                self.db.flush()
 
         return summaries
+
+    def tick_weather(self, event: BattleEvent) -> list[dict]:
+        """所有回合末效果执行完毕后，每个实际回合固定扣一次，陨落也不跳过。"""
+        results = []
+        for instance in self.db.scalars(select(BattleEffectInstance).where(
+            BattleEffectInstance.battle_id == event.battle_id,
+            BattleEffectInstance.owner_scope == "field", BattleEffectInstance.category == "weather",
+            BattleEffectInstance.is_active.is_(True), BattleEffectInstance.deleted_at.is_(None),
+            BattleEffectInstance.remaining_turns.is_not(None),
+        )):
+            definition = self.db.get(EffectDefinition, instance.effect_id)
+            if not definition:
+                continue
+            before = instance.remaining_turns
+            layers = instance.layers
+            instance.remaining_turns = max(0, before - 1)
+            instance.last_updated_turn = event.turn_number
+            instance.expire_turn = event.turn_number + 1 + instance.remaining_turns
+            if not instance.remaining_turns:
+                instance.is_active = False
+                instance.layers = 0
+            change = EffectOperationExecutor(self.db)._create_effect_change_event(
+                battle_event=event, instance=instance, definition=definition,
+                change_type="weather_tick" if instance.is_active else "weather_expire",
+                reason="weather_turn_end", layers_before=layers, condition_branch=None,
+            )
+            change.duration_before = before
+            results.append(dict(
+                effect_id=instance.effect_id, duration_before=before,
+                duration_after=instance.remaining_turns,
+            ))
+        return results
+
+    def tick_timed_effects(self, event: BattleEvent) -> list[dict]:
+        """在实际回合末统一递减非天气限时状态。
+
+        天气由 ``tick_weather`` 单独处理，因为天气替换和持续时间有专门语义。
+        其它技能或特性产生的限时状态也必须在同一个实际回合末只递减一次，
+        不能把双向光速的额外结算次数当成额外回合。
+        """
+        results: list[dict] = []
+        instances = self.db.scalars(select(BattleEffectInstance).where(
+            BattleEffectInstance.battle_id == event.battle_id,
+            BattleEffectInstance.is_active.is_(True),
+            BattleEffectInstance.deleted_at.is_(None),
+            BattleEffectInstance.remaining_turns.is_not(None),
+            BattleEffectInstance.category != "weather",
+        )).all()
+        for instance in instances:
+            definition = self.db.get(EffectDefinition, instance.effect_id)
+            if definition is None or instance.remaining_turns is None:
+                continue
+            before = instance.remaining_turns
+            layers_before = instance.layers
+            instance.remaining_turns = max(0, before - 1)
+            instance.last_updated_turn = event.turn_number
+            instance.expire_turn = event.turn_number + 1 + instance.remaining_turns
+            expired = instance.remaining_turns == 0
+            if expired:
+                instance.is_active = False
+                instance.layers = 0
+            change = EffectOperationExecutor(self.db)._create_effect_change_event(
+                battle_event=event,
+                instance=instance,
+                definition=definition,
+                change_type="duration_expire" if expired else "duration_tick",
+                reason="effect_turn_end",
+                layers_before=layers_before,
+                condition_branch=None,
+            )
+            change.duration_before = before
+            results.append(dict(
+                effect_id=instance.effect_id,
+                effect_instance_id=instance.instance_id,
+                duration_before=before,
+                duration_after=instance.remaining_turns,
+                status="expired" if expired else "active",
+            ))
+        return results
 
     def settle_switch_in(
         self,
@@ -173,7 +309,7 @@ class TurnSettlementService:
             return []
         attacker = self._get_state(battle.battle_id, attacker_side, attacker_elf_id)
         defender = self._get_state(battle.battle_id, defender_side, defender_elf_id)
-        if attacker is None or defender is None:
+        if attacker is None or defender is None or defender.is_defeated:
             return []
 
         instances = [
@@ -209,6 +345,61 @@ class TurnSettlementService:
             )
         return summaries
 
+    def settle_response_starfall(
+        self,
+        *,
+        battle: Battle,
+        turn_number: int,
+        trigger_battle_event_id: str,
+        actor_side: str,
+        actor_elf_id: str,
+        target_side: str,
+        target_elf_id: str,
+        trigger_skill_id: str,
+    ) -> list[dict]:
+        """引力偏转成功应对时，以应对者魔攻触发目标队伍全部星陨层数。"""
+        actor = self._get_state(battle.battle_id, actor_side, actor_elf_id)
+        target = self._get_state(battle.battle_id, target_side, target_elf_id)
+        if actor is None or target is None or target.is_defeated:
+            return []
+        instances = [
+            row for row in self._load_active_effects(battle.battle_id)
+            if row.effect_id == "effect_starfall_mark"
+            and row.owner_scope == "side"
+            and row.owner_side == target_side
+        ]
+        if not instances:
+            return []
+        definitions = self._load_definitions([row.effect_id for row in instances])
+        result = []
+        for instance in instances:
+            definition = definitions.get(instance.effect_id)
+            if definition is None:
+                result.append(self._skipped(instance, "effect_definition_missing"))
+                continue
+            resource_rule = loads_json(definition.resource_modifier_json, {})
+            if (
+                definition.special_rule_id != "starfall_damage"
+                and resource_rule.get("settlement_type") != "post_attack"
+            ):
+                result.append(self._skipped(instance, "not_starfall_damage"))
+                continue
+            result.append(self._settle_starfall_damage(
+                battle=battle,
+                turn_number=turn_number,
+                trigger_battle_event_id=trigger_battle_event_id,
+                instance=instance,
+                definition=definition,
+                resource_rule=resource_rule,
+                attacker=actor,
+                defender=target,
+                trigger_skill_id=trigger_skill_id,
+                force_magic=True,
+                explicit_trigger=True,
+                consume_all=True,
+            ))
+        return result
+
     def _settle_status_damage(
         self,
         *,
@@ -232,6 +423,7 @@ class TurnSettlementService:
                 target=target,
             )
             if manual_damage_event is not None:
+                self._used_manual_damage.add(manual_damage_event.event_id)
                 return self._settle_after_manual_status_damage(
                     battle=battle,
                     turn_number=turn_number,
@@ -242,6 +434,13 @@ class TurnSettlementService:
                     manual_damage_event=manual_damage_event,
                 )
 
+        if "percent_per_layer" in resource_rule:
+            try:
+                rate = Decimal(str(resource_rule["percent_per_layer"]))
+            except InvalidOperation:
+                return self._skipped(instance, "invalid_status_percent_per_layer")
+            if not rate.is_finite() or rate <= 0:
+                return self._skipped(instance, "invalid_status_percent_per_layer")
         max_hp = self._max_hp(target)
         if max_hp is None:
             return self._settle_status_percent_damage(
@@ -270,12 +469,17 @@ class TurnSettlementService:
             damage_display_type=DamageDisplayType.SPECIAL_DAMAGE.value,
             defender_max_hp=max_hp,
             defender_hp_percent=target.current_hp_percent,
+            status_percent_per_layer=resource_rule.get("percent_per_layer"),
+            status_uses_type_effectiveness=resource_rule.get("uses_type_effectiveness"),
             effect_id=instance.effect_id,
             effect_layers=instance.layers,
             notes=f"{settlement_phase} settlement from {instance.effect_id}",
         )
         if resource_rule.get("uses_type_effectiveness"):
-            RuleResolver(self.db).resolve_damage_context(context, {"resolve_rules": True})
+            RuleResolver(self.db).resolve_damage_context(context, {
+                "resolve_rules": True,
+                "defender_element_types": resource_rule.get("defender_element_types"),
+            })
 
         result = DamageCalculator().calculate(context)
         if result.status != "calculated" or result.damage_value is None:
@@ -286,7 +490,8 @@ class TurnSettlementService:
                 "damage_value": result.damage_value,
             }
 
-        hp_change = self._apply_hp_damage(target, result.damage_value, max_hp)
+        was_defeated = target.is_defeated
+        hp_change = self._apply_hp_damage(target, result.damage_value, max_hp, turn_number)
         battle_event = BattleEvent(
             event_id=battle_event_id,
             battle_id=battle.battle_id,
@@ -301,14 +506,27 @@ class TurnSettlementService:
             payload_json=dumps_json(
                 {
                     "settlement_phase": settlement_phase,
+                    **({"lethal_survival": hp_change["lethal_survival"]}
+                       if hp_change.get("lethal_survival") else {}),
+                    **({"induction_source": resource_rule["induction_source"]}
+                       if "induction_source" in resource_rule else {}),
                     "effect_instance_id": instance.instance_id,
                     "effect_id": instance.effect_id,
                     "formula_type": "status",
+                    "status_percent_per_layer": result.explanation["percent_per_layer"],
+                    "status_uses_type_effectiveness": result.explanation["uses_type_effectiveness"],
+                    "type_multiplier": result.explanation["type_multiplier"],
+                    "effect_layers": instance.layers,
                     "calculation_status": result.status,
                     "explanation": result.explanation,
                 }
             ),
             notes=f"{self._phase_label(settlement_phase)}自动结算：{definition.effect_name}",
+        )
+        record_defeat(
+            self.db, battle_event, target, was_defeated,
+            hostile=instance.source_side in ("self", "enemy")
+            and instance.source_side != target.side,
         )
         self.db.add(battle_event)
         self.db.add(
@@ -357,6 +575,12 @@ class TurnSettlementService:
                 confidence=result.confidence,
             )
 
+        if changes := trait_service.status_drain(
+            self.db, battle_event, battle, target, instance.effect_id, result.damage_value,
+        ):
+            data = loads_json(battle_event.payload_json, {})
+            data["trait_results"] = changes
+            battle_event.payload_json = dumps_json(data)
         layer_summary = self._apply_after_settlement(
             instance=instance,
             definition=definition,
@@ -378,18 +602,27 @@ class TurnSettlementService:
         if damage_event is not None:
             damage_event.formula_context_json = dumps_json(context)
 
-        observation_result = self._process_damage_observation(
-            battle_id=battle.battle_id,
-            target=target,
-            event_id=damage_event_id,
-            observed_damage=result.damage_value,
-            payload=build_damage_observation_payload(
-                formula_type="status",
-                observed_damage_value=result.damage_value,
-                effect_id=instance.effect_id,
-                effect_layers=result.explanation.get("layers", instance.layers),
-                skill_element_type=resource_rule.get("element_type"),
-            ),
+        # 即时技能触发与引电均为自动推算，不能当作独立实测反推面板。
+        observation_result = None if (
+            instance.effect_id == INDUCTION or settlement_phase == "skill_trigger"
+        ) else (
+            self._process_damage_observation(
+                battle_id=battle.battle_id,
+                target=target,
+                event_id=damage_event_id,
+                observed_damage=result.damage_value,
+                payload=build_damage_observation_payload(
+                    formula_type="status",
+                    observed_damage_value=result.damage_value,
+                    effect_id=instance.effect_id,
+                    effect_layers=result.explanation.get("layers", instance.layers),
+                    skill_element_type=resource_rule.get("element_type"),
+                ) | {
+                    "status_percent_per_layer": result.explanation["percent_per_layer"],
+                    "status_uses_type_effectiveness": result.explanation["uses_type_effectiveness"],
+                    "type_multiplier": result.explanation["type_multiplier"],
+                },
+            )
         )
         summary = {
             **self._base_summary(instance),
@@ -433,14 +666,19 @@ class TurnSettlementService:
             skill_element_type=resource_rule.get("element_type"),
             damage_display_type=DamageDisplayType.SPECIAL_DAMAGE.value,
             defender_hp_percent=target.current_hp_percent,
+            status_percent_per_layer=resource_rule.get("percent_per_layer"),
+            status_uses_type_effectiveness=resource_rule.get("uses_type_effectiveness"),
             effect_id=instance.effect_id,
             effect_layers=instance.layers,
             notes=f"{settlement_phase} percent-only settlement from {instance.effect_id}",
         )
         if resource_rule.get("uses_type_effectiveness"):
-            RuleResolver(self.db).resolve_damage_context(context, {"resolve_rules": True})
+            RuleResolver(self.db).resolve_damage_context(context, {
+                "resolve_rules": True,
+                "defender_element_types": resource_rule.get("defender_element_types"),
+            })
 
-        layers = max(int(instance.layers or 1), 1)
+        layers = 1 if instance.effect_id == INDUCTION else max(int(instance.layers or 1), 1)
         percent_per_layer = Decimal(str(resource_rule.get("percent_per_layer") or 0))
         type_multiplier = Decimal(str(context.type_multiplier))
         percent_delta = float(
@@ -450,7 +688,13 @@ class TurnSettlementService:
         if percent_delta <= 0:
             return self._skipped(instance, "percent_damage_zero")
 
+        was_defeated = target.is_defeated
         before_percent = target.current_hp_percent
+        from app.services.survival_service import active
+
+        if before_percent <= percent_delta and active(self.db, target, turn_number):
+            return dict(**self._base_summary(instance), status="unknown",
+                        reason="survival_requires_max_hp_or_manual_remaining_hp")
         target.current_hp_percent = max(round(float(before_percent) - percent_delta, 4), 0.0)
         target.is_defeated = target.current_hp_percent == 0
 
@@ -470,15 +714,28 @@ class TurnSettlementService:
             payload_json=dumps_json(
                 {
                     "settlement_phase": settlement_phase,
+                    **({"induction_source": resource_rule["induction_source"]}
+                       if "induction_source" in resource_rule else {}),
                     "effect_instance_id": instance.instance_id,
                     "effect_id": instance.effect_id,
                     "formula_type": "status_percent_only",
+                    "status_percent_per_layer": str(percent_per_layer),
+                    "status_uses_type_effectiveness": bool(
+                        resource_rule.get("uses_type_effectiveness")
+                    ),
+                    "type_multiplier": str(type_multiplier),
+                    "effect_layers": layers,
                     "calculation_status": "calculated_percent_only",
                     "percent_delta": percent_delta,
                     "reason": "defender_max_hp_missing",
                 }
             ),
             notes=f"{self._phase_label(settlement_phase)}自动结算：{definition.effect_name}",
+        )
+        record_defeat(
+            self.db, battle_event, target, was_defeated,
+            hostile=instance.source_side in ("self", "enemy")
+            and instance.source_side != target.side,
         )
         self.db.add(battle_event)
         self.db.add(
@@ -518,6 +775,12 @@ class TurnSettlementService:
             value_type="percent",
         )
 
+        if changes := trait_service.status_drain(
+            self.db, battle_event, battle, target, instance.effect_id, None,
+        ):
+            data = loads_json(battle_event.payload_json, {})
+            data["trait_results"] = changes
+            battle_event.payload_json = dumps_json(data)
         layer_summary = self._apply_after_settlement(
             instance=instance,
             definition=definition,
@@ -636,6 +899,9 @@ class TurnSettlementService:
         attacker: BattleElfState,
         defender: BattleElfState,
         trigger_skill_id: str | None,
+        force_magic: bool = False,
+        explicit_trigger: bool = False,
+        consume_all: bool = False,
     ) -> dict:
         attacker_panel = self._panel_stats(attacker)
         defender_panel = self._panel_stats(defender)
@@ -645,6 +911,14 @@ class TurnSettlementService:
             return self._skipped(instance, "defender_panel_stats_missing")
 
         skill = self.db.get(SkillDefinition, trigger_skill_id) if trigger_skill_id else None
+        # 在星陨伤害发生前冻结触发者特性，不能在伤害后读取可能已经变化的形态。
+        half_consumption = (
+            not consume_all and current_ability(self.db, attacker).get("description") == STARWATCH
+        )
+        if half_consumption:
+            resource_rule = {
+                **resource_rule, "after_settlement": {"layer_change": "retain_half_ceil"},
+            }
         battle_event_id = f"event_{uuid4().hex}"
         damage_event_id = f"damage_event_{uuid4().hex}"
         context = DamageFormulaContext(
@@ -658,7 +932,10 @@ class TurnSettlementService:
             defender_elf_id=defender.elf_id,
             trigger_skill_id=trigger_skill_id,
             trigger_skill_element_type=skill.element_type if skill is not None else None,
-            trigger_skill_category=skill.skill_category if skill is not None else None,
+            trigger_skill_category=(
+                "magic" if force_magic else skill.battle_category if skill is not None else None
+            ),
+            explicit_starfall_trigger=explicit_trigger,
             starfall_element_type=str(resource_rule.get("element_type") or "幻"),
             attacker_panel_stats=attacker_panel,
             defender_panel_stats=defender_panel,
@@ -680,7 +957,17 @@ class TurnSettlementService:
                 "damage_value": result.damage_value,
             }
 
-        hp_change = self._apply_hp_damage(defender, result.damage_value, defender_panel.hp)
+        if half_consumption:
+            result.explanation["starfall_consumption"] = {
+                "trait": "守望星", "damage_layers": instance.layers,
+                "consumed_layers": instance.layers // 2,
+                "remaining_layers": starfall_remaining(instance.layers, half_consumption=True),
+            }
+
+        was_defeated = defender.is_defeated
+        hp_change = self._apply_hp_damage(
+            defender, result.damage_value, defender_panel.hp, turn_number,
+        )
         battle_event = BattleEvent(
             event_id=battle_event_id,
             battle_id=battle.battle_id,
@@ -701,9 +988,16 @@ class TurnSettlementService:
                     "formula_type": "starfall",
                     "calculation_status": result.status,
                     "explanation": result.explanation,
+                    **({"lethal_survival": hp_change["lethal_survival"]}
+                       if hp_change.get("lethal_survival") else {}),
                 }
             ),
             notes=f"攻击后自动结算：{definition.effect_name}",
+        )
+        record_defeat(
+            self.db, battle_event, defender, was_defeated,
+            hostile=instance.source_side in ("self", "enemy")
+            and instance.source_side != defender.side,
         )
         self.db.add(battle_event)
         self.db.add(
@@ -836,6 +1130,7 @@ class TurnSettlementService:
                 "threshold_percent": result.explanation.get("threshold_percent"),
             }
 
+        was_defeated = target.is_defeated
         before_percent = target.current_hp_percent
         before_value = target.current_hp_value
         target.current_hp_percent = 0
@@ -861,6 +1156,11 @@ class TurnSettlementService:
                 }
             ),
             notes=f"回合末自动结算：{definition.effect_name} 阈值力竭",
+        )
+        record_defeat(
+            self.db, battle_event, target, was_defeated,
+            hostile=instance.source_side in ("self", "enemy")
+            and instance.source_side != target.side,
         )
         self.db.add(battle_event)
         self._create_hp_resource_event(
@@ -907,14 +1207,16 @@ class TurnSettlementService:
         definition: EffectDefinition,
         resource_rule: dict,
     ) -> list[dict]:
-        """执行回合末施加状态类天气效果，当前用于暴风雪施加冻结。"""
+        """天气每次触发独立结算。暴风雪先检查环天顶弧，再判断目标冰系免疫。"""
         if resource_rule.get("operation") != "apply_effect":
             return [self._skipped(instance, "unsupported_end_turn_operation")]
         effect_id = resource_rule.get("effect_id")
         if not effect_id:
             return [self._skipped(instance, "target_effect_id_missing")]
+        if effect_id == INDUCTION:
+            weather_service.ensure_definitions(self.db)
         target_definition = self.db.get(EffectDefinition, str(effect_id))
-        if target_definition is None:
+        if target_definition is None or target_definition.deleted_at:
             return [self._skipped(instance, f"target_effect_definition_missing:{effect_id}")]
 
         targets = self._resolve_apply_effect_targets(battle, resource_rule)
@@ -924,16 +1226,52 @@ class TurnSettlementService:
         summaries: list[dict] = []
         layers = int(resource_rule.get("layers", 1) or 1)
         for target in targets:
+            if target.is_defeated or target.current_hp_percent == 0:
+                continue
+            applied_definition, count, holder = target_definition, layers, None
+            types = []
+            if instance.effect_id == "weather_blizzard" and effect_id == "effect_freeze":
+                other = next((state for state in targets if state.side != target.side
+                              and not state.is_defeated and state.current_hp_percent != 0), None)
+                arc = "在场时，若天气为暴风雪，回合结束敌方不会获得冻结，而是获得3层星陨印记。"
+                if other and current_ability(self.db, other).get("description") == arc:
+                    applied_definition = self.db.get(EffectDefinition, "effect_starfall_mark")
+                    if (not applied_definition or applied_definition.deleted_at
+                            or applied_definition.owner_scope != "side"):
+                        summaries.append(self._skipped(instance, "starfall_definition_missing"))
+                        continue
+                    count, holder = 3, other
+                else:
+                    form = self.db.get(ElfDefinition, target.runtime_form_elf_id or target.elf_id)
+                    elements = loads_json(form.element_types_json, []) if form else []
+                    if any(element_type_matches(t, "ice") for t in elements or []):
+                        summaries.append(dict(
+                            status="checked", target_side=target.side, target_elf_id=target.elf_id,
+                            effect_id=effect_id, reason="冰系免疫冻结",
+                        ))
+                        continue
+            if effect_id == INDUCTION:
+                types, reason = weather_service.induction_target(
+                    self.db, battle.battle_id, target.side, target.elf_id,
+                )
+                if reason:
+                    summaries.append(dict(
+                        status="checked" if reason != "目标当前系别未知" else "unknown",
+                        target_side=target.side, target_elf_id=target.elf_id,
+                        effect_id=effect_id, reason=reason,
+                    ))
+                    continue
             summaries.append(
                 self._apply_effect_from_settlement(
                     battle=battle,
                     turn_number=turn_number,
                     source_instance=instance,
                     source_definition=definition,
-                    target_definition=target_definition,
+                    target_definition=applied_definition,
                     target=target,
-                    layers=layers,
+                    layers=count,
                     settlement_phase="end_turn",
+                    holder=holder, types=types,
                 )
             )
         return summaries
@@ -949,16 +1287,21 @@ class TurnSettlementService:
         target: BattleElfState,
         layers: int,
         settlement_phase: str,
+        holder: BattleElfState | None,
+        types: list[str],
     ) -> dict:
+        source_side = holder.side if holder else source_instance.source_side
+        source_elf_id = holder.elf_id if holder else source_instance.source_elf_id
+        elf_id = target.elf_id if target_definition.owner_scope == "elf" else None
         event = BattleEvent(
             event_id=f"event_{uuid4().hex}",
             battle_id=battle.battle_id,
             turn_number=turn_number,
             event_type=BattleEventType.EFFECT_APPLY.value,
-            actor_side=source_instance.owner_side,
-            actor_elf_id=source_instance.owner_elf_id,
+            actor_side=source_side,
+            actor_elf_id=source_elf_id,
             target_side=target.side,
-            target_elf_id=target.elf_id,
+            target_elf_id=elf_id,
             source=EventSource.SYSTEM_CALCULATED.value,
             manual_override=False,
             payload_json=dumps_json(
@@ -979,9 +1322,9 @@ class TurnSettlementService:
         existing = self._find_active_effect_instance(
             battle_id=battle.battle_id,
             effect_id=target_definition.effect_id,
-            owner_scope="elf",
+            owner_scope=target_definition.owner_scope,
             owner_side=target.side,
-            owner_elf_id=target.elf_id,
+            owner_elf_id=elf_id,
         )
         layers_before = existing.layers if existing is not None else None
         if existing is None:
@@ -990,11 +1333,11 @@ class TurnSettlementService:
                 battle_id=battle.battle_id,
                 effect_id=target_definition.effect_id,
                 category=target_definition.category,
-                owner_scope="elf",
+                owner_scope=target_definition.owner_scope,
                 owner_side=target.side,
-                owner_elf_id=target.elf_id,
-                source_side=source_instance.owner_side,
-                source_elf_id=source_instance.owner_elf_id,
+                owner_elf_id=elf_id,
+                source_side=source_side,
+                source_elf_id=source_elf_id,
                 source_event_id=event.event_id,
                 layers=self._cap_layers(layers, target_definition.max_layers),
                 remaining_turns=target_definition.default_duration_turns,
@@ -1036,13 +1379,13 @@ class TurnSettlementService:
                 effect_name=target_definition.effect_name,
                 category=target_definition.category,
                 target_side=target.side,
-                target_elf_id=target.elf_id,
-                owner_scope="elf",
+                target_elf_id=elf_id,
+                owner_scope=target_definition.owner_scope,
                 layers_before=layers_before,
                 layers_after=layers_after,
                 duration_before=None,
                 duration_after=applied.remaining_turns,
-                source_elf_id=source_instance.owner_elf_id,
+                source_elf_id=source_elf_id,
                 reason=f"{settlement_phase}_apply_effect:{source_instance.effect_id}",
                 source=EventSource.SYSTEM_CALCULATED.value,
                 manual_override=False,
@@ -1056,7 +1399,11 @@ class TurnSettlementService:
             commit=False,
         )
         event.snapshot_id = snapshot.snapshot_id
+        discharge = None
+        if target_definition.effect_id == INDUCTION:
+            discharge = weather_service.discharge(self.db, applied, event, types)
         return {
+            **({"induction_damage": discharge} if discharge else {}),
             "status": "settled",
             "settlement_phase": settlement_phase,
             "operation": "apply_effect",
@@ -1065,7 +1412,7 @@ class TurnSettlementService:
             "effect_instance_id": applied.instance_id,
             "effect_id": target_definition.effect_id,
             "target_side": target.side,
-            "target_elf_id": target.elf_id,
+            "target_elf_id": elf_id,
             "layers_before": layers_before,
             "layers_after": layers_after,
             "battle_event_id": event.event_id,
@@ -1078,7 +1425,7 @@ class TurnSettlementService:
                 select(BattleEffectInstance).where(
                     BattleEffectInstance.battle_id == battle_id,
                     BattleEffectInstance.is_active.is_(True),
-                )
+                ).order_by(literal_column("rowid"))
             ).all()
         )
 
@@ -1092,10 +1439,13 @@ class TurnSettlementService:
             ).all()
         }
 
-    def _settlement_order(self, instance: BattleEffectInstance) -> tuple[int, int, str]:
-        order = self.END_TURN_ORDER.get(instance.effect_id, 900)
-        applied_turn = instance.applied_turn if instance.applied_turn is not None else 0
-        return (order, applied_turn, instance.instance_id)
+    @staticmethod
+    def _settlement_order(instance: BattleEffectInstance) -> tuple[int, str]:
+        """同一时钟刻度下稳定保留 SQLite 写入顺序，不能按随机实例 ID 排序。"""
+        return (
+            instance.applied_turn or 0,
+            instance.created_at.replace(tzinfo=None).isoformat() if instance.created_at else "",
+        )
 
     def _manual_status_damage_event_for_turn(
         self,
@@ -1113,6 +1463,8 @@ class TurnSettlementService:
                 BattleEvent.battle_id == battle_id,
                 BattleEvent.turn_number == turn_number,
                 BattleEvent.manual_override.is_(True),
+                BattleEvent.is_voided.is_(False),
+                BattleEvent.deleted_at.is_(None),
                 BattleEvent.event_type.in_(
                     [BattleEventType.DAMAGE.value, BattleEventType.COMBO_DAMAGE.value]
                 ),
@@ -1121,6 +1473,8 @@ class TurnSettlementService:
             )
         ).all()
         for battle_event, damage_event in rows:
+            if battle_event.event_id in self._used_manual_damage:
+                continue
             payload = loads_json(battle_event.payload_json, {}) or {}
             context = loads_json(damage_event.formula_context_json, {}) or {}
             formula_type = payload.get("formula_type") or context.get("formula_type")
@@ -1138,7 +1492,7 @@ class TurnSettlementService:
         return (
             "end_turn_status_damage" in hooks
             and resource_rule.get("settlement_type") == "end_turn"
-            and resource_rule.get("damage_kind") in {"status", "true"}
+            and resource_rule.get("damage_kind") in {"status", "true", "percent_max_hp"}
         )
 
     @staticmethod
@@ -1191,7 +1545,9 @@ class TurnSettlementService:
         change_type = str(resource_rule.get("change_type") or "gain")
         before = target.energy
         if change_type in {"gain", "restore", "increase"}:
-            target.energy = max(int(target.energy or 0) + raw_value, 0)
+            if before is None:
+                return self._skipped(instance, "energy_missing")
+            target.energy = recover_energy(before, raw_value, resource_rule.get("max_value"))
         elif change_type in {"lose", "consume", "decrease"}:
             target.energy = max(int(target.energy or 0) - raw_value, 0)
         else:
@@ -1372,24 +1728,40 @@ class TurnSettlementService:
         except (KeyError, TypeError, ValueError):
             return None
 
-    @staticmethod
     def _apply_hp_damage(
+        self,
         state: BattleElfState,
         damage_value: int,
         max_hp: int,
-    ) -> dict[str, float | int | None]:
+        turn: int,
+    ) -> dict:
         before_value = state.current_hp_value
         before_percent = state.current_hp_percent
         after_value = None
+        survival = None
+        from app.services.survival_service import clamp
+
         if state.current_hp_value is not None:
-            state.current_hp_value = max(state.current_hp_value - damage_value, 0)
+            state.current_hp_value, survival = clamp(
+                self.db, state, turn, max(state.current_hp_value - damage_value, 0),
+            )
             after_value = state.current_hp_value
 
         percent_delta = round((damage_value / max_hp) * 100, 4)
         if before_percent is not None:
             state.current_hp_percent = max(round(before_percent - percent_delta, 4), 0.0)
+            if state.current_hp_percent == 0 and after_value is None:
+                value, survival = clamp(self.db, state, turn, 0)
+                if survival:
+                    state.current_hp_value = after_value = value
+            if survival:
+                state.current_hp_percent = round(100 / max_hp, 4)
+                percent_delta = round(before_percent - state.current_hp_percent, 4)
         elif after_value is not None:
             state.current_hp_percent = round((after_value / max_hp) * 100, 4)
+        if state.current_hp_percent == 0 and after_value is None:
+            # 最大生命已知、当前生命仅有百分比时，归零仍是确定的重放事实。
+            state.current_hp_value = after_value = 0
         state.is_defeated = state.current_hp_value == 0 or state.current_hp_percent == 0
         return {
             "hp_value_before": before_value,
@@ -1397,6 +1769,7 @@ class TurnSettlementService:
             "hp_percent_before": before_percent,
             "hp_percent_after": state.current_hp_percent,
             "hp_percent_delta": percent_delta,
+            "lethal_survival": survival,
         }
 
     def _apply_secondary_heal(
@@ -1425,6 +1798,12 @@ class TurnSettlementService:
 
         max_hp = self._max_hp(heal_target)
         before_value = heal_target.current_hp_value
+        if max_hp and before_value is not None and before_value + heal_value > max_hp:
+            self.db.flush()
+            if parent := self.db.get(BattleEvent, battle_event_id):
+                EffectOperationExecutor(self.db).apply_overheal(
+                    parent, heal_target, before_value, heal_value,
+                )
         if heal_target.current_hp_value is not None:
             new_value = heal_target.current_hp_value + heal_value
             heal_target.current_hp_value = (
@@ -1569,12 +1948,37 @@ class TurnSettlementService:
     ) -> dict:
         rule = resource_rule.get("after_settlement") or {}
         layer_change = rule.get("layer_change")
-        if layer_change not in {"halve_floor", "clear"}:
+        if layer_change not in {"halve_floor", "clear", "retain_half_ceil"}:
             return {"layers_before": instance.layers, "layers_after": instance.layers}
 
         layers_before = instance.layers
-        if layer_change == "halve_floor":
-            instance.layers = max(instance.layers // 2, 0)
+        conversion = {}
+        if layer_change == "retain_half_ceil":
+            if instance.effect_id != "effect_starfall_mark":
+                raise ValueError("向上保留半层只用于守望星的星陨消费")
+            instance.layers = starfall_remaining(instance.layers, half_consumption=True)
+            instance.is_active = instance.layers > 0
+        elif layer_change == "halve_floor":
+            if instance.effect_id == "effect_burn":
+                battle = self.db.get(Battle, instance.battle_id)
+                holders = {current_ability(self.db, actor).get("description"): actor
+                           for actor in active_states(self.db, battle).values()}
+                after, poison = tactical.burn_after(layers_before, set(holders))
+                instance.layers = self._cap_layers(after, definition.max_layers)
+                if tactical.COAL in holders:
+                    layer_change = "burn_growth"
+                elif poison:
+                    layer_change = "burn_to_poison"
+                    conversion["conversion"] = self._burn_conversion(
+                        battle, instance, definition, holders[tactical.FLAME], poison, turn_number,
+                    )
+                    if key := conversion["conversion"].get("battle_event_id"):
+                        child = self.db.get(BattleEvent, key)
+                        data = loads_json(child.payload_json, {})
+                        data["trigger_battle_event_id"] = battle_event_id
+                        child.payload_json = dumps_json(data)
+            else:
+                instance.layers = max(instance.layers // 2, 0)
             if instance.layers <= 0:
                 instance.is_active = False
         elif layer_change == "clear":
@@ -1607,7 +2011,28 @@ class TurnSettlementService:
                 manual_override=False,
             )
         )
-        return {"layers_before": layers_before, "layers_after": instance.layers}
+        return {"layers_before": layers_before, "layers_after": instance.layers, **conversion}
+
+    def _burn_conversion(
+        self, battle: Battle, instance: BattleEffectInstance, definition: EffectDefinition,
+        holder: BattleElfState, layers: int, turn: int,
+    ) -> dict:
+        """转换复用已有状态事件。新建的中毒实例不会倒插进本轮状态列表。"""
+        target = self._resolve_target_state(battle, instance)
+        poison = self.db.get(EffectDefinition, "effect_poison")
+        if not target or target.is_defeated or target.current_hp_percent == 0:
+            return dict(status="skipped", reason="无有效目标")
+        form = self.db.get(ElfDefinition, target.runtime_form_elf_id or target.elf_id)
+        types = loads_json(form.element_types_json, []) if form else []
+        if not types or not poison or poison.deleted_at or poison.owner_scope != "elf":
+            return dict(status="unknown", reason="中毒定义或目标系别缺失")
+        if any(element_type_matches(t, "poison") for t in types):
+            return dict(status="skipped", reason="毒系免疫")
+        return self._apply_effect_from_settlement(
+            battle=battle, turn_number=turn, source_instance=instance,
+            source_definition=definition, target_definition=poison, target=target,
+            layers=layers, settlement_phase="end_turn", holder=holder, types=types,
+        )
 
     @staticmethod
     def _cap_layers(layers: int, max_layers: int | None) -> int:
@@ -1627,6 +2052,8 @@ class TurnSettlementService:
             "end_turn": "回合末",
             "switch_in": "入场",
             "post_attack": "攻击后",
+            "induction": "引电满层",
+            "skill_trigger": "技能即时触发",
         }
         return labels.get(settlement_phase, settlement_phase)
 

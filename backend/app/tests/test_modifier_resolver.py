@@ -186,6 +186,27 @@ def test_modifier_resolver_uses_defense_skill_rule_from_payload() -> None:
     assert details["damage_reductions"]["items"][0]["reduction"] == "0.7"
 
 
+def test_next_entry_cover_reduction_multiplies_with_passive_reduction():
+    """掩护的 70% 减伤可复用全回合减伤输入，与被动减伤乘算。"""
+    context = DamageFormulaContext(battle_id="battle_1")
+
+    ModifierResolver().resolve_formula_modifiers(
+        context,
+        {
+            "damage_reduction_sources": [
+                {"source_id": "cover", "reduction": 0.7, "active": True},
+                {"source_id": "passive", "reduction": 0.3, "active": True},
+            ]
+        },
+    )
+
+    assert context.damage_reductions == [Decimal("0.7"), Decimal("0.3")]
+    remaining_damage_ratio = (Decimal("1") - context.damage_reductions[0]) * (
+        Decimal("1") - context.damage_reductions[1]
+    )
+    assert remaining_damage_ratio == Decimal("0.21")
+
+
 def test_modifier_resolver_loads_defense_skill_rule_from_db(db_session: Session) -> None:
     """传入 defense_skill_id 时，可从 SkillDefinition.damage_rule_json 读取减伤。"""
     context = DamageFormulaContext(battle_id="battle_1")

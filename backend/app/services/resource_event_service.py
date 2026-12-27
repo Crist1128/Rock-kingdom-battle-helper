@@ -11,13 +11,16 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.calculation.energy import recover_energy
 from app.core.enums import BattleEventType, EventSource
 from app.models.battle import Battle, BattleElfState
 from app.models.event import BattleEvent, ResourceChangeEvent
 from app.schemas.event import ResourceChangeEventCreate, ResourceChangeEventCreateResult
 from app.services.battle_service import BattleService
+from app.services.effect_operation_executor import EffectOperationExecutor
+from app.services.mana_service import record_defeat
 from app.services.snapshot_service import SnapshotService
-from app.utils.json import dumps_json
+from app.utils.json import dumps_json, loads_json
 
 
 class ResourceEventService:
@@ -89,7 +92,7 @@ class ResourceEventService:
             manual_override=True,
         )
         self.db.add(resource_event)
-        self._update_target_state(battle, payload)
+        self._update_target_state(battle, payload, battle_event, resource_event)
         self.db.commit()
         self.db.refresh(battle_event)
         self.db.refresh(resource_event)
@@ -108,7 +111,10 @@ class ResourceEventService:
             return BattleEventType.ENERGY_CHANGE.value
         return "resource_change"
 
-    def _update_target_state(self, battle: Battle, payload: ResourceChangeEventCreate) -> None:
+    def _update_target_state(
+        self, battle: Battle, payload: ResourceChangeEventCreate, event: BattleEvent,
+        resource: ResourceChangeEvent,
+    ) -> None:
         """把资源变化同步到当前运行时精灵状态。"""
         if payload.target_side is None or payload.target_elf_id is None:
             return
@@ -123,9 +129,57 @@ class ResourceEventService:
             return
 
         if payload.resource_type == "hp":
+            was_defeated = state.is_defeated
+            if payload.change_type == "damage" and payload.after_value is None:
+                payload = self._protect_lethal_resource_damage(state, payload, event, resource)
+            if (payload.change_type == "heal" and event.turn_number == battle.turn_number
+                    and payload.after_value is None and not was_defeated):
+                maximum = EffectOperationExecutor._max_hp(state)
+                if maximum and state.current_hp_value is not None and payload.value_type == "value":
+                    before = state.current_hp_value
+                    amount = int(payload.value)
+                    EffectOperationExecutor(self.db).apply_overheal(event, state, before, amount)
+                    resource.after_value = min(maximum, before + amount)
+                    payload = payload.model_copy(update={"after_value": resource.after_value})
             self._update_hp_state(state, payload)
+            if payload.value_type == "value" and state.current_hp_value is not None:
+                if maximum := EffectOperationExecutor._max_hp(state):
+                    state.current_hp_percent = round(100 * state.current_hp_value / maximum, 4)
+                    state.is_defeated = state.current_hp_value == 0
+            if event.turn_number == battle.turn_number:
+                record_defeat(self.db, event, state, was_defeated)
         elif payload.resource_type == "energy":
             self._update_energy_state(state, payload)
+
+    def _protect_lethal_resource_damage(
+        self, state: BattleElfState, payload: ResourceChangeEventCreate, event: BattleEvent,
+        resource: ResourceChangeEvent,
+    ) -> ResourceChangeEventCreate:
+        """补录伤害同样遵守血气，主动消耗生命及明确剩余生命不作覆盖。"""
+        from app.services.survival_service import active, clamp
+
+        before = (state.current_hp_percent if payload.value_type == "percent"
+                  else state.current_hp_value)
+        if before is None or before - payload.value > 0 or not active(
+            self.db, state, event.turn_number,
+        ):
+            return payload
+        _, detail = clamp(self.db, state, event.turn_number, 0)
+        update = dict(after_value=1)
+        if payload.value_type == "percent":
+            maximum = EffectOperationExecutor._max_hp(state)
+            if not maximum:
+                raise ValueError("血气保护需要最大生命，请先补齐面板或明确录入剩余生命")
+            # 原始百分比保存在事件载荷，资源明细冻结确定的 1 生命供重放。
+            resource.value_type = "value"
+            resource.before_value = state.current_hp_value
+            resource.value = payload.value * maximum / 100
+            update.update(value_type="value", value=resource.value)
+        resource.after_value = 1
+        data = loads_json(event.payload_json, {})
+        data["lethal_survival"] = detail
+        event.payload_json = dumps_json(data)
+        return payload.model_copy(update=update)
 
     @staticmethod
     def _update_hp_state(state: BattleElfState, payload: ResourceChangeEventCreate) -> None:
@@ -159,6 +213,7 @@ class ResourceEventService:
             return
         delta = int(payload.value)
         if payload.change_type in {"gain", "heal", "add"}:
-            state.energy += delta
+            if state.energy is not None:
+                state.energy = recover_energy(state.energy, delta)
         elif payload.change_type in {"consume", "spend", "remove"}:
             state.energy = max(state.energy - delta, 0)

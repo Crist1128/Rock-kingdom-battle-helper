@@ -27,7 +27,7 @@ class StarfallDamageCalculator:
             )
 
         trigger_element = context.trigger_skill_element_type
-        if trigger_element in self.ILLUSION_TYPES:
+        if trigger_element in self.ILLUSION_TYPES and not context.explicit_starfall_trigger:
             return CalculationPlaceholderResult(
                 status="not_triggered",
                 formula_type="starfall",
@@ -40,7 +40,7 @@ class StarfallDamageCalculator:
             )
 
         unknown_factors = context.unknown_factors.copy()
-        if trigger_element is None:
+        if trigger_element is None and not context.explicit_starfall_trigger:
             unknown_factors.append("trigger_skill_element_type_missing")
 
         offense, defense = self._select_offense_defense(context)
@@ -76,6 +76,7 @@ class StarfallDamageCalculator:
                 "trigger_skill_id": context.trigger_skill_id,
                 "trigger_skill_category": self._trigger_category(context),
                 "trigger_skill_element_type": trigger_element,
+                "explicit_starfall_trigger": context.explicit_starfall_trigger,
                 "offense_stat": str(offense),
                 "defense_stat": str(defense),
                 "uses_type_effectiveness": True,

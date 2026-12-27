@@ -4,6 +4,8 @@ import { api, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
+import { MagicSelect, BloodlineSelect, magicNames } from "@/components/battle/ResonancePanel";
+import type { Bloodline, ResonanceMagic } from "@/types/api";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
@@ -345,11 +347,13 @@ export function PlayerBuildsPage() {
 }
 
 interface TeamPresetFormSlot {
+  bloodline?: Bloodline | null;
   build_id: string;
   elf_id: string;
 }
 
 interface TeamPresetFormState {
+  resonance?: ResonanceMagic;
   preset_name: string;
   side_usage: "self" | "enemy";
   source_type: "custom" | "popular";
@@ -428,6 +432,7 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
     preset.slots.forEach((slot) => {
       if (slot.slot_index >= 0 && slot.slot_index < 6) {
         nextSlots[slot.slot_index] = {
+          bloodline: slot.bloodline,
           build_id: slot.build_id ?? "",
           elf_id: slot.elf_id,
         };
@@ -438,6 +443,7 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
     setError(null);
     setForm({
       preset_name: preset.preset_name,
+      resonance: preset.resonance ?? undefined,
       side_usage: preset.side_usage === "enemy" ? "enemy" : "self",
       source_type: preset.source_type,
       notes: preset.notes ?? "",
@@ -535,6 +541,8 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
                 </Select>
               </div>
             </div>
+            <MagicSelect label="队伍共鸣" value={form.resonance}
+              onChange={(resonance) => setForm({ ...form, resonance })} />
             <Textarea
               value={form.notes}
               onChange={(event) => setForm({ ...form, notes: event.target.value })}
@@ -570,6 +578,8 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
                       onChange={(id) => setSlot(index, { build_id: "", elf_id: id })}
                     />
                   )}
+                  {slot.elf_id && <BloodlineSelect value={slot.bloodline}
+                    onChange={(bloodline) => setSlot(index, { ...slot, bloodline })} />}
                 </div>
               ))}
             </div>
@@ -611,7 +621,7 @@ function PresetList({
               <div className="min-w-0">
                 <div className="truncate font-medium">{preset.preset_name}</div>
                 <div className="mt-1 text-muted-foreground">
-                  {preset.source_type === "popular" ? "热门队伍" : "自定义"} · {preset.slots.length} 只
+                  {preset.source_type === "popular" ? "热门队伍" : "自定义"} · {preset.slots.length} 只{preset.resonance && ` · ${magicNames[preset.resonance]}`}
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
@@ -636,6 +646,7 @@ function PresetList({
 function buildTeamPresetPayload(form: TeamPresetFormState): TeamPresetCreate {
   return {
     preset_name: form.preset_name.trim(),
+    resonance: form.resonance ?? null,
     side_usage: form.side_usage,
     source_type: form.source_type,
     notes: form.notes.trim() || null,
@@ -644,6 +655,7 @@ function buildTeamPresetPayload(form: TeamPresetFormState): TeamPresetCreate {
       .filter((slot) => slot.elf_id)
       .map((slot) => ({
         slot_index: slot.slot_index,
+        bloodline: slot.bloodline,
         elf_id: slot.elf_id,
         build_id: slot.build_id || null,
       })),

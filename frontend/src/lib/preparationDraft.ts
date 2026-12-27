@@ -1,4 +1,7 @@
+import type { Bloodline, ResonanceMagic } from "@/types/api";
+
 export interface EnemySlot {
+  bloodline?: Bloodline | null;
   elf_id: string;
   active: boolean;
 }
@@ -8,6 +11,8 @@ export interface SelfSlot extends EnemySlot {
 }
 
 interface PreparationDraft {
+  selfMagic?: ResonanceMagic;
+  enemyMagic?: ResonanceMagic;
   selfSlots: SelfSlot[];
   enemySlots: EnemySlot[];
 }
@@ -44,7 +49,7 @@ export function readDraft(battleId: string): PreparationDraft {
 // 仅在当前标签页暂存槽位和首发。头像与配置详情从当前数据源读取。
 export function saveDraft(battleId: string, draft: PreparationDraft | null): boolean {
   try {
-    if (draft && [...draft.selfSlots, ...draft.enemySlots].some((slot) => slot.elf_id)) {
+    if (draft && (draft.selfMagic || draft.enemyMagic || [...draft.selfSlots, ...draft.enemySlots].some((slot) => slot.elf_id))) {
       sessionStorage.setItem(draftKey(battleId), JSON.stringify(draft));
     } else {
       sessionStorage.removeItem(draftKey(battleId));

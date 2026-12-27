@@ -48,7 +48,7 @@ export function SkillDamagePreview({ slot, view, children }: {
         <button
           type="button"
           aria-pressed={selected}
-          disabled={recommended && view.canAct === false}
+          disabled={((recommended || slot.wish_attack) && view.canAct === false) || slot.wish_unavailable}
           aria-label={recommended ? `填入敌方本回合攻击 · ${name}` : `选为本回合行动 · ${name}`}
           className={cn("flex min-h-9 w-full items-center gap-1 px-1.5 py-1 text-left hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
             recommended && "after:absolute after:inset-0 disabled:cursor-default",
@@ -60,6 +60,7 @@ export function SkillDamagePreview({ slot, view, children }: {
             {slot.skill_icon ? <SkillIcon src={slot.skill_icon} name={slot.skill_name} alt="" className="h-5 w-5 border-0" /> : <Icon className="h-3.5 w-3.5" />}
           </span>
           <span className="flex-1 text-[13px] font-semibold">{name}</span>
+          {slot.wish_attack && <span className="text-muted-foreground">{category} · {slot.effective_energy_cost ?? 2} 能量</span>}
           {recommended && !selected && slot.recommendation_rank != null && (
             <span className="shrink-0 text-[11px] font-semibold text-violet-700 dark:text-violet-300">#{slot.recommendation_rank}</span>
           )}
@@ -83,21 +84,52 @@ export function SkillDamagePreview({ slot, view, children }: {
                 <strong className={cn("text-base leading-5", lethal && (incoming ? "text-enemy" : "text-success"), risky && "text-warning")}>
                   {percent !== null ? `${percent}%` : "—"}
                 </strong>
+                {target?.wish_response_percent != null && (
+                  <span className="text-xs font-medium text-primary" title={`${target.wish_response_damage} HP`}>
+                    应对状态 {target.wish_response_percent}%
+                  </span>
+                )}
                 {total !== null && <span className="text-[11px] text-muted-foreground">{total} HP</span>}
               </div>
             </div>
           )}
         </div>
       </div>
+      {!!slot.trait_energy_cost_modifier?.items.length && (
+        <div className="border-b border-border/70 px-2 py-1 text-[10px] text-info" aria-label="特性能耗修正">
+          {slot.trait_energy_cost_modifier.items.map((item, index) => (
+            <span key={`${item.source ?? "trait"}-${item.scope}-${index}`} className="mr-2">
+              {item.source ?? "特性"} {item.energy_cost_delta > 0 ? "+" : ""}{item.energy_cost_delta} 能耗
+            </span>
+          ))}
+        </div>
+      )}
+      {slot.trait_fixed_hit_count?.status === "resolved" && (
+        <div className="border-b border-border/70 px-2 py-1 text-[10px] font-medium text-info" aria-label="特性固定连击数">
+          固定连击 {slot.trait_fixed_hit_count.hit_count} 段
+          {slot.trait_fixed_hit_count.items.length > 0 && (
+            <span className="ml-1 text-muted-foreground">
+              · {slot.trait_fixed_hit_count.items.some((item) => item.hit_count !== slot.trait_fixed_hit_count?.hit_count)
+                ? "强制过滤优先"
+                : slot.trait_fixed_hit_count.items.map((item) => item.source).filter(Boolean).join("、")}
+            </span>
+          )}
+        </div>
+      )}
+      {slot.trait_fixed_hit_count?.status === "conflict" && (
+        <div className="border-b border-warning/30 bg-warning/5 px-2 py-1 text-[10px] font-medium text-warning" role="status">
+          固定连击特性冲突，伤害段数待确认
+        </div>
+      )}
       <div className="flex items-stretch divide-x whitespace-nowrap text-[11px]">
         {bench.length > 0 && <BenchDamagePreview slot={slot} elves={bench} refreshing={view.refreshing} />}
-        <button ref={powerButton} type="button" aria-label="调整技能威力" aria-expanded={panel === "power"}
+        {slot.slot_kind !== "resonance" && <button ref={powerButton} type="button" aria-label="调整技能威力" aria-expanded={panel === "power"}
           title={slot.current_power != null ? "调整技能威力（已手动修改）" : "调整技能威力"}
           className={cn("min-h-7 grow px-0.5 font-medium hover:bg-primary/10 aria-expanded:bg-primary/10",
             slot.current_power != null ? "text-warning" : "text-primary")}
           onClick={() => setPanel(panel === "power" ? null : "power")}>
           调<span className="skill-full">整技能</span>威力
-        </button>
+        </button>}
         <button type="button" aria-label="技能信息" title="技能信息" aria-expanded={panel === "info"}
           className="flex min-h-7 min-w-6 grow items-center justify-center text-muted-foreground hover:bg-primary/10 aria-expanded:bg-primary/10"
           onClick={() => setPanel(panel === "info" ? null : "info")}>
@@ -116,6 +148,9 @@ export function SkillDamagePreview({ slot, view, children }: {
               <div>{view.defender?.effective_elf_name ?? target.elf_name ?? target.elf_id} · 最大 HP {target.defender_max_hp ?? "—"}</div>
               <div>{reason}</div>
               <div>{damageBreakdown(target)}</div>
+              {!!slot.trait_hit_delta && <div>特性加成 · 连击 +{slot.trait_hit_delta}</div>}
+              {!!slot.trait_power_add && <div>特性加成 · 威力 +{slot.trait_power_add}</div>}
+              {!!slot.trait_power_percent && <div>特性加成 · 威力 +{slot.trait_power_percent}%</div>}
             </div>
           )}
           {children}

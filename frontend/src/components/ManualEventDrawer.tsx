@@ -10,7 +10,7 @@ import { useAppStore } from "@/store/useAppStore";
 import { buildEffectLayerSummary } from "@/lib/effectLayerSummary";
 import { buildDamageObservationPayloadV1 } from "@/lib/observationPayload";
 import { sideName } from "@/lib/utils";
-import type { BattleEffectInstanceDict, BattleElfStateDict, BattleEventOut, BattleStateOut, DamageDisplayType, DamageEventCreateResult, EffectDefinitionOut, ObservationCreate, PanelStatsInput, Side, SkillDefinitionOut } from "@/types/api";
+import type { BattleEffectInstanceDict, BattleElfStateDict, BattleEventOut, BattleStateOut, DamageDisplayType, DamageEventCreateResult, EffectDefinitionOut, HitResult, ObservationCreate, PanelStatsInput, Side, SkillCompletion, SkillDefinitionOut } from "@/types/api";
 
 interface PlannedActionPrefill {
   kind?: string;
@@ -49,7 +49,7 @@ export function ManualEventDrawer({
   };
 
   return (
-    <Sheet open={active} title={title} description="MVP 手动输入：只记录事实，不执行真实公式。" onClose={closeDrawer}>
+    <Sheet open={active} title={title} description="录入已确认的对局信息。技能和伤害会按已支持的规则结算。" onClose={closeDrawer}>
       {battleId && state && activeDrawer === "skill" ? (
         <SkillUseForm
           battleId={battleId}
@@ -106,17 +106,31 @@ function SkillUseForm({
     plannedAction?.kind === "defense_skill" ? activeIds.attackerSide as Side : activeIds.defenderSide as Side,
   );
   const [skillId, setSkillId] = useState<string | null>(plannedAction?.skillId ?? null);
+  const [respondedSkill, setRespondedSkill] = useState<string | null>(null);
+  const [respondedSkillCost, setRespondedSkillCost] = useState<number | "">("");
+  useEffect(() => setRespondedSkill(null), [actorSide, targetSide, skillId, state.battle.turn_number]);
+  useEffect(() => setRespondedSkillCost(""), [respondedSkill]);
   const [responseAttackSuccess, setResponseAttackSuccess] = useState<OptionalBoolInput>("");
   const [responseDefenseSuccess, setResponseDefenseSuccess] = useState<OptionalBoolInput>("");
   const [responseStatusSuccess, setResponseStatusSuccess] = useState<OptionalBoolInput>("");
   const [actorMovesBeforeTarget, setActorMovesBeforeTarget] = useState(false);
   const [actorMovesAfterTarget, setActorMovesAfterTarget] = useState(false);
   const [targetSwitchedThisTurn, setTargetSwitchedThisTurn] = useState(false);
+  const [skillCompletion, setSkillCompletion] = useState<SkillCompletion | "">("");
+  const [targetPoisonImmunity, setTargetPoisonImmunity] = useState<OptionalBoolInput>("");
+  const [chargeReceivedAttack, setChargeReceivedAttack] = useState<OptionalBoolInput>("");
+  const [chargeReceivedAttackPower, setChargeReceivedAttackPower] = useState<number | "">("");
+  const [chargeReleaseOutcome, setChargeReleaseOutcome] = useState<"" | "success" | "interrupted" | "defeated">("");
+  const [hitIndex, setHitIndex] = useState<number | "">("");
+  const [hitResult, setHitResult] = useState<HitResult | "">("");
+  const [hitDamage, setHitDamage] = useState<number | "">("");
+  const [damageReduced, setDamageReduced] = useState<number | "">("");
   const [notes, setNotes] = useState("");
   const [recordStatusDamage, setRecordStatusDamage] = useState(false);
   const [statusEffectId, setStatusEffectId] = useState<string | null>(null);
   const [selectedStatusEffect, setSelectedStatusEffect] = useState<EffectDefinitionOut | null>(null);
   const [statusDamageDefenderSide, setStatusDamageDefenderSide] = useState<Side>(targetSide);
+  const [statusSource, setStatusSource] = useState<Side | "" | undefined>();
   const [statusDamageLayers, setStatusDamageLayers] = useState(1);
   const [statusDamageValue, setStatusDamageValue] = useState(0);
   const [statusHpBefore, setStatusHpBefore] = useState<number | "">(100);
@@ -130,10 +144,23 @@ function SkillUseForm({
   const [hitCountPrefilledSkillId, setHitCountPrefilledSkillId] = useState<string | null>(null);
   const actorElfId = actorSide === "self" ? state.battle.self_active_elf_id : state.battle.enemy_active_elf_id;
   const actor = state.elves.find((elf) => elf.side === actorSide && elf.elf_id === actorElfId);
+  const actorIsCharging = (state.active_effects ?? []).some(
+    (effect) => effect.is_active !== false
+      && effect.effect_id === "effect_charge_ready"
+      && effect.owner_scope === "elf"
+      && effect.owner_side === actorSide
+      && effect.owner_elf_id === actorElfId,
+  );
   const targetElfId = targetSide === "self" ? state.battle.self_active_elf_id : state.battle.enemy_active_elf_id;
   const statusDamageDefenderElfId = statusDamageDefenderSide === "self" ? state.battle.self_active_elf_id : state.battle.enemy_active_elf_id;
-  const statusDamageSourceSide: Side = actorSide === statusDamageDefenderSide ? (actorSide === "self" ? "enemy" : "self") : actorSide;
-  const statusDamageSourceElfId = statusDamageSourceSide === "self" ? state.battle.self_active_elf_id : state.battle.enemy_active_elf_id;
+  const appliedStatus = state.active_effects?.find((effect) =>
+    effect.is_active !== false && effect.effect_id === statusEffectId
+    && effect.owner_side === statusDamageDefenderSide
+    && (effect.owner_scope === "side" || effect.owner_elf_id === statusDamageDefenderElfId));
+  const statusDamageSourceSide = statusSource ?? appliedStatus?.source_side ?? "";
+  const statusDamageSourceElfId = appliedStatus?.source_side === statusDamageSourceSide
+    ? appliedStatus.source_elf_id : undefined;
+  useEffect(() => setStatusSource(undefined), [skillId, statusEffectId, statusDamageDefenderElfId, statusDamageDefenderSide]);
   const statusDamageDefenderElf = state.elves.find((elf) => elf.side === statusDamageDefenderSide && elf.elf_id === statusDamageDefenderElfId);
   const statusLayerSummary = buildEffectLayerSummary(selectedStatusEffect ?? undefined, statusDamageLayers);
   const conditionFlags = buildConditionFlags({
@@ -272,6 +299,15 @@ function SkillUseForm({
     );
   };
 
+  const interrupting = optionalBool(responseStatusSuccess) === true &&
+    parseEffectOperations(selectedSkillQuery.data?.effect_operations_json).some(
+      (item) => item.op_type === "interrupt_action"
+    );
+  const refundsInterruptedEnergy = interrupting &&
+    parseEffectOperations(selectedSkillQuery.data?.effect_operations_json).some(
+      (item) => item.value_from === "responded_skill_energy_cost"
+        || item.value_from === "target_skill_energy_cost"
+    );
   const mutation = useMutation({
     mutationFn: async () => {
       const skillEvent = await api.battles.createSkillEvent(battleId, {
@@ -282,17 +318,36 @@ function SkillUseForm({
         target_elf_id: targetElfId,
         skill_id: skillId!,
         skill_confirmed: Boolean(skillId),
+        responded_skill_id: interrupting ? respondedSkill ?? undefined : undefined,
+        responded_skill_energy_cost: refundsInterruptedEnergy && respondedSkill
+          && respondedSkillCost !== "" ? respondedSkillCost : undefined,
         condition_flags: Object.keys(conditionFlags).length > 0 ? conditionFlags : undefined,
-        hit_count: comboPrefill.isCombo || skillHitCount > 1 ? skillHitCount : undefined,
+        hit_count: hitDamage !== "" || damageReduced !== "" ? skillHitCount : comboPrefill.isCombo || skillHitCount > 1 ? skillHitCount : undefined,
         combo_count_source: comboPrefill.isCombo || skillHitCount > 1
           ? (hitCountManuallyEdited ? "manual_input" : effectiveComboPrefill.source)
           : undefined,
+        skill_completion: skillCompletion || undefined,
+        target_poison_immunity: optionalBool(targetPoisonImmunity),
+        charge_received_attack: actorIsCharging ? optionalBool(chargeReceivedAttack) : undefined,
+        charge_received_attack_power: actorIsCharging && chargeReceivedAttackPower !== ""
+          ? chargeReceivedAttackPower
+          : undefined,
+        charge_release_outcome: actorIsCharging ? chargeReleaseOutcome || undefined : undefined,
+        hit_index: hitDamage !== "" || damageReduced !== ""
+          ? (hitIndex === "" ? 1 : hitIndex)
+          : comboPrefill.isCombo || skillHitCount > 1 ? (hitIndex === "" ? undefined : hitIndex) : undefined,
+        hit_result: hitDamage !== ""
+          ? "connected"
+          : damageReduced !== "" ? (hitResult || undefined)
+          : comboPrefill.isCombo || skillHitCount > 1 ? (hitResult || undefined) : undefined,
+        hit_damage: hitDamage === "" ? undefined : hitDamage,
+        damage_reduced: damageReduced === "" ? undefined : damageReduced,
         notes,
       });
       const statusDamageResult = recordStatusDamage && statusEffectId && statusDamageValue > 0
         ? await api.battles.createDamageEvent(battleId, {
           turn_number: state.battle.turn_number,
-          attacker_side: statusDamageSourceSide,
+          attacker_side: statusDamageSourceSide || undefined,
           attacker_elf_id: statusDamageSourceElfId,
           defender_side: statusDamageDefenderSide,
           defender_elf_id: statusDamageDefenderElfId,
@@ -328,6 +383,13 @@ function SkillUseForm({
           setSkillId(id);
           setHitCountManuallyEdited(false);
           setHitCountPrefilledSkillId(null);
+          setHitIndex("");
+          setHitResult("");
+          setHitDamage("");
+          setDamageReduced("");
+          setChargeReceivedAttack("");
+          setChargeReceivedAttackPower("");
+          setChargeReleaseOutcome("");
           const prefill = buildComboDamagePrefill(item);
           if (prefill.isCombo && prefill.hitCount !== null) {
             setSkillHitCount(prefill.hitCount);
@@ -367,6 +429,24 @@ function SkillUseForm({
         <ResponseResultSelect label="应对防御" value={responseDefenseSuccess} onChange={setResponseDefenseSuccess} />
         <ResponseResultSelect label="应对状态" value={responseStatusSuccess} onChange={setResponseStatusSuccess} />
       </div>
+      {interrupting && (
+        <div className="space-y-2">
+        <SkillSearchSelect
+          label="被打断的技能（未知可留空）" value={respondedSkill}
+          onChange={(id) => setRespondedSkill(id)} elfId={targetElfId} resultsMode="focus"
+        />
+        {refundsInterruptedEnergy && respondedSkill && (
+          <div className="space-y-1">
+            <label className="text-sm">被打断技能实际能耗</label>
+            <Input type="number" min={0} step={1} value={respondedSkillCost}
+              onChange={(event) => setRespondedSkillCost(event.target.value === ""
+                ? "" : Math.max(0, Math.floor(Number(event.target.value))))}
+              placeholder="未知可留空，聚能填 0" />
+            <p className="text-xs text-muted-foreground">填写增减费后的当次能耗，未知时不自动计算截拳回能。</p>
+          </div>
+        )}
+        </div>
+      )}
       <ConditionFlagGroup
         flags={[
           ["先于目标行动", actorMovesBeforeTarget, setActorMovesBeforeTarget],
@@ -374,6 +454,86 @@ function SkillUseForm({
           ["目标本回合切换", targetSwitchedThisTurn, setTargetSwitchedThisTurn],
         ]}
       />
+      <CompletionFacts
+        skillCompletion={skillCompletion}
+        onSkillCompletionChange={setSkillCompletion}
+        targetPoisonImmunity={targetPoisonImmunity}
+        onTargetPoisonImmunityChange={setTargetPoisonImmunity}
+        hitCount={comboPrefill.isCombo || skillHitCount > 1 ? skillHitCount : null}
+        hitIndex={hitIndex}
+        onHitIndexChange={setHitIndex}
+        hitResult={hitResult}
+        onHitResultChange={setHitResult}
+      />
+      {actorIsCharging ? (
+        <div className="rounded-2xl border border-warning/30 bg-warning/10 p-3">
+          <div className="text-sm font-medium text-warning">蓄力受击事实</div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            怨力打击等技能需要这里确认蓄力期间是否受击。若受击，请填写敌方技能已结算增益减益后的一段最终威力。
+          </p>
+          <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-sm font-medium">本次蓄力结果</label>
+              <Select
+                value={chargeReleaseOutcome}
+                onChange={(event) => setChargeReleaseOutcome(event.target.value as typeof chargeReleaseOutcome)}
+              >
+                <option value="">未确认</option>
+                <option value="success">成功释放</option>
+                <option value="interrupted">释放过程被打断</option>
+                <option value="defeated">行动方力竭</option>
+              </Select>
+            </div>
+            <ResponseResultSelect
+              label="蓄力期间受到攻击"
+              value={chargeReceivedAttack}
+              onChange={(value) => {
+                setChargeReceivedAttack(value);
+                if (value !== "true") setChargeReceivedAttackPower("");
+              }}
+            />
+            <NumberMaybeField
+              label="受击技能最终威力（单段）"
+              value={chargeReceivedAttackPower}
+              onChange={setChargeReceivedAttackPower}
+            />
+          </div>
+        </div>
+      ) : null}
+      <div className="rounded-2xl border border-success/25 bg-success/5 p-3">
+        <label className="text-sm font-medium">本段实测伤害（可选）</label>
+        <Input
+          className="mt-1"
+          type="number"
+          min={0}
+          value={hitDamage}
+          onChange={(event) => setHitDamage(event.target.value === "" ? "" : Math.max(0, Number(event.target.value)))}
+          placeholder="仅填写游戏中确认的伤害数字"
+        />
+        <p className="mt-1 text-xs text-muted-foreground">
+          填写后会把当前段记为已命中。该数值用于逐段吸血等机制，不会用理论伤害自动填充。
+        </p>
+        <label className="mt-3 block text-sm font-medium">本段实测减免伤害（可选）</label>
+        <Input
+          className="mt-1"
+          type="number"
+          min={0}
+          value={damageReduced}
+          onChange={(event) => setDamageReduced(event.target.value === "" ? "" : Math.max(0, Number(event.target.value)))}
+          placeholder="防御转治疗等机制填写实际减免量"
+        />
+        {damageReduced !== "" && hitDamage === "" && skillHitCount === 1 && (
+          <Select aria-label="减免伤害的命中情况" required value={hitResult}
+            onChange={(e) => setHitResult(e.target.value as HitResult | "")}>
+            <option value="">确认本次命中情况</option>
+            <option value="connected">命中</option>
+            <option value="blocked">被挡</option>
+          </Select>
+        )}
+        <p className="mt-1 text-xs text-muted-foreground">
+          仅供出招预演，请确认本段命中或被挡。无畏之心的实际回血请在伤害录入中逐段填写。
+        </p>
+      </div>
       <div className="rounded-2xl border bg-success/10 p-3 text-sm text-success">
         技能使用会记录 `skill_use` 事件；若该技能已入库结构化操作，后端会自动执行可确定的状态、天气或资源操作。
       </div>
@@ -419,7 +579,19 @@ function SkillUseForm({
                 }}
                 resultsMode="focus"
               />
-              <SideSelect label="受伤方" value={statusDamageDefenderSide} onChange={setStatusDamageDefenderSide} />
+              <div className="grid grid-cols-2 gap-3">
+                <SideSelect label="受伤方" value={statusDamageDefenderSide} onChange={setStatusDamageDefenderSide} />
+                <label className="text-sm font-medium">状态施加方
+                  <Select value={statusDamageSourceSide} onChange={(e) => setStatusSource(e.target.value as Side | "")}>
+                    <option value="">未知</option>
+                    <option value="self">我方</option>
+                    <option value="enemy">敌方</option>
+                  </Select>
+                </label>
+              </div>
+              {!statusDamageSourceSide && (
+                <p className="text-xs text-muted-foreground">来源未知时，不计入被敌方击败的额外魔力损失。</p>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <NumberField label="层数" value={statusDamageLayers} onChange={updateStatusDamageLayers} />
                 <NumberField label="实际扣血数值" value={statusDamageValue} onChange={setStatusDamageValue} />
@@ -831,7 +1003,18 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
   const [actorMovesAfterTarget, setActorMovesAfterTarget] = useState(false);
   const [targetSwitchedThisTurn, setTargetSwitchedThisTurn] = useState(false);
   const [targetDefeated, setTargetDefeated] = useState(false);
+  const [skillCompletion, setSkillCompletion] = useState<SkillCompletion | "">("");
+  const [targetPoisonImmunity, setTargetPoisonImmunity] = useState<OptionalBoolInput>("");
+  const [hitIndex, setHitIndex] = useState<number | "">("");
+  const [hitResult, setHitResult] = useState<HitResult | "">("");
+  const [actionChoice, setActionChoice] = useState("");
+  const timeline = useQuery({
+    queryKey: ["timeline", battleId],
+    queryFn: () => api.battles.timeline(battleId),
+    enabled: Boolean(skillId),
+  });
   const [damageValue, setDamageValue] = useState(0);
+  const [damageReduced, setDamageReduced] = useState<number | "">("");
   const [perHitDamage, setPerHitDamage] = useState(0);
   const [hitCount, setHitCount] = useState(2);
   const [hpBefore, setHpBefore] = useState<number | "">(100);
@@ -878,15 +1061,43 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
     }
     setComboPrefilledSkillId(skillId);
   }, [comboPrefilledSkillId, hitCountManuallyEdited, selectedDamageSkillQuery.data, skillId]);
-  const observedTotalDamage = damageDisplayType === "combo_repeated_damage" ? perHitDamage * hitCount : damageValue;
+  const segmented = damageDisplayType === "combo_repeated_damage" && hitIndex !== "";
+  const acceptsReduction = (damageDisplayType === "single_damage" || segmented)
+    && hitResult !== "missed" && hitResult !== "unknown";
+  useEffect(() => setDamageReduced(""), [
+    attackerSide, defenderElfId, skillId, defenseSkillId, hitIndex, damageDisplayType, state.battle.turn_number,
+  ]);
+  const observedTotalDamage = damageDisplayType === "combo_repeated_damage"
+    ? perHitDamage * (segmented ? 1 : hitCount) : damageValue;
+  useEffect(() => setActionChoice(""), [attackerSide, attackerElfId, skillId, state.battle.turn_number]);
+  const actions = timeline.data?.find((turn) => turn.turn_number === state.battle.turn_number)
+    ?.events.map(({ event }) => event).filter((event) => {
+      if (event.is_voided || !event.skill_confirmed || event.actor_side !== attackerSide
+        || event.actor_elf_id !== attackerElfId || event.skill_id !== skillId) return false;
+      if (!["skill_use", "damage", "combo_damage"].includes(event.event_type)) return false;
+      try {
+        const data = JSON.parse(event.payload_json || "{}") as {
+          action_event_id?: string; hit_index?: number; skill_completion?: string;
+          charge_release_outcome?: string; skill_runtime?: { charge?: { phase?: string } };
+        };
+        if (data.skill_completion === "interrupted"
+          || ["interrupted", "defeated"].includes(data.charge_release_outcome ?? "")
+          || ["charge_started", "blocked_different_skill_charged"].includes(data.skill_runtime?.charge?.phase ?? "")) return false;
+        if (event.event_type === "skill_use") return !data.action_event_id || data.action_event_id === event.event_id;
+        return data.action_event_id === event.event_id && data.hit_index === 1;
+      } catch { return false; }
+    }) ?? [];
+  const selectedAction = actions.some((event) => event.event_id === actionChoice) ? actionChoice : undefined;
   const conditionFlags = buildConditionFlags({
     actor_moves_before_target: actorMovesBeforeTarget || undefined,
     actor_moves_after_target: actorMovesAfterTarget || undefined,
     target_switched_this_turn: targetSwitchedThisTurn || undefined,
     post_damage_defeat_condition: targetDefeated || undefined,
   });
+  const enemy = attackerSide === "enemy" ? attackerElf : defenderElf;
+  const enemyLeader = Boolean(enemy?.leader_form_id && enemy.runtime_form_elf_id === enemy.leader_form_id);
   const observationPayloads = buildDamageObservationPayloads({
-    syncObservation,
+    syncObservation: syncObservation && !enemyLeader,
     resolveRules,
     damageDisplayType,
     battleId,
@@ -905,7 +1116,7 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
     damageTolerance,
     hpBefore: defenderSide === "enemy" && hpBefore !== "" ? Number(hpBefore) : null,
     hpAfter: defenderSide === "enemy" && hpAfter !== "" ? Number(hpAfter) : null,
-    hitCount: damageDisplayType === "combo_repeated_damage" ? hitCount : 1,
+    hitCount: damageDisplayType === "combo_repeated_damage" && !segmented ? hitCount : 1,
   });
 
   const mutation = useMutation({ mutationFn: () => (
@@ -916,7 +1127,14 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
       defender_side: defenderSide,
       defender_elf_id: defenderElfId,
       skill_id: skillId,
+      action_event_id: selectedAction,
+      new_action: Boolean(skillId && actionChoice === "new"),
       skill_confirmed: Boolean(skillId),
+      skill_completion: skillCompletion || undefined,
+      target_poison_immunity: optionalBool(targetPoisonImmunity),
+      hit_index: damageDisplayType === "combo_repeated_damage" ? (hitIndex === "" ? undefined : hitIndex) : undefined,
+      hit_result: damageDisplayType === "combo_repeated_damage" ? (hitResult || undefined) : undefined,
+      damage_reduced: acceptsReduction && damageReduced !== "" ? damageReduced : undefined,
       defense_skill_id: defenseSkillId,
       response_attack_success: optionalBool(responseAttackSuccess),
       response_defense_success: optionalBool(responseDefenseSuccess),
@@ -928,7 +1146,7 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
       hit_count: damageDisplayType === "combo_repeated_damage" ? hitCount : undefined,
       hp_percent_before: defenderSide === "enemy" && hpBefore !== "" ? Number(hpBefore) : undefined,
       hp_percent_after: defenderSide === "enemy" && hpAfter !== "" ? Number(hpAfter) : undefined,
-      sync_observation: syncObservation,
+      sync_observation: syncObservation && !enemyLeader,
       damage_tolerance: damageTolerance,
       percent_tolerance: 1,
       notes,
@@ -946,6 +1164,8 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
         onChange={(id, item) => {
           setSkillId(id);
           setHitCountManuallyEdited(false);
+          setHitIndex("");
+          setHitResult("");
           const prefill = buildComboDamagePrefill(item);
           if (prefill.isCombo) {
             setDamageDisplayType("combo_repeated_damage");
@@ -955,6 +1175,22 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
         }}
         resultsMode="focus"
       />
+      {skillId && actions.length > 0 && (
+        <label className="block space-y-1 text-sm">
+          <span>本次伤害对应的行动</span>
+          <Select value={actionChoice} onChange={(e) => setActionChoice(e.target.value)}>
+            <option value="">自动匹配尚未录完的行动</option>
+            {actions.map((event, index) => (
+              <option key={event.event_id} value={event.event_id}>
+                {event.event_type === "skill_use" ? "已录出招" : "继续连击"} · 第 {index + 1} 次
+                {event.action_order != null ? `（顺序 ${event.action_order}）` : ""}
+                {event.notes ? ` · ${event.notes}` : ""}
+              </option>
+            ))}
+            <option value="new">另一次出招 · 重新扣费</option>
+          </Select>
+        </label>
+      )}
       <details className="rounded-2xl border bg-raised/60 p-3 text-sm">
         <summary className="cursor-pointer font-medium text-foreground">
           高级覆盖：手动指定防御 / 应对上下文
@@ -1014,6 +1250,17 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
           ["本次击败目标", targetDefeated, setTargetDefeated],
         ]}
       />
+      <CompletionFacts
+        skillCompletion={skillCompletion}
+        onSkillCompletionChange={setSkillCompletion}
+        targetPoisonImmunity={targetPoisonImmunity}
+        onTargetPoisonImmunityChange={setTargetPoisonImmunity}
+        hitCount={damageDisplayType === "combo_repeated_damage" ? hitCount : null}
+        hitIndex={hitIndex}
+        onHitIndexChange={setHitIndex}
+        hitResult={hitResult}
+        onHitResultChange={setHitResult}
+      />
       <div>
         <label className="text-sm font-medium">伤害显示类型</label>
         <Select value={damageDisplayType} onChange={(e) => setDamageDisplayType(e.target.value as DamageDisplayType)}>
@@ -1021,10 +1268,24 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
           <option value="combo_repeated_damage">连击伤害</option>
         </Select>
       </div>
+      {acceptsReduction && (
+        <label className="block space-y-1 text-sm">
+          <span>防御方本段实际减免（可选）</span>
+          <Input type="number" min={0} step={1} value={damageReduced}
+            onChange={(e) => setDamageReduced(e.target.value === "" ? "" : Math.max(0, Math.floor(Number(e.target.value))))}
+            placeholder="无畏之心按此值回血，未知请留空" />
+        </label>
+      )}
       {damageDisplayType !== "combo_repeated_damage" ? <NumberField label="伤害值" value={damageValue} onChange={setDamageValue} /> : null}
       {damageDisplayType === "combo_repeated_damage" ? (
         <div className="grid grid-cols-2 gap-3"><NumberField label="单段伤害" value={perHitDamage} onChange={setPerHitDamage} /><NumberField label="连击次数" value={hitCount} onChange={(value) => { setHitCount(value); setHitCountManuallyEdited(true); }} /></div>
       ) : null}
+      {damageDisplayType === "combo_repeated_damage" && (
+        <p className="text-xs text-muted-foreground">
+          {segmented ? `只记录第 ${hitIndex} 段，扣除 ${observedTotalDamage} 点生命。`
+            : `未填段号，按整招 ${hitCount} 段共 ${observedTotalDamage} 点伤害记录。`}
+        </p>
+      )}
       {defenderSide === "self" ? (
         <div className="rounded-xl border bg-raised/60 p-3 text-xs text-muted-foreground">
           我方受击会按当前 HP 扣减本次伤害值，不需要额外填写剩余血量。
@@ -1037,15 +1298,16 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, onDone }: { b
       )}
       <div className="space-y-3 rounded-2xl border bg-raised/60 p-3 text-sm">
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={syncObservation} onChange={(e) => setSyncObservation(e.target.checked)} />
-          <span>同步写入实时面板估计观察</span>
+          <input type="checkbox" checked={syncObservation && !enemyLeader} disabled={enemyLeader}
+            onChange={(e) => setSyncObservation(e.target.checked)} />
+          <span>{enemyLeader ? "敌方已首领化，保留伤害记录，暂停反推原形面板" : "同步写入实时面板估计观察"}</span>
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" checked={resolveRules} onChange={(e) => setResolveRules(e.target.checked)} disabled={!syncObservation} />
+          <input type="checkbox" checked={resolveRules} onChange={(e) => setResolveRules(e.target.checked)} disabled={!syncObservation || enemyLeader} />
           <span>启用后端规则解析（技能、本系、克制、应对）</span>
         </label>
         <NumberField label="伤害容差" value={damageTolerance} onChange={setDamageTolerance} />
-        {syncObservation && observationPayloads.length === 0 ? (
+        {syncObservation && !enemyLeader && observationPayloads.length === 0 ? (
           <div className="rounded-xl border border-warning/25 bg-warning/10 p-2 text-xs text-warning">
             当前缺少可用于反推的技能、敌方目标、伤害值或面板信息，本次只会记录事件。
           </div>
@@ -1335,6 +1597,80 @@ function ResponseResultSelect({ label, value, onChange }: { label: string; value
         <option value="false">失败</option>
         <option value="true">成功</option>
       </Select>
+    </div>
+  );
+}
+function CompletionFacts({
+  skillCompletion,
+  onSkillCompletionChange,
+  targetPoisonImmunity,
+  onTargetPoisonImmunityChange,
+  hitCount,
+  hitIndex,
+  onHitIndexChange,
+  hitResult,
+  onHitResultChange,
+}: {
+  skillCompletion: SkillCompletion | "";
+  onSkillCompletionChange: (value: SkillCompletion | "") => void;
+  targetPoisonImmunity: OptionalBoolInput;
+  onTargetPoisonImmunityChange: (value: OptionalBoolInput) => void;
+  hitCount: number | null;
+  hitIndex: number | "";
+  onHitIndexChange: (value: number | "") => void;
+  hitResult: HitResult | "";
+  onHitResultChange: (value: HitResult | "") => void;
+}) {
+  return (
+    <div className="rounded-2xl border border-info/25 bg-info/5 p-3 text-sm">
+      <div className="mb-2 font-medium text-foreground">结算事实（可选）</div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label className="text-sm font-medium">整招完成</label>
+          <Select
+            value={skillCompletion}
+            onChange={(event) => onSkillCompletionChange(event.target.value as SkillCompletion | "")}
+          >
+            <option value="">未确认</option>
+            <option value="completed">已完成</option>
+            <option value="interrupted">被打断</option>
+            <option value="unknown">无法判断</option>
+          </Select>
+        </div>
+        <div>
+          <label className="text-sm font-medium">目标中毒免疫</label>
+          <Select
+            value={targetPoisonImmunity}
+            onChange={(event) => onTargetPoisonImmunityChange(event.target.value as OptionalBoolInput)}
+          >
+            <option value="">未确认</option>
+            <option value="false">不免疫</option>
+            <option value="true">免疫</option>
+          </Select>
+        </div>
+      </div>
+      {hitCount && hitCount > 1 ? (
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <NumberMaybeField
+            label={`当前连击段（共 ${hitCount} 段）`}
+            value={hitIndex}
+            onChange={(value) => onHitIndexChange(value === "" ? "" : Math.min(hitCount, Math.max(1, value)))}
+          />
+          <div>
+            <label className="text-sm font-medium">当前段结果</label>
+            <Select value={hitResult} onChange={(event) => onHitResultChange(event.target.value as HitResult | "")}>
+              <option value="">未确认</option>
+              <option value="connected">命中</option>
+              <option value="blocked">被挡</option>
+              <option value="missed">未命中</option>
+              <option value="unknown">无法判断</option>
+            </Select>
+          </div>
+        </div>
+      ) : null}
+      <div className="mt-2 text-xs text-muted-foreground">
+        只记录已观察到的事实。连击中间段不要标记整招完成，整招完成只能放在最后一段。整招未完成或目标免疫未知时，奉献中毒等后续效果会保留为待确认提案。
+      </div>
     </div>
   );
 }

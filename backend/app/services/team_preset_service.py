@@ -33,6 +33,7 @@ class TeamPresetService:
         preset = TeamPreset(
             preset_id=f"team_preset_{uuid4().hex}",
             preset_name=payload.preset_name,
+            resonance=payload.resonance,
             side_usage=payload.side_usage,
             source_type=payload.source_type,
             notes=payload.notes,
@@ -48,6 +49,7 @@ class TeamPresetService:
         preset = self._require_preset(preset_id)
         self._validate_payload(payload)
         preset.preset_name = payload.preset_name
+        preset.resonance = payload.resonance
         preset.side_usage = payload.side_usage
         preset.source_type = payload.source_type
         preset.notes = payload.notes
@@ -93,6 +95,7 @@ class TeamPresetService:
                     slot_id=f"team_preset_slot_{uuid4().hex}",
                     preset_id=preset_id,
                     slot_index=slot.slot_index,
+                    bloodline=slot.bloodline,
                     elf_id=slot.elf_id,
                     build_id=slot.build_id,
                     notes=slot.notes,
@@ -155,6 +158,7 @@ class TeamPresetService:
         return TeamPresetOut(
             preset_id=preset.preset_id,
             preset_name=preset.preset_name,
+            resonance=preset.resonance,
             side_usage=preset.side_usage,
             source_type=preset.source_type,
             notes=preset.notes,
@@ -169,6 +173,7 @@ class TeamPresetService:
         build = self.db.get(PlayerElfBuild, slot.build_id) if slot.build_id else None
         return TeamPresetSlotOut(
             slot_id=slot.slot_id,
+            bloodline=slot.bloodline,
             preset_id=slot.preset_id,
             slot_index=slot.slot_index,
             elf_id=slot.elf_id,

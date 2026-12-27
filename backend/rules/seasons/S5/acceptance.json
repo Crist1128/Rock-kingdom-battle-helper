@@ -1,0 +1,5075 @@
+[
+  {
+    "id": "blow_completed",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance_form",
+      "opponent_id": "opponent",
+      "used_slot": "slot",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_df17aa33df",
+          "power": 50,
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_df17aa33df",
+        "branch": "slot_power",
+        "phase": "after_use",
+        "status": "proposed",
+        "target": "slot",
+        "change": {
+          "field": "current_power",
+          "value": 70,
+          "unit": "set"
+        }
+      }
+    ]
+  },
+  {
+    "id": "blow_interrupted",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance_form",
+      "opponent_id": "opponent",
+      "used_slot": "slot",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_df17aa33df",
+          "power": 50,
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "interrupted"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_df17aa33df",
+        "branch": "slot_power",
+        "phase": "after_use",
+        "status": "skipped",
+        "target": "slot",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "sun_defeat_true",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance_form",
+      "opponent_id": "opponent",
+      "used_slot": "slot",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_c29a931b19",
+          "power": 75,
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "conditions": {
+        "opponent_defeated": true
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_c29a931b19",
+        "branch": "slot_power",
+        "phase": "after_use",
+        "status": "proposed",
+        "target": "slot",
+        "change": {
+          "field": "current_power",
+          "value": 150,
+          "unit": "set"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sun_defeat_false",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance_form",
+      "opponent_id": "opponent",
+      "used_slot": "slot",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_c29a931b19",
+          "power": 75,
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "conditions": {
+        "opponent_defeated": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_c29a931b19",
+        "branch": "slot_power",
+        "phase": "after_use",
+        "status": "skipped",
+        "target": "slot",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "sun_defeat_none",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance_form",
+      "opponent_id": "opponent",
+      "used_slot": "slot",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_c29a931b19",
+          "power": 75,
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "conditions": {
+        "opponent_defeated": null
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_c29a931b19",
+        "branch": "slot_power",
+        "phase": "after_use",
+        "status": "unknown",
+        "target": "slot",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "polar_match_1",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "incoming",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0039_62828d",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "incoming_matches_carried",
+            "value": 1
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000001",
+        "branch": "fact_value_1",
+        "phase": "incoming_attack",
+        "status": "proposed",
+        "target": "actor",
+        "change": {
+          "field": "incoming_damage",
+          "value": 40,
+          "unit": "damage_reduction_percent"
+        }
+      }
+    ]
+  },
+  {
+    "id": "polar_match_0",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "incoming",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0039_62828d",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "incoming_matches_carried",
+            "value": 0
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000001",
+        "branch": "fact_value_1",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "polar_match_none",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "incoming",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0039_62828d",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": []
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000001",
+        "branch": "fact_value_1",
+        "phase": "incoming_attack",
+        "status": "unknown",
+        "target": "actor",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "nutrient_ordinary_buff_gained",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "reaction",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0195_ae7515",
+      "trigger": "reaction",
+      "confirmed": true,
+      "slots": [],
+      "reaction": {
+        "event_id": "buff_result",
+        "owner_id": "actor",
+        "kind": "ordinary_buff_gained",
+        "subject": "actor",
+        "amount": 2
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000010",
+        "branch": "fact_value_1",
+        "phase": "reaction",
+        "status": "proposed",
+        "target": "actor",
+        "change": {
+          "field": "ordinary_buff",
+          "value": 2,
+          "unit": "ordinary_buff_extra_layers"
+        }
+      }
+    ]
+  },
+  {
+    "id": "nutrient_ordinary_debuff_gained",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "reaction",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0195_ae7515",
+      "trigger": "reaction",
+      "confirmed": true,
+      "slots": [],
+      "reaction": {
+        "event_id": "buff_result",
+        "owner_id": "actor",
+        "kind": "ordinary_debuff_gained",
+        "subject": "actor",
+        "amount": 2
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000010",
+        "branch": "fact_value_1",
+        "phase": "reaction",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "cocoon_initial_form_no_protection",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0034_6fa133",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "lethal_damage": {
+        "event_id": "hit1",
+        "owner_id": "actor",
+        "source": "direct_skill",
+        "hp_before": 100,
+        "damage": 100,
+        "uses": 0,
+        "cute_capacity": 0,
+        "blood_guard_active": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000104",
+        "branch": "lethal_trait_1",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000104",
+        "branch": "lethal_trait_2",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "cocoon_waits_for_actual_cute",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0034_6fa133",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "lethal_damage": {
+        "event_id": "hit1",
+        "owner_id": "actor",
+        "source": "direct_skill",
+        "hp_before": 100,
+        "damage": 100,
+        "uses": 0,
+        "cute_capacity": 1,
+        "blood_guard_active": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000104",
+        "branch": "lethal_trait_1",
+        "phase": "incoming_attack",
+        "status": "proposed",
+        "target": "actor",
+        "change": {
+          "field": "effect_cute_regression",
+          "value": 1,
+          "unit": "requested_lethal_cute"
+        }
+      },
+      {
+        "definition_id": "trait_skill_000104",
+        "branch": "lethal_trait_2",
+        "phase": "incoming_attack",
+        "status": "unknown",
+        "target": "actor",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "cocoon_actual_cute_protects",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0034_6fa133",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "lethal_damage": {
+        "event_id": "hit1",
+        "owner_id": "actor",
+        "source": "direct_skill",
+        "hp_before": 100,
+        "damage": 100,
+        "uses": 0,
+        "cute_added": 1,
+        "cute_source_event_id": "hit1",
+        "blood_guard_active": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000104",
+        "branch": "lethal_trait_1",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000104",
+        "branch": "lethal_trait_2",
+        "phase": "incoming_attack",
+        "status": "proposed",
+        "target": "actor",
+        "change": {
+          "field": "hp",
+          "value": 100,
+          "unit": "immune_damage_consume_trait_use"
+        }
+      }
+    ]
+  },
+  {
+    "id": "cocoon_twice_per_battle",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0034_6fa133",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "lethal_damage": {
+        "event_id": "hit1",
+        "owner_id": "actor",
+        "source": "direct_skill",
+        "hp_before": 100,
+        "damage": 100,
+        "uses": 2,
+        "cute_capacity": 1,
+        "blood_guard_active": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000104",
+        "branch": "lethal_trait_1",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000104",
+        "branch": "lethal_trait_2",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "phoenix_direct_lethal",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0378_80c2c0",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "lethal_damage": {
+        "event_id": "hit1",
+        "owner_id": "actor",
+        "source": "direct_skill",
+        "hp_before": 100,
+        "damage": 100,
+        "uses": 0,
+        "blood_guard_active": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000069",
+        "branch": "lethal_trait_1",
+        "phase": "incoming_attack",
+        "status": "proposed",
+        "target": "actor",
+        "change": {
+          "field": "hp",
+          "value": 1,
+          "unit": "survive_once_consume_trait_use"
+        }
+      },
+      {
+        "definition_id": "trait_skill_000069",
+        "branch": "lethal_trait_2",
+        "phase": "incoming_attack",
+        "status": "proposed",
+        "target": "opponent",
+        "change": {
+          "field": "effect_burn",
+          "value": 15,
+          "unit": "requested_layers"
+        }
+      }
+    ]
+  },
+  {
+    "id": "phoenix_indirect_does_not_protect",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0378_80c2c0",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "lethal_damage": {
+        "event_id": "hit1",
+        "owner_id": "actor",
+        "source": "indirect",
+        "hp_before": 100,
+        "damage": 100,
+        "uses": 0,
+        "blood_guard_active": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000069",
+        "branch": "lethal_trait_1",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000069",
+        "branch": "lethal_trait_2",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "opponent",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "phoenix_once_per_battle",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0378_80c2c0",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "lethal_damage": {
+        "event_id": "hit1",
+        "owner_id": "actor",
+        "source": "direct_skill",
+        "hp_before": 100,
+        "damage": 100,
+        "uses": 1,
+        "blood_guard_active": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000069",
+        "branch": "lethal_trait_1",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000069",
+        "branch": "lethal_trait_2",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "opponent",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "phoenix_direct_lethal_blood_guard_priority",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0378_80c2c0",
+      "opponent_id": "opponent",
+      "trigger": "incoming_attack",
+      "confirmed": true,
+      "slots": [],
+      "lethal_damage": {
+        "event_id": "hit1",
+        "owner_id": "actor",
+        "source": "direct_skill",
+        "hp_before": 100,
+        "damage": 100,
+        "uses": 0,
+        "blood_guard_active": true,
+        "cute_added": null,
+        "cute_source_event_id": null
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000069",
+        "branch": "lethal_trait_1",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "actor",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000069",
+        "branch": "lethal_trait_2",
+        "phase": "incoming_attack",
+        "status": "skipped",
+        "target": "opponent",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "offshore_milestone_1",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_6a68f1b030",
+          "power": 60,
+          "energy": 5,
+          "confirmed": true
+        }
+      ],
+      "trigger": "reaction",
+      "reaction": {
+        "event_id": "history1",
+        "owner_id": "actor",
+        "subject": "actor",
+        "kind": "history_updated"
+      },
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "own_water_uses",
+            "value": 1
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_6a68f1b030",
+        "branch": "milestone_growth_1",
+        "phase": "reaction",
+        "status": "skipped",
+        "target": "one",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "offshore_milestone_2",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_6a68f1b030",
+          "power": 60,
+          "energy": 5,
+          "confirmed": true
+        }
+      ],
+      "trigger": "reaction",
+      "reaction": {
+        "event_id": "history1",
+        "owner_id": "actor",
+        "subject": "actor",
+        "kind": "history_updated"
+      },
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "own_water_uses",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_6a68f1b030",
+        "branch": "milestone_growth_1",
+        "phase": "reaction",
+        "status": "proposed",
+        "target": "one",
+        "change": {
+          "field": "energy",
+          "value": 3,
+          "unit": "permanent_reduce"
+        }
+      }
+    ]
+  },
+  {
+    "id": "adjacent_power_defense_wraparound",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_6bb722f6d0",
+          "power": 30,
+          "confirmed": true
+        },
+        {
+          "slot_id": "two",
+          "skill_id": "rocom_skill_6a68f1b030",
+          "power": 30,
+          "confirmed": true
+        },
+        {
+          "slot_id": "three",
+          "skill_id": "rocom_skill_2cea03fb08",
+          "power": 30,
+          "confirmed": true
+        },
+        {
+          "slot_id": "four",
+          "skill_id": "rocom_skill_b01c9824ee",
+          "power": 30,
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "skill_completion": "completed",
+      "response": "defense"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_6bb722f6d0",
+        "branch": "adjacent_growth_1",
+        "phase": "after_use",
+        "status": "proposed",
+        "target": "one",
+        "change": {
+          "field": "power",
+          "value": 30,
+          "unit": "permanent_add",
+          "related_slots": [
+            "four",
+            "two"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "morph_waits_for_manual_identity",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_4211aa49d4",
+          "power": 30,
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "skill_completion": "completed"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_4211aa49d4",
+        "branch": "skill_morph_1",
+        "phase": "after_use",
+        "status": "proposed",
+        "target": "one",
+        "change": {
+          "field": "magic",
+          "value": 1,
+          "unit": "request_random_skill_morph"
+        }
+      }
+    ]
+  },
+  {
+    "id": "overexposure_each_use_counts",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_1db2293dc5",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "own_other_element_uses",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_1db2293dc5",
+        "branch": "lifecycle_value_1",
+        "phase": "on_use",
+        "target": "one",
+        "status": "proposed",
+        "change": {
+          "field": "power",
+          "value": 60,
+          "unit": "current_add"
+        }
+      }
+    ]
+  },
+  {
+    "id": "overexposure_missing_history_unknown",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_1db2293dc5",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_1db2293dc5",
+        "branch": "lifecycle_value_1",
+        "phase": "on_use",
+        "target": "one",
+        "status": "unknown",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "gear_first_movement_in_turn",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_d55aa17291",
+          "confirmed": true
+        }
+      ],
+      "used_slot": null,
+      "trigger": "reaction",
+      "reaction": {
+        "event_id": "movement",
+        "owner_id": "actor",
+        "subject": "actor",
+        "kind": "slot_moved",
+        "skill_id": "rocom_skill_d55aa17291"
+      },
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 1,
+        "complete": [],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_d55aa17291",
+        "branch": "lifecycle_value_1",
+        "phase": "reaction",
+        "target": "one",
+        "status": "proposed",
+        "change": {
+          "field": "power",
+          "value": 15,
+          "unit": "permanent_add"
+        }
+      }
+    ]
+  },
+  {
+    "id": "gear_missing_turn_unknown",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_d55aa17291",
+          "confirmed": true
+        }
+      ],
+      "used_slot": null,
+      "trigger": "reaction",
+      "reaction": {
+        "event_id": "movement",
+        "owner_id": "actor",
+        "subject": "actor",
+        "kind": "slot_moved",
+        "skill_id": "rocom_skill_d55aa17291"
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_d55aa17291",
+        "branch": "lifecycle_value_1",
+        "phase": "reaction",
+        "target": "one",
+        "status": "unknown",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "mechanical_change_original_skill",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0145_a1f9db",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "observed_attack",
+          "confirmed": true
+        }
+      ],
+      "used_slot": null,
+      "trigger": "reaction",
+      "reaction": {
+        "event_id": "movement",
+        "owner_id": "actor",
+        "subject": "actor",
+        "kind": "slot_moved",
+        "skill_id": "observed_attack"
+      },
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 1,
+        "complete": [],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000105",
+        "branch": "lifecycle_value_1",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "observed_attack",
+          "value": 1,
+          "unit": "original_skill_permanent_reduce"
+        }
+      }
+    ]
+  },
+  {
+    "id": "anemometer_seventeen_moves",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0457_951e07",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "observed_attack",
+          "confirmed": true
+        }
+      ],
+      "used_slot": null,
+      "trigger": "reaction",
+      "reaction": {
+        "event_id": "history",
+        "owner_id": "actor",
+        "subject": "actor",
+        "kind": "history_updated"
+      },
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "unrewarded_transmission",
+            "value": 17
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000201",
+        "branch": "lifecycle_value_1",
+        "phase": "reaction",
+        "target": "side:self",
+        "status": "proposed",
+        "change": {
+          "field": "effect_windrise_mark",
+          "value": 2,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "trait_skill_000201",
+        "branch": "lifecycle_value_2",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "unrewarded_transmission",
+          "value": 16,
+          "unit": "consume_history_counter"
+        }
+      }
+    ]
+  },
+  {
+    "id": "starwatch_consumption_policy",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0345_c884ee",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "observed_attack",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000112",
+        "branch": "lifecycle_value_1",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "starfall",
+          "value": 1,
+          "unit": "half_starfall_consumption"
+        }
+      }
+    ]
+  },
+  {
+    "id": "dragon_eye_preparation_without_reward",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_184e0d7124",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "charge": {
+        "turn": 1
+      },
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "battle_charge_count",
+            "value": 1
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_184e0d7124",
+        "branch": "charge",
+        "phase": "charge",
+        "target": "one",
+        "status": "proposed",
+        "change": {
+          "field": "effect_charge_ready",
+          "value": 1,
+          "unit": "charge_started"
+        }
+      }
+    ]
+  },
+  {
+    "id": "dragon_eye_threshold_bypass",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_184e0d7124",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "charge": {
+        "turn": 3,
+        "outcome": "success"
+      },
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "battle_charge_count",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_184e0d7124",
+        "branch": "charge",
+        "phase": "charge",
+        "target": "one",
+        "status": "proposed",
+        "change": {
+          "field": "charge_history_threshold",
+          "value": 0,
+          "unit": "charge_bypassed"
+        }
+      },
+      {
+        "definition_id": "rocom_skill_184e0d7124",
+        "branch": "add_layers_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "effect_dual_attack_up_layered",
+          "value": 8,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "rocom_skill_184e0d7124",
+        "branch": "add_layers_2",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "effect_speed_up_layered",
+          "value": 3,
+          "unit": "requested_layers"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pain_defense_requires_confirmed_active_response",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_12289c27b5",
+          "confirmed": true
+        }
+      ],
+      "used_slot": null,
+      "trigger": "reaction",
+      "reaction": {
+        "event_id": "hit",
+        "owner_id": "actor",
+        "subject": "actor",
+        "kind": "damage_received",
+        "amount": 5
+      },
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "incoming_target_responding",
+            "value": 1
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_12289c27b5",
+        "branch": "lifecycle_value_1",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "unknown",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "sky_light_without_weather",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_237584b96b",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "conditions": {
+        "weather": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_237584b96b",
+        "branch": "weather_element_1",
+        "phase": "on_use",
+        "target": "one",
+        "status": "proposed",
+        "change": {
+          "field": "element:light",
+          "value": 1,
+          "unit": "current_element"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sky_thunder_element",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_237584b96b",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "conditions": {
+        "weather": [
+          "weather_thunder"
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_237584b96b",
+        "branch": "weather_element_1",
+        "phase": "on_use",
+        "target": "one",
+        "status": "proposed",
+        "change": {
+          "field": "element:electric",
+          "value": 1,
+          "unit": "current_element"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sky_unknown_weather_is_unknown",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_237584b96b",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "conditions": {}
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_237584b96b",
+        "branch": "weather_element_1",
+        "phase": "on_use",
+        "target": "one",
+        "status": "unknown",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "random_offer_other_allies",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_6dca9f1e40",
+          "confirmed": true
+        }
+      ],
+      "used_slot": null,
+      "trigger": "turn_start",
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 1,
+        "complete": [],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_6dca9f1e40",
+        "branch": "random_skill_offer_1",
+        "phase": "turn_start",
+        "target": "one",
+        "status": "proposed",
+        "change": {
+          "field": "other_allies",
+          "value": 0,
+          "unit": "request_random_skill_this_turn"
+        }
+      }
+    ]
+  },
+  {
+    "id": "random_offer_opponents",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_5251c2375c",
+          "confirmed": true
+        }
+      ],
+      "used_slot": null,
+      "trigger": "turn_start",
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 1,
+        "complete": [],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_5251c2375c",
+        "branch": "random_skill_offer_1",
+        "phase": "turn_start",
+        "target": "one",
+        "status": "proposed",
+        "change": {
+          "field": "opponents",
+          "value": 2,
+          "unit": "request_random_skill_this_turn"
+        }
+      }
+    ]
+  },
+  {
+    "id": "random_offer_not_carried",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_3f09f6012f",
+          "confirmed": true
+        }
+      ],
+      "used_slot": null,
+      "trigger": "turn_start",
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 1,
+        "complete": [],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_3f09f6012f",
+        "branch": "random_skill_offer_1",
+        "phase": "turn_start",
+        "target": "one",
+        "status": "proposed",
+        "change": {
+          "field": "not_carried",
+          "value": 2,
+          "unit": "request_random_skill_this_turn"
+        }
+      }
+    ]
+  },
+  {
+    "id": "supernova_history_0",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_4935446a57",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "skill_completion": "completed",
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 2,
+        "complete": [
+          "skill_used"
+        ],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_4935446a57",
+        "branch": "history_layers_1",
+        "phase": "after_use",
+        "target": "side:enemy",
+        "status": "proposed",
+        "change": {
+          "field": "effect_starfall_mark",
+          "value": 2,
+          "unit": "requested_layers"
+        }
+      }
+    ]
+  },
+  {
+    "id": "supernova_history_2",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_4935446a57",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "skill_completion": "completed",
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 2,
+        "complete": [
+          "skill_used"
+        ],
+        "facts": [
+          {
+            "event_id": "previous0",
+            "turn": 1,
+            "actor_id": "actor",
+            "kind": "skill_used",
+            "subject": "rocom_skill_4935446a57",
+            "amount": 1
+          },
+          {
+            "event_id": "previous1",
+            "turn": 1,
+            "actor_id": "actor",
+            "kind": "skill_used",
+            "subject": "rocom_skill_4935446a57",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_4935446a57",
+        "branch": "history_layers_1",
+        "phase": "after_use",
+        "target": "side:enemy",
+        "status": "proposed",
+        "change": {
+          "field": "effect_starfall_mark",
+          "value": 4,
+          "unit": "requested_layers"
+        }
+      }
+    ]
+  },
+  {
+    "id": "sweet_only_enemy_cute_heals_enemy",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_637f76e751",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "skill_completion": "completed",
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 1,
+        "complete": [],
+        "facts": []
+      },
+      "confirmed_effects": [
+        {
+          "event_id": "cute-enemy",
+          "turn": 1,
+          "actor_id": "actor",
+          "target_id": "opponent",
+          "kind": "effect_added",
+          "subject": "effect_cute_regression",
+          "amount": 1
+        }
+      ]
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_637f76e751",
+        "branch": "add_layers_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "effect_cute_regression",
+          "value": 1,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "rocom_skill_637f76e751",
+        "branch": "add_layers_2",
+        "phase": "after_use",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "effect_cute_regression",
+          "value": 1,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "rocom_skill_637f76e751",
+        "branch": "cute_recovery_3",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "rocom_skill_637f76e751",
+        "branch": "cute_recovery_4",
+        "phase": "after_use",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "hp",
+          "value": 40,
+          "unit": "requested_max_hp_percent"
+        }
+      }
+    ]
+  },
+  {
+    "id": "invoice_requests_uncapped_healing_inversion",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_e6344d143f",
+          "confirmed": true
+        }
+      ],
+      "used_slot": "one",
+      "trigger": "skill",
+      "skill_completion": "completed",
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 1,
+        "complete": [],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_e6344d143f",
+        "branch": "lifecycle_value_1",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "priority",
+          "value": 1,
+          "unit": "priority_add"
+        }
+      },
+      {
+        "definition_id": "rocom_skill_e6344d143f",
+        "branch": "heal_inversion_2",
+        "phase": "after_use",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "hp",
+          "value": 2,
+          "unit": "invert_healing_this_turn"
+        }
+      }
+    ]
+  },
+  {
+    "id": "moonphase_real_cumulative_overheal",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "action",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0238_2db885",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_4935446a57",
+          "confirmed": true
+        }
+      ],
+      "used_slot": null,
+      "trigger": "reaction",
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 1,
+        "complete": [],
+        "facts": []
+      },
+      "reaction": {
+        "event_id": "healed",
+        "owner_id": "actor",
+        "subject": "actor",
+        "kind": "hp_recovered",
+        "amount": 0,
+        "overheal_before": 8,
+        "overheal": 4,
+        "maximum_hp": 100
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000246",
+        "branch": "lifecycle_value_1",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000246",
+        "branch": "overheal_layers_2",
+        "phase": "reaction",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "effect_poison",
+          "value": 1,
+          "unit": "requested_layers"
+        }
+      }
+    ]
+  },
+  {
+    "id": "profile_flower_ground",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "flower_ground",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0059_1f7d1c",
+      "opponent_id": "opponent",
+      "trigger": "entry",
+      "used_slot": null,
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_skill_000121",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "earth",
+        "active": true
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_1",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_2",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_3",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_4",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_5",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_6",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "speed",
+          "value": -60,
+          "unit": "ordinary_flat_until_exit"
+        }
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_7",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "hits",
+          "value": -3,
+          "unit": "ordinary_flat_until_exit"
+        }
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_8",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_9",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_10",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_11",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_12",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_13",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_14",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_15",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_16",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_17",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_18",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_19",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_20",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_21",
+        "phase": "entry",
+        "target": "side:enemy",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "profile_flower_no_bonus",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "flower_no_bonus",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0059_1f7d1c",
+      "opponent_id": "opponent",
+      "trigger": "entry",
+      "used_slot": null,
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_skill_000121",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "leader",
+        "active": true
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_1",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_2",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_3",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_4",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_5",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_6",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_7",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_8",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_9",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_10",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_11",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_12",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_13",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_14",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_15",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_16",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_17",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_18",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_19",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_20",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000121",
+        "branch": "profile_21",
+        "phase": "entry",
+        "target": "side:enemy",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "profile_soft_ball_bundle",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "soft_ball_bundle",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0317_23659d",
+      "opponent_id": "opponent",
+      "trigger": "entry",
+      "used_slot": null,
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_skill_000056",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "soft_6_1",
+        "active": true
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_1",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_2",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_3",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_4",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_5",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_6",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_7",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_8",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_9",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_10",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_11",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_12",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_13",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_14",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_15",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_16",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_17",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_18",
+        "phase": "entry",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_19",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "speed",
+          "value": -40,
+          "unit": "ordinary_flat_until_exit"
+        }
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_20",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "hits",
+          "value": -2,
+          "unit": "ordinary_flat_until_exit"
+        }
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_21",
+        "phase": "entry",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_skill_000056",
+        "branch": "profile_22",
+        "phase": "entry",
+        "target": "side:enemy",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "profile_dice_own_action_burn",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "dice_own_action_burn",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0492_eee1a0",
+      "opponent_id": "opponent",
+      "trigger": "reaction",
+      "used_slot": null,
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_dc5g_cde402e5e70b3f",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "roll_3",
+        "active": true
+      },
+      "reaction": {
+        "event_id": "action_done",
+        "owner_id": "actor",
+        "kind": "action_finished",
+        "subject": "actor",
+        "subject_id": "actor"
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_7",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "effect_burn",
+          "value": 6,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_8",
+        "phase": "reaction",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "effect_burn",
+          "value": 6,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_15",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_16",
+        "phase": "reaction",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "profile_dice_enemy_action_burn",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "dice_enemy_action_burn",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0492_eee1a0",
+      "opponent_id": "opponent",
+      "trigger": "reaction",
+      "used_slot": null,
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_dc5g_cde402e5e70b3f",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "roll_3",
+        "active": true
+      },
+      "reaction": {
+        "event_id": "action_done",
+        "owner_id": "actor",
+        "kind": "action_finished",
+        "subject": "opponent",
+        "subject_id": "opponent"
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_7",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "effect_burn",
+          "value": 6,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_8",
+        "phase": "reaction",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "effect_burn",
+          "value": 6,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_15",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_16",
+        "phase": "reaction",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "profile_dice_enemy_action_poison",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "dice_enemy_action_poison",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0492_eee1a0",
+      "opponent_id": "opponent",
+      "trigger": "reaction",
+      "used_slot": null,
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_dc5g_cde402e5e70b3f",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "roll_7",
+        "active": true
+      },
+      "reaction": {
+        "event_id": "action_done",
+        "owner_id": "actor",
+        "kind": "action_finished",
+        "subject": "opponent",
+        "subject_id": "opponent"
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_7",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_8",
+        "phase": "reaction",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_15",
+        "phase": "reaction",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "effect_poison",
+          "value": 2,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_16",
+        "phase": "reaction",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "effect_poison",
+          "value": 2,
+          "unit": "requested_layers"
+        }
+      }
+    ]
+  },
+  {
+    "id": "profile_dice_both_energy_loss",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "dice_both_energy_loss",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0492_eee1a0",
+      "opponent_id": "opponent",
+      "trigger": "turn_end",
+      "used_slot": null,
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_dc5g_cde402e5e70b3f",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "roll_10",
+        "active": true
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_1",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_2",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "energy",
+          "value": 2,
+          "unit": "requested_energy_loss"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_3",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_4",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_13",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_14",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_21",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "energy",
+          "value": 2,
+          "unit": "requested_energy_loss"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_22",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_31",
+        "phase": "turn_end",
+        "target": "side:self",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_32",
+        "phase": "turn_end",
+        "target": "side:enemy",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_33",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_34",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "profile_dice_great_success",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "dice_great_success",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0492_eee1a0",
+      "opponent_id": "opponent",
+      "trigger": "turn_end",
+      "used_slot": null,
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_dc5g_cde402e5e70b3f",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "roll_20",
+        "active": true
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_1",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_2",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_3",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_4",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_13",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_14",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_21",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "energy",
+          "value": 1,
+          "unit": "requested_energy_loss"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_22",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "hp",
+          "value": 20,
+          "unit": "requested_max_hp_percent"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_31",
+        "phase": "turn_end",
+        "target": "side:self",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_32",
+        "phase": "turn_end",
+        "target": "side:enemy",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_33",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "energy",
+          "value": 2,
+          "unit": "requested_energy_gain"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_34",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "hp",
+          "value": 10,
+          "unit": "requested_max_hp_loss_percent"
+        }
+      }
+    ]
+  },
+  {
+    "id": "profile_dice_starfall_side_scope",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "dice_starfall_side_scope",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0492_eee1a0",
+      "opponent_id": "opponent",
+      "trigger": "turn_end",
+      "used_slot": null,
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_dc5g_cde402e5e70b3f",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "roll_19",
+        "active": true
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_1",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_2",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_3",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_4",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_13",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_14",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_21",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_22",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_31",
+        "phase": "turn_end",
+        "target": "side:self",
+        "status": "proposed",
+        "change": {
+          "field": "effect_starfall_mark",
+          "value": 2,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_32",
+        "phase": "turn_end",
+        "target": "side:enemy",
+        "status": "proposed",
+        "change": {
+          "field": "effect_starfall_mark",
+          "value": 2,
+          "unit": "requested_layers"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_33",
+        "phase": "turn_end",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_cde402e5e70b3f",
+        "branch": "profile_34",
+        "phase": "turn_end",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "profile_dice_six_speed",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "dice_six_speed",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0491_9aa25f",
+      "opponent_id": "opponent",
+      "trigger": "skill",
+      "used_slot": "slot",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_dc5g_b94c4ce38083a1",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "roll_6",
+        "active": true
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_3",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_4",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_5",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_6",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_7",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_8",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_9",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_10",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_11",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "speed",
+          "value": 50,
+          "unit": "presence_flat"
+        }
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_12",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "speed",
+          "value": 50,
+          "unit": "presence_flat"
+        }
+      }
+    ]
+  },
+  {
+    "id": "profile_dice_missing_result",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "dice_missing_result",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0491_9aa25f",
+      "opponent_id": "opponent",
+      "trigger": "skill",
+      "used_slot": "slot",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_3",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "unknown",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_4",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "unknown",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_5",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "unknown",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_6",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "unknown",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_7",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "unknown",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_8",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "unknown",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_9",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "unknown",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_10",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "unknown",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_11",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "unknown",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_12",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "unknown",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "profile_dice_exited_source",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "dice_exited_source",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "rocom_elf_0491_9aa25f",
+      "opponent_id": "opponent",
+      "trigger": "skill",
+      "used_slot": "slot",
+      "confirmed": true,
+      "slots": [
+        {
+          "slot_id": "slot",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true,
+          "power": 50
+        }
+      ],
+      "conditions": {
+        "entry": {
+          "entry_turn": 1,
+          "entry_event_id": "entry",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "trait_profile": {
+        "trait_id": "trait_dc5g_b94c4ce38083a1",
+        "owner_id": "actor",
+        "entry_event_id": "entry",
+        "value": "roll_6",
+        "active": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_3",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_4",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_5",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_6",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_7",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_8",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_9",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_10",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_11",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "trait_dc5g_b94c4ce38083a1",
+        "branch": "profile_12",
+        "phase": "on_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "random_stats_good",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "confirmed-use",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance-form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_a413118c56",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "choice_uses_since_skill_use",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_a413118c56",
+        "branch": "random_stat_allocation_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "buff",
+          "value": 6,
+          "unit": "request_random_stats_permanent"
+        }
+      }
+    ]
+  },
+  {
+    "id": "random_stats_selfish",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "confirmed-use",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance-form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_38f28fd824",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "choice_uses_since_skill_use",
+            "value": 3
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_38f28fd824",
+        "branch": "random_stat_allocation_1",
+        "phase": "after_use",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "debuff",
+          "value": 9,
+          "unit": "request_random_stats_permanent"
+        }
+      }
+    ]
+  },
+  {
+    "id": "random_stats_superposition",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "confirmed-use",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance-form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_5111b4f31e",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_5111b4f31e",
+        "branch": "random_stat_allocation_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "buff",
+          "value": 16,
+          "unit": "request_random_stats_until_exit"
+        }
+      },
+      {
+        "definition_id": "rocom_skill_5111b4f31e",
+        "branch": "skill_morph_2",
+        "phase": "after_use",
+        "target": "slot1",
+        "status": "proposed",
+        "change": {
+          "field": "illusion_attack",
+          "value": 1,
+          "unit": "request_random_skill_morph"
+        }
+      }
+    ]
+  },
+  {
+    "id": "random_stats_mixed",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "confirmed-use",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance-form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_bfd7c5fa7f",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_bfd7c5fa7f",
+        "branch": "random_stat_allocation_1",
+        "phase": "after_use",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "debuff",
+          "value": 10,
+          "unit": "request_random_stats_until_exit"
+        }
+      }
+    ]
+  },
+  {
+    "id": "random_stats_missing_own_choice_count",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "confirmed-use",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance-form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_a413118c56",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "paired_choice_count",
+            "value": 9
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_a413118c56",
+        "branch": "random_stat_allocation_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "unknown",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "random_stats_interrupted",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "confirmed-use",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance-form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_a413118c56",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "interrupted",
+      "rule_facts": {
+        "values": [
+          {
+            "metric": "choice_uses_since_skill_use",
+            "value": 2
+          }
+        ]
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_a413118c56",
+        "branch": "random_stat_allocation_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "hand_low_hp_observation_v3",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "confirmed-use",
+      "actor_id": "actor",
+      "side": "self",
+      "form_id": "acceptance-form",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_c06d754a7e",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "conditions": {
+        "actor_hp_percent": 9.0
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_c06d754a7e",
+        "branch": "conditional_modifier_1",
+        "phase": "on_use",
+        "target": "slot1",
+        "status": "proposed",
+        "change": {
+          "field": "energy",
+          "value": 9,
+          "unit": "current_reduce"
+        }
+      },
+      {
+        "definition_id": "rocom_skill_c06d754a7e",
+        "branch": "nonlethal_payment_2",
+        "phase": "on_use",
+        "target": "slot1",
+        "status": "proposed",
+        "change": {
+          "field": "hp",
+          "value": 10,
+          "unit": "health_payment_low_hp_confirmed"
+        }
+      }
+    ]
+  },
+  {
+    "id": "blind_observed_shuffle_request",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "observed-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0263_1ba302",
+      "trigger": "turn_start",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot2",
+          "skill_id": "rocom_skill_e93aebc028",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot3",
+          "skill_id": "rocom_skill_21d38ac22b",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot4",
+          "skill_id": "rocom_skill_d4580bd8b1",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 2,
+        "complete": [],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000085",
+        "branch": "shuffle_slots_1",
+        "phase": "turn_start",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "slots",
+          "value": 1,
+          "unit": "request_observed_permutation"
+        }
+      }
+    ]
+  },
+  {
+    "id": "blind_live_position_4",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "observed-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0263_1ba302",
+      "used_slot": "slot4",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot2",
+          "skill_id": "rocom_skill_e93aebc028",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot3",
+          "skill_id": "rocom_skill_21d38ac22b",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot4",
+          "skill_id": "rocom_skill_d4580bd8b1",
+          "confirmed": true
+        }
+      ]
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000085",
+        "branch": "lifecycle_value_2",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "energy",
+          "value": -4,
+          "unit": "current_cost_add"
+        }
+      }
+    ]
+  },
+  {
+    "id": "blind_live_position_1",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "observed-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0263_1ba302",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot2",
+          "skill_id": "rocom_skill_e93aebc028",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot3",
+          "skill_id": "rocom_skill_21d38ac22b",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot4",
+          "skill_id": "rocom_skill_d4580bd8b1",
+          "confirmed": true
+        }
+      ]
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000085",
+        "branch": "lifecycle_value_2",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "overtone_status",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "observed-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0183_fe8a0d",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "conditions": {
+        "skill_category": "status"
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000127",
+        "branch": "status_timed_cost_1",
+        "phase": "after_use",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "attacks",
+          "value": 2,
+          "unit": "cost_add_for_3_turns"
+        }
+      }
+    ]
+  },
+  {
+    "id": "overtone_defense",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "observed-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0183_fe8a0d",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "conditions": {
+        "skill_category": "defense"
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000127",
+        "branch": "status_timed_cost_1",
+        "phase": "after_use",
+        "target": "opponent",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "exchange_observed_loadouts_request",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "observed-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "acceptance-form",
+      "used_slot": "slot4",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot2",
+          "skill_id": "rocom_skill_e93aebc028",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot3",
+          "skill_id": "rocom_skill_21d38ac22b",
+          "confirmed": true
+        },
+        {
+          "slot_id": "slot4",
+          "skill_id": "rocom_skill_7b7428d6eb",
+          "confirmed": true
+        }
+      ],
+      "skill_completion": "completed",
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 2,
+        "complete": [],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_7b7428d6eb",
+        "branch": "exchange_loadouts_1",
+        "phase": "after_use",
+        "target": "opponent",
+        "status": "proposed",
+        "change": {
+          "field": "slots",
+          "value": 4,
+          "unit": "request_observed_loadout_exchange"
+        }
+      }
+    ]
+  },
+  {
+    "id": "candy_waits_before_damage",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "acceptance-form",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_7c254ac990",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_7c254ac990",
+        "branch": "staged_effect_power_1",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "effect_cute_regression",
+          "value": 1,
+          "unit": "request_before_damage_layers"
+        }
+      },
+      {
+        "definition_id": "rocom_skill_7c254ac990",
+        "branch": "staged_effect_power_2",
+        "phase": "on_use",
+        "target": "slot1",
+        "status": "unknown",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "candy_actual_0_layers",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "acceptance-form",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_7c254ac990",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      },
+      "pre_damage_effects": [
+        {
+          "season": "S5",
+          "version": "analysis.58",
+          "definition_digest": "7eab1ee572d3f958988734731d742bd5f1c6601c8e2d03e1d444fe158ffe7e2a",
+          "event_id": "cute-attempt",
+          "battle_id": "acceptance",
+          "action_id": "new-action",
+          "use_index": 1,
+          "turn": 3,
+          "actor_id": "actor",
+          "target_id": "actor",
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_7c254ac990",
+          "effect_id": "effect_cute_regression",
+          "requested_layers": 1,
+          "added_layers": 0
+        }
+      ]
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_7c254ac990",
+        "branch": "staged_effect_power_1",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "rocom_skill_7c254ac990",
+        "branch": "staged_effect_power_2",
+        "phase": "on_use",
+        "target": "slot1",
+        "status": "skipped",
+        "change": null
+      }
+    ]
+  },
+  {
+    "id": "candy_actual_1_layers",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "acceptance-form",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_7c254ac990",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      },
+      "pre_damage_effects": [
+        {
+          "season": "S5",
+          "version": "analysis.58",
+          "definition_digest": "7eab1ee572d3f958988734731d742bd5f1c6601c8e2d03e1d444fe158ffe7e2a",
+          "event_id": "cute-attempt",
+          "battle_id": "acceptance",
+          "action_id": "new-action",
+          "use_index": 1,
+          "turn": 3,
+          "actor_id": "actor",
+          "target_id": "actor",
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_7c254ac990",
+          "effect_id": "effect_cute_regression",
+          "requested_layers": 1,
+          "added_layers": 1
+        }
+      ]
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_7c254ac990",
+        "branch": "staged_effect_power_1",
+        "phase": "on_use",
+        "target": "actor",
+        "status": "skipped",
+        "change": null
+      },
+      {
+        "definition_id": "rocom_skill_7c254ac990",
+        "branch": "staged_effect_power_2",
+        "phase": "on_use",
+        "target": "slot1",
+        "status": "proposed",
+        "change": {
+          "field": "power",
+          "value": 60,
+          "unit": "current_add"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trait_skill_000134_progress_0",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0188_a484ee",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      },
+      "skill_completion": "completed",
+      "response": "attack",
+      "conditions": {
+        "skill_category": "physical",
+        "actor_alive_after_use": true
+      },
+      "response_progress": {
+        "battle_id": "acceptance",
+        "owner_id": "actor",
+        "trait_id": "trait_skill_000134",
+        "count": 0,
+        "transformed": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000134",
+        "branch": "response_evolution_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "form:rocom_elf_0192_87f9f3",
+          "value": 1,
+          "unit": "request_response_evolution"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trait_skill_000135_progress_0",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0190_3161ad",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      },
+      "skill_completion": "completed",
+      "response": "attack",
+      "conditions": {
+        "skill_category": "defense",
+        "actor_alive_after_use": true
+      },
+      "response_progress": {
+        "battle_id": "acceptance",
+        "owner_id": "actor",
+        "trait_id": "trait_skill_000135",
+        "count": 0,
+        "transformed": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000135",
+        "branch": "response_evolution_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "response_count",
+          "value": 1,
+          "unit": "persistent_response_progress"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trait_skill_000135_progress_1",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0190_3161ad",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      },
+      "skill_completion": "completed",
+      "response": "attack",
+      "conditions": {
+        "skill_category": "defense",
+        "actor_alive_after_use": true
+      },
+      "response_progress": {
+        "battle_id": "acceptance",
+        "owner_id": "actor",
+        "trait_id": "trait_skill_000135",
+        "count": 1,
+        "transformed": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000135",
+        "branch": "response_evolution_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "form:rocom_elf_0192_87f9f3",
+          "value": 2,
+          "unit": "request_response_evolution"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trait_skill_000136_progress_0",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0191_5075fb",
+      "used_slot": "slot1",
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      },
+      "skill_completion": "completed",
+      "response": "attack",
+      "conditions": {
+        "skill_category": "status",
+        "actor_alive_after_use": true
+      },
+      "response_progress": {
+        "battle_id": "acceptance",
+        "owner_id": "actor",
+        "trait_id": "trait_skill_000136",
+        "count": 0,
+        "transformed": false
+      }
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000136",
+        "branch": "response_evolution_1",
+        "phase": "after_use",
+        "target": "actor",
+        "status": "proposed",
+        "change": {
+          "field": "form:rocom_elf_0192_0529a7",
+          "value": 1,
+          "unit": "request_response_evolution"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trait_skill_000106_next_entry",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0313_3a7043",
+      "used_slot": null,
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      },
+      "trigger": "exit"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000106",
+        "branch": "successor_benefit_1",
+        "phase": "exit",
+        "target": "side:self",
+        "status": "proposed",
+        "change": {
+          "field": "successor",
+          "value": 1,
+          "unit": "queue_next_entry_benefit"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trait_skill_000150_next_entry",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0315_0aae28",
+      "used_slot": null,
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      },
+      "trigger": "exit"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000150",
+        "branch": "successor_benefit_1",
+        "phase": "exit",
+        "target": "side:self",
+        "status": "proposed",
+        "change": {
+          "field": "successor",
+          "value": 1,
+          "unit": "queue_next_entry_benefit"
+        }
+      }
+    ]
+  },
+  {
+    "id": "trait_skill_000151_next_entry",
+    "use": {
+      "battle_id": "acceptance",
+      "action_id": "new-action",
+      "actor_id": "actor",
+      "side": "self",
+      "opponent_id": "opponent",
+      "confirmed": true,
+      "form_id": "rocom_elf_0316_33e24f",
+      "used_slot": null,
+      "slots": [
+        {
+          "slot_id": "slot1",
+          "skill_id": "rocom_skill_67718d2242",
+          "confirmed": true
+        }
+      ],
+      "history": {
+        "battle_id": "acceptance",
+        "turn": 3,
+        "complete": [],
+        "facts": []
+      },
+      "trigger": "exit"
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000151",
+        "branch": "successor_benefit_1",
+        "phase": "exit",
+        "target": "side:self",
+        "status": "proposed",
+        "change": {
+          "field": "successor",
+          "value": 1,
+          "unit": "queue_next_entry_benefit"
+        }
+      }
+    ]
+  },
+  {
+    "id": "grant_hat_manual_element",
+    "use": {
+      "battle_id": "accept-grant-battle",
+      "action_id": "accept-grant-action",
+      "use_index": 1,
+      "skill_completion": "completed",
+      "side": "self",
+      "actor_id": "self",
+      "form_id": "rocom_elf_0367_aee2a4",
+      "opponent_id": "enemy",
+      "morphed_slots": [],
+      "used_slot": "one",
+      "trigger": "skill",
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_67718d2242",
+          "power_is_runtime": false,
+          "energy_is_runtime": false,
+          "confirmed": true
+        }
+      ],
+      "confirmed": true,
+      "confirmed_effects": [],
+      "pre_damage_effects": []
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000160",
+        "branch": "skill_grant_1.morph",
+        "phase": "after_use",
+        "status": "proposed",
+        "target": "one",
+        "change": {
+          "field": "element:normal",
+          "value": 1,
+          "unit": "request_random_skill_morph",
+          "related_slots": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "grant_wing_cost_and_per_hit_drain",
+    "use": {
+      "battle_id": "accept-grant-battle",
+      "action_id": "accept-grant-action",
+      "use_index": 1,
+      "hit_index": 1,
+      "hit_count": 1,
+      "hit_result": "connected",
+      "hit_damage": 7,
+      "skill_completion": "completed",
+      "side": "self",
+      "actor_id": "self",
+      "form_id": "rocom_elf_0403_ade0c9",
+      "opponent_id": "enemy",
+      "choices": [
+        {
+          "choice_id": "grant_trait_skill_000051_skill_grant_1",
+          "option_id": "enhanced"
+        }
+      ],
+      "morphed_slots": [],
+      "used_slot": "one",
+      "trigger": "skill",
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_295540730f",
+          "power_is_runtime": false,
+          "energy_is_runtime": false,
+          "confirmed": true
+        }
+      ],
+      "confirmed": true,
+      "confirmed_effects": [],
+      "pre_damage_effects": []
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000051",
+        "branch": "skill_grant_1.cost",
+        "phase": "on_use",
+        "status": "proposed",
+        "target": "self",
+        "change": {
+          "field": "energy",
+          "value": 1,
+          "unit": "current_cost_add",
+          "related_slots": null
+        }
+      },
+      {
+        "definition_id": "trait_skill_000051",
+        "branch": "skill_grant_1.lifesteal",
+        "phase": "after_hit",
+        "status": "proposed",
+        "target": "self",
+        "change": {
+          "field": "hp",
+          "value": 7,
+          "unit": "requested_heal_value",
+          "related_slots": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "grant_focus_steal_replaces_gain",
+    "use": {
+      "battle_id": "accept-grant-battle",
+      "action_id": "accept-grant-action",
+      "use_index": 1,
+      "skill_completion": "completed",
+      "side": "self",
+      "actor_id": "self",
+      "form_id": "rocom_elf_0434_2913e4",
+      "opponent_id": "enemy",
+      "choices": [
+        {
+          "choice_id": "grant_trait_skill_000156_skill_grant_1",
+          "option_id": "enhanced"
+        }
+      ],
+      "morphed_slots": [],
+      "used_slot": "one",
+      "trigger": "skill",
+      "opponent_energy": 1,
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "core_skill_focus_energy",
+          "power_is_runtime": false,
+          "energy_is_runtime": false,
+          "confirmed": true
+        }
+      ],
+      "confirmed": true,
+      "confirmed_effects": [],
+      "pre_damage_effects": []
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000156",
+        "branch": "skill_grant_1.steal_gain",
+        "phase": "after_use",
+        "status": "proposed",
+        "target": "self",
+        "change": {
+          "field": "energy",
+          "value": 3,
+          "unit": "requested_gain",
+          "related_slots": null
+        }
+      },
+      {
+        "definition_id": "trait_skill_000156",
+        "branch": "skill_grant_1.steal_loss",
+        "phase": "after_use",
+        "status": "proposed",
+        "target": "enemy",
+        "change": {
+          "field": "energy",
+          "value": 1,
+          "unit": "actual_loss",
+          "related_slots": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "mirror_only_actual_ordinary_gain",
+    "use": {
+      "battle_id": "accept-grant-battle",
+      "action_id": "accept-grant-action",
+      "use_index": 1,
+      "side": "self",
+      "actor_id": "self",
+      "form_id": "rocom_elf_0162_3df3ef",
+      "opponent_id": "enemy",
+      "morphed_slots": [],
+      "buff_gain": {
+        "event_id": "gain1",
+        "target_id": "enemy",
+        "effect_id": "effect_physical_attack_up_layered",
+        "layers": 2,
+        "category": "ordinary_buff",
+        "mirrored": false,
+        "remaining_turns": 3
+      },
+      "trigger": "reaction",
+      "reaction": {
+        "event_id": "gain1",
+        "owner_id": "self",
+        "kind": "ordinary_buff_gained",
+        "subject": "opponent",
+        "subject_id": "enemy"
+      },
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_67718d2242",
+          "power_is_runtime": false,
+          "energy_is_runtime": false,
+          "confirmed": true
+        }
+      ],
+      "confirmed": true,
+      "confirmed_effects": [],
+      "pre_damage_effects": []
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000122",
+        "branch": "mirror_buff_2",
+        "phase": "reaction",
+        "status": "proposed",
+        "target": "self",
+        "change": {
+          "field": "effect_physical_attack_up_layered",
+          "value": 2,
+          "unit": "requested_mirror_layers",
+          "related_slots": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "entry_copy_only_confirmed_empty",
+    "use": {
+      "battle_id": "accept-grant-battle",
+      "action_id": "accept-grant-action",
+      "use_index": 1,
+      "side": "self",
+      "actor_id": "self",
+      "form_id": "rocom_elf_0459_0d17ef",
+      "opponent_id": "enemy",
+      "morphed_slots": [],
+      "entry_skill_copy": {
+        "battle_id": "accept-grant-battle",
+        "actor_id": "self",
+        "entry_event_id": "entry2",
+        "empty_slot_ids": [
+          "two",
+          "three",
+          "four"
+        ],
+        "slot_order": [
+          "one",
+          "two",
+          "three",
+          "four"
+        ],
+        "opponent_id": "enemy",
+        "last_event_id": "enemy1",
+        "last_skill_id": "rocom_skill_67718d2242",
+        "turn": 1
+      },
+      "trigger": "entry",
+      "conditions": {
+        "entry": {
+          "entry_turn": 2,
+          "entry_event_id": "entry2",
+          "entry_reason": "switch",
+          "elapsed_turns": 0
+        }
+      },
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_67718d2242",
+          "power_is_runtime": false,
+          "energy_is_runtime": false,
+          "confirmed": true
+        }
+      ],
+      "confirmed": true,
+      "history": {
+        "battle_id": "accept-grant-battle",
+        "turn": 2,
+        "complete": [
+          "skill_used"
+        ],
+        "facts": [
+          {
+            "event_id": "enemy1",
+            "turn": 1,
+            "actor_id": "enemy",
+            "kind": "skill_used",
+            "subject": "rocom_skill_67718d2242",
+            "amount": 1
+          }
+        ],
+        "incomplete_subjects": []
+      },
+      "confirmed_effects": [],
+      "pre_damage_effects": []
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "trait_skill_000202",
+        "branch": "entry_copy_skill_1",
+        "phase": "entry",
+        "status": "proposed",
+        "target": "self",
+        "change": {
+          "field": "rocom_skill_67718d2242",
+          "value": 2,
+          "unit": "fill_empty_skill_slots",
+          "related_slots": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "calamity_responded_status_target",
+    "use": {
+      "battle_id": "accept-grant-battle",
+      "action_id": "accept-grant-action",
+      "use_index": 1,
+      "skill_completion": "completed",
+      "side": "self",
+      "actor_id": "self",
+      "form_id": "no-trait",
+      "opponent_id": "enemy",
+      "morphed_slots": [],
+      "used_slot": "one",
+      "trigger": "skill",
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_bec92fe1f8",
+          "power_is_runtime": false,
+          "energy_is_runtime": false,
+          "confirmed": true
+        }
+      ],
+      "confirmed": true,
+      "response": "status",
+      "confirmed_effects": [],
+      "pre_damage_effects": []
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_bec92fe1f8",
+        "branch": "attack_target_1",
+        "phase": "on_use",
+        "status": "proposed",
+        "target": "self",
+        "change": {
+          "field": "opponent",
+          "value": 1,
+          "unit": "attack_target",
+          "related_slots": null
+        }
+      },
+      {
+        "definition_id": "rocom_skill_bec92fe1f8",
+        "branch": "current_attack_2",
+        "phase": "on_use",
+        "status": "proposed",
+        "target": "one",
+        "change": {
+          "field": "power",
+          "value": 120,
+          "unit": "current_add",
+          "related_slots": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "native_unresolved_morph_wins_over_hat",
+    "use": {
+      "battle_id": "accept-grant-battle",
+      "action_id": "accept-grant-action",
+      "use_index": 1,
+      "skill_completion": "completed",
+      "side": "self",
+      "actor_id": "self",
+      "form_id": "rocom_elf_0367_aee2a4",
+      "opponent_id": "enemy",
+      "morphed_slots": [],
+      "used_slot": "one",
+      "trigger": "skill",
+      "slots": [
+        {
+          "slot_id": "one",
+          "skill_id": "rocom_skill_727e9b6798",
+          "power_is_runtime": false,
+          "energy_is_runtime": false,
+          "confirmed": true
+        }
+      ],
+      "confirmed": true,
+      "confirmed_effects": [],
+      "pre_damage_effects": []
+    },
+    "expected_decisions": [
+      {
+        "definition_id": "rocom_skill_727e9b6798",
+        "branch": "skill_morph_1",
+        "phase": "after_use",
+        "status": "unknown",
+        "target": "one",
+        "change": null
+      }
+    ]
+  }
+]

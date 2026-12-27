@@ -21,6 +21,8 @@ from app.api.v1.endpoints import (
     observations,
     player_builds,
     recognition,
+    rule_preview,
+    rule_tuning,
     skills,
     team_presets,
 )
@@ -42,6 +44,7 @@ router.include_router(
 )
 router.include_router(estimates.router, prefix="/estimates", tags=["estimates"])
 router.include_router(observations.router, prefix="/observations", tags=["observations"])
+router.include_router(rule_preview.router, prefix="/rule-preview", tags=["rule-preview"])
 router.include_router(assets.router, prefix="/assets", tags=["assets"])
 router.include_router(recognition.router, prefix="/recognition", tags=["recognition"])
 router.include_router(
@@ -51,3 +54,4 @@ router.include_router(
     data_packages.router, prefix="/admin/data-packages", tags=["admin-data-packages"]
 )
 router.include_router(admin_battles.router, prefix="/admin/battles", tags=["admin-battles"])
+router.include_router(rule_tuning.router, prefix="/admin/rule-tuning", tags=["admin-rule-tuning"])

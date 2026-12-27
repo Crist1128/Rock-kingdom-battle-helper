@@ -10,6 +10,7 @@ import type {
   BattlePurgeResultOut,
   BattleReplayResult,
   BattleStateOut,
+  ResonanceInput,
   BattleTimelineTurnOut,
   CaptureAgentStatusOut,
   DamageEventCreate,
@@ -21,6 +22,7 @@ import type {
   DamageCalculatorInferDefenderInput,
   DamageCalculatorInferDefenderOut,
   DamageCalculatorResultOut,
+  DedicationSubmitOut,
   VoiceDamageCommandInput,
   VoiceDamageCommandOut,
   EffectApplyInput,
@@ -45,6 +47,7 @@ import type {
   ProjectBootstrapLocalRequest,
   ProjectDataBootstrapStatus,
   ResourceChangeEventCreate,
+  RandomDedicationSubmitInput,
   RocomCheckRequest,
   RocomCheckResponse,
   ArchiveCleanup,
@@ -56,6 +59,10 @@ import type {
   RocomDataUpdateRequest,
   RocomLocalImportRequest,
   RecognitionBoxOut,
+  RuleDraft,
+  RuleSkillCatalog,
+  RuleTuningResult,
+  RuleVersion,
   RuntimeFormChangeInput,
   SelfBuildChangeInput,
   SkillDefinitionOut,
@@ -64,6 +71,8 @@ import type {
   SkillRuleManualUpdate,
   SkillRuleReviewOut,
   SkillUseEventCreate,
+  StepChoiceInput,
+  ThreatConfirmationInput,
   StarfallComboCalculateInput,
   StarfallComboResultOut,
   StartBattleInput,
@@ -72,6 +81,8 @@ import type {
   SwitchElfInput,
   TeamPresetCreate,
   TeamPresetOut,
+  TransmissionPreviewOut,
+  TransmissionSnapshot,
 } from "@/types/api";
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
@@ -162,7 +173,32 @@ const qs = (params: Record<string, string | number | boolean | null | undefined>
 const adminHeaders = (token?: string) => token ? { "X-Admin-Token": token } : undefined;
 
 export const api = {
+  ruleTuning: {
+    versions: (token: string) =>
+      request<RuleVersion[]>("/admin/rule-tuning/versions", { headers: adminHeaders(token) }),
+    skills: ({ season, version, fingerprint }: RuleVersion, token: string) =>
+      request<RuleSkillCatalog>(`/admin/rule-tuning/skills${qs({ season, version, fingerprint })}`, {
+        headers: adminHeaders(token),
+      }),
+    preview: (draft: RuleDraft, token: string) =>
+      request<RuleTuningResult>("/admin/rule-tuning/preview", {
+        method: "POST", headers: adminHeaders(token), body: JSON.stringify(draft),
+      }),
+    save: (draft: RuleDraft, previewToken: string, token: string) =>
+      request<RuleTuningResult>("/admin/rule-tuning/save", {
+        method: "POST", headers: adminHeaders(token),
+        body: JSON.stringify({ ...draft, preview_token: previewToken }),
+      }),
+  },
   health: () => request<{ status: string }>("/health"),
+
+  rulePreview: {
+    transmission: (payload: TransmissionSnapshot) =>
+      request<TransmissionPreviewOut>("/rule-preview/transmission", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+  },
 
   recognition: {
     enemyLineup: (file: File, topK = 2, includeDebug = true, slotBoxes?: RecognitionBoxOut[]) => {
@@ -336,8 +372,27 @@ export const api = {
         method: "POST",
         body: JSON.stringify(payload),
       }),
+    resonance: (battleId: string, payload: ResonanceInput) =>
+      request<BattleStateOut>(`/battles/${battleId}/resonance`, {
+        method: "POST", body: JSON.stringify(payload),
+      }),
+    confirmStep: (battleId: string, payload: StepChoiceInput) =>
+      request<BattleStateOut>(`/battles/${battleId}/step-choices`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    confirmThreat: (battleId: string, payload: ThreatConfirmationInput) =>
+      request<BattleEventOut>(`/battles/${battleId}/threat-confirmations`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
     createSkillEvent: (battleId: string, payload: SkillUseEventCreate) =>
       request<BattleEventOut>(`/battles/${battleId}/skill-events`, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    submitRandomDedication: (battleId: string, payload: RandomDedicationSubmitInput) =>
+      request<DedicationSubmitOut>(`/battles/${battleId}/dedications/random`, {
         method: "POST",
         body: JSON.stringify(payload),
       }),

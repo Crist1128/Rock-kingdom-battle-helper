@@ -215,6 +215,8 @@ class PlayerElfBuildService:
 
     def _validate_skill_ids(self, skill_ids: list[str]) -> None:
         """校验技能 ID 是否都存在。"""
+        if any(key.startswith("core_wish_") for key in skill_ids):
+            raise ValueError("共鸣技能不能作为携带技能配置")
         if not skill_ids:
             return
         existing_ids = set(

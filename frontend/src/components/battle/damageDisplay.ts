@@ -37,7 +37,9 @@ export function damageDisplay(target?: SkillDamageTargetPreview, elf?: Defender)
     knockout = "defeated";
     reason = "目标已倒下";
   } else if (!calculated || target.missing_parts?.length || (total === null && percent === null)) {
-    reason = target?.missing_parts?.length ? "缺 " + target.missing_parts.join("、") : "暂无可用伤害";
+    reason = target?.missing_parts?.includes("skill_formation") && target.unknown_factors?.length
+      ? target.unknown_factors.join("、")
+      : target?.missing_parts?.length ? "缺 " + target.missing_parts.join("、") : "暂无可用伤害";
   } else {
     const byHp = hp !== null && total !== null ? total >= hp : null;
     const byPercent = remaining !== null && remaining <= 100 && rawPercent !== null

@@ -54,6 +54,9 @@ class DamageFormulaContext(BaseModel):
     trigger_skill_id: str | None = None
     trigger_skill_element_type: str | None = None
     trigger_skill_category: str | None = None
+    explicit_starfall_trigger: bool = Field(
+        default=False, description="规则明确触发星陨时跳过普通非幻系技能门槛",
+    )
     starfall_element_type: str = "幻"
     attacker_element_types: list[str] = Field(default_factory=list)
     defender_element_types: list[str] = Field(default_factory=list)
@@ -72,6 +75,7 @@ class DamageFormulaContext(BaseModel):
     response_multiplier: Decimal | int | float = Decimal("1")
     flat_power_bonus: Decimal | int | float = Decimal("0")
     power_multiplier: Decimal | int | float = Decimal("1")
+    entry_attack_percent: int = Field(default=0, ge=0, description="本次入场特性临时攻击加成百分比")
     stat_stage_multiplier: Decimal | int | float = Decimal("1")
     stab_multiplier: Decimal | int | float = Decimal("1")
     type_multiplier: Decimal | int | float = Decimal("1")

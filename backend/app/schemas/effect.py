@@ -5,6 +5,8 @@
 状态应用、移除和切换清除请求。
 """
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from app.schemas.common import ORMBase
@@ -38,6 +40,9 @@ class EffectApplyInput(BaseModel):
     remaining_turns: int | None = Field(default=None, ge=0, description="剩余回合")
     remaining_uses: int | None = Field(default=None, ge=0, description="剩余次数")
     notes: str | None = Field(default=None, description="备注")
+    source: Literal["manual_input", "auto_recognition"] = Field(
+        default="manual_input", description="状态事实来源，支持手动录入或 OCR 确认"
+    )
 
 
 class EffectRemoveInput(BaseModel):

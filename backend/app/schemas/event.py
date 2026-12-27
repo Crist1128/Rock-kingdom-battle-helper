@@ -5,10 +5,15 @@
 伤害公式尚未确认，因此伤害事件只负责记录事实、创建快照并返回公式占位状态。
 """
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, model_validator
 
 from app.core.enums import DamageDisplayType
 from app.schemas.common import ORMBase
+
+SkillCompletion = Literal["completed", "interrupted", "unknown"]
+HitResult = Literal["connected", "blocked", "missed", "unknown"]
 
 
 class BattleEventCreate(BaseModel):
@@ -49,7 +54,9 @@ class BattleEventCreate(BaseModel):
     manual_override: bool = Field(default=False, description="是否手动覆盖")
     corrected_event_id: str | None = Field(default=None, description="当前事件修正的历史事件 ID")
     is_voided: bool = Field(default=False, description="当前事件是否已作废")
-    payload_json: str | None = Field(default=None, description="附加数据")
+    payload_json: str | None = Field(
+        default=None, description="mana_set 用 target_side 指定阵营，mana 为 0 至 4 的整数"
+    )
     notes: str | None = Field(default=None, description="备注")
 
 
@@ -73,7 +80,19 @@ class BattleEventOut(ORMBase):
     manual_override: bool
     corrected_event_id: str | None = None
     is_voided: bool = False
-    payload_json: str | None = None
+    payload_json: str | None = Field(
+        default=None,
+        description=(
+            "事件 JSON。技能事件可含 entry_context、扣能前的 skill_runtime.rule_input、"
+            "completed_use、entry_damage_bonus、mana_losses、return_plan、trait_results。"
+            "每条 mana_losses 保存 side、elf_id、hostile、direct、victim_trait、"
+            "attacker_trait、base、victim_modifier、attacker_modifier 及合计 amount。"
+            "首发和换入记录双方 entry_mana，回合末记录 scheduled_returns，返场记录 return_sources "
+            "和 return_bonus，踏雷逐技能确认由 step_choice 事件记录。"
+            "action_event_id 关联同次出招，attack_snapshot_id 保存使用前状态，"
+            "skill_runtime.unit_energy_cost 为单次费用，end_turn_policy 保存结算次数及来源。"
+        ),
+    )
     notes: str | None = None
 
 
@@ -91,11 +110,62 @@ class SkillUseEventCreate(BaseModel):
     target_side: str | None = Field(default=None, description="目标方阵营")
     target_elf_id: str | None = Field(default=None, description="目标方精灵 ID")
     skill_id: str = Field(..., description="使用的技能 ID")
+    responded_skill_id: str | None = Field(
+        default=None, description="确认打断的对方技能 ID，未知时不推断冷却目标"
+    )
+    responded_skill_energy_cost: int | None = Field(
+        default=None, ge=0, strict=True,
+        description="玩家确认的被打断技能当次实际能耗，含增减费。未知不回退基础值，0 不回能",
+    )
     skill_confirmed: bool = Field(default=True, description="技能是否已确认")
+    skill_completion: SkillCompletion | None = Field(
+        default=None,
+        description="整次技能的结算事实；完成、被打断或未知。未确认时保持为空",
+    )
+    target_poison_immunity: bool | None = Field(
+        default=None,
+        description="目标对中毒的已确认免疫事实；缺失时保持未知",
+    )
+    actor_energy_empty_at_turn_end: bool | None = Field(
+        default=None,
+        description="回合末规则使用的事实：行动方能量是否确认归零",
+    )
+    hit_index: int | None = Field(
+        default=None,
+        ge=1,
+        description="当前连击段，从 1 开始；填写后必须同时提供 hit_count",
+    )
+    hit_result: HitResult | None = Field(
+        default=None,
+        description="当前连击段结果；connected/blocked/missed/unknown",
+    )
+    hit_damage: int | None = Field(
+        default=None,
+        ge=0,
+        description="当前命中段实际伤害，仅接受人工确认的实测数值",
+    )
+    damage_reduced: int | None = Field(
+        default=None,
+        ge=0,
+        description="当前命中段实际减免的伤害，用于减伤转治疗等逐段效果",
+    )
     hit_count: int | None = Field(
         default=None,
         ge=1,
         description="本次状态/辅助类技能的实际连击次数；手动填写优先于技能库规则",
+    )
+    charge_received_attack: bool | None = Field(
+        default=None,
+        description="蓄力期间是否确认受到一次攻击，连击只记录其中一段",
+    )
+    charge_received_attack_power: int | None = Field(
+        default=None,
+        ge=0,
+        description="蓄力期间选定受击段的最终技能威力，需包含敌方增益和减益",
+    )
+    charge_release_outcome: Literal["success", "interrupted", "defeated"] | None = Field(
+        default=None,
+        description="蓄力行动结果；释放成功、释放过程被打断或行动方力竭",
     )
     combo_count_source: str | None = Field(
         default="manual_input",
@@ -111,6 +181,42 @@ class SkillUseEventCreate(BaseModel):
     )
     notes: str | None = Field(default=None, description="备注")
 
+    @model_validator(mode="after")
+    def validate_hit_facts(self) -> "SkillUseEventCreate":
+        """连击段和整招事实必须保持同一套边界。"""
+        if self.responded_skill_energy_cost is not None and not self.responded_skill_id:
+            raise ValueError("被打断技能实际能耗必须同时提供 responded_skill_id")
+        if self.hit_index is not None:
+            if self.hit_count is None:
+                raise ValueError("hit_index 必须同时提供 hit_count")
+            if self.hit_index > self.hit_count:
+                raise ValueError("hit_index 不能大于 hit_count")
+            if self.skill_completion == "completed" and self.hit_index != self.hit_count:
+                raise ValueError("整招完成只能标记在最后一段")
+        if self.hit_result is not None and self.hit_index is None:
+            raise ValueError("hit_result 必须同时提供 hit_index")
+        if self.hit_damage is not None:
+            if self.hit_index is None or self.hit_count is None:
+                raise ValueError("hit_damage 必须同时提供 hit_index 和 hit_count")
+            if self.hit_result != "connected":
+                raise ValueError("hit_damage 只能用于已确认命中的段")
+        if self.damage_reduced is not None:
+            if self.hit_index is None or self.hit_count is None:
+                raise ValueError("damage_reduced 必须同时提供 hit_index 和 hit_count")
+            if self.hit_result not in ("connected", "blocked"):
+                raise ValueError("damage_reduced 需要确认命中或防御挡下")
+        if self.charge_received_attack is False and self.charge_received_attack_power is not None:
+            raise ValueError("未受到攻击时不能提供蓄力受击技能威力")
+        if (
+            self.charge_received_attack_power is not None
+            and self.charge_received_attack is not True
+        ):
+            raise ValueError("蓄力受击技能威力需要同时确认受到攻击")
+        if self.charge_release_outcome is not None and self.charge_release_outcome != "success":
+            if self.charge_received_attack_power is not None:
+                raise ValueError("蓄力未成功释放时不能录入释放威力依据")
+        return self
+
 
 class DamageEventCreate(BaseModel):
     """
@@ -124,6 +230,10 @@ class DamageEventCreate(BaseModel):
     伤害公式尚未完全确认；开启 sync_observation 时只会更新敌方实时面板估计。
     """
 
+    action_event_id: str | None = Field(
+        default=None, min_length=1, description="本次出招的技能事件或独立伤害首段事件 ID"
+    )
+    new_action: bool = Field(default=False, description="同回合同招另一次独立使用，重新扣费")
     turn_number: int | None = Field(default=None, description="发生回合，默认使用战斗当前回合")
     attacker_side: str | None = Field(default=None, description="攻击方阵营")
     attacker_elf_id: str | None = Field(default=None, description="攻击方精灵 ID")
@@ -131,6 +241,27 @@ class DamageEventCreate(BaseModel):
     defender_elf_id: str | None = Field(default=None, description="防御方精灵 ID")
     skill_id: str | None = Field(default=None, description="技能 ID")
     skill_confirmed: bool = Field(default=False, description="技能是否确认")
+    skill_completion: SkillCompletion | None = Field(
+        default=None,
+        description="整次技能的结算事实；完成、被打断或未知。未确认时保持为空",
+    )
+    target_poison_immunity: bool | None = Field(
+        default=None,
+        description="目标对中毒的已确认免疫事实；缺失时保持未知",
+    )
+    actor_energy_empty_at_turn_end: bool | None = Field(
+        default=None,
+        description="回合末规则使用的事实：行动方能量是否确认归零",
+    )
+    hit_index: int | None = Field(
+        default=None,
+        ge=1,
+        description="当前连击段，从 1 开始；填写后必须同时提供 hit_count",
+    )
+    hit_result: HitResult | None = Field(
+        default=None,
+        description="当前连击段结果；connected/blocked/missed/unknown",
+    )
     formula_type: str = Field(
         default="attack",
         description="伤害公式类型：attack 普通攻击；status 灼烧/中毒/棘刺等状态结算",
@@ -153,6 +284,9 @@ class DamageEventCreate(BaseModel):
         description="本次伤害可供规则分支读取的通用条件标记，例如 target_switched_this_turn",
     )
     damage_display_type: DamageDisplayType = Field(..., description="伤害显示类型")
+    damage_reduced: int | None = Field(
+        default=None, strict=True, ge=0, description="本段实际减免伤害，不能用整招合计或理论值",
+    )
     damage_value: int | None = Field(default=None, ge=0, description="单次或总伤害")
     final_total_damage_value: int | None = Field(
         default=None,
@@ -202,6 +336,30 @@ class DamageEventCreate(BaseModel):
     @model_validator(mode="after")
     def validate_damage_payload(self) -> "DamageEventCreate":
         """按 damage_display_type 校验必填字段。"""
+        if self.action_event_id and self.new_action:
+            raise ValueError("新行动不能同时指定已有行动")
+        if (self.action_event_id or self.new_action) and (
+            self.formula_type == "status" or not self.skill_confirmed or not self.skill_id
+            or not self.attacker_side or not self.attacker_elf_id
+        ):
+            raise ValueError("行动关联需要已确认的攻击技能和行动方")
+        if self.hit_index is not None:
+            if self.hit_count is None:
+                raise ValueError("hit_index 必须同时提供 hit_count")
+            if self.hit_index > self.hit_count:
+                raise ValueError("hit_index 不能大于 hit_count")
+            if self.skill_completion == "completed" and self.hit_index != self.hit_count:
+                raise ValueError("整招完成只能标记在最后一段")
+        if self.hit_result is not None and self.hit_index is None:
+            raise ValueError("hit_result 必须同时提供 hit_index")
+        if self.damage_reduced is not None and (
+            self.formula_type == "status" or self.hit_result in ("missed", "unknown")
+            or self.damage_display_type != DamageDisplayType.SINGLE_DAMAGE and (
+                self.damage_display_type != DamageDisplayType.COMBO_REPEATED_DAMAGE
+                or self.hit_index is None
+            )
+        ):
+            raise ValueError("实际减免只能用于单次攻击或已逐段录入的攻击")
         if self.formula_type == "status" and not self.effect_id:
             raise ValueError("status 公式必须提供 effect_id")
         if self.damage_display_type == DamageDisplayType.SINGLE_DAMAGE:
@@ -331,7 +489,7 @@ class BattleTimelineTurnOut(BaseModel):
 
 
 class BattleEventVoidInput(BaseModel):
-    """作废历史事件请求。"""
+    """作废历史事件及其显式依赖，运行时重建仍需另行请求重放。"""
 
     reason: str | None = Field(default=None, description="作废原因")
     create_audit_event: bool = Field(default=True, description="是否创建审计事件")
@@ -345,7 +503,7 @@ class BattleEventCorrectInput(BaseModel):
 
     replacement_event: BattleEventCreate = Field(..., description="替换用的新通用事件")
     reason: str | None = Field(default=None, description="修正原因")
-    void_original: bool = Field(default=True, description="是否同步作废原事件")
+    void_original: bool = Field(default=True, description="是否同步作废原事件及其显式依赖事件")
 
 
 class BattleReplayResult(BaseModel):

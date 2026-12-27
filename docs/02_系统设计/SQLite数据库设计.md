@@ -850,7 +850,11 @@ CREATE INDEX idx_battle_created_at ON battle(created_at);
 
 记录本场战斗中双方每只精灵的运行时状态。所有状态效果通过 `battle_effect_instance` 关联。
 
+迁移 `0013_resonance` 添加六个可空 VARCHAR 字段。配队通过 `team_preset.resonance` 与 `team_preset_slot.bloodline` 保存选择。开战时复制到 `battle.self_resonance`、`battle.enemy_resonance` 和 `battle_elf_state.bloodline`。`battle_elf_state.leader_form_id` 保存本局首领特性来源，萌化只改变运行时形态。旧行均留空。普通愿力与光合治愈按有效事件计次，首领按已变身成员计次。回合末治疗使用统一状态实例与变更事件。
+
 迁移 `0012_self_build_source` 在实际运行表中新增可空的 `source_build_id VARCHAR REFERENCES player_elf_build(build_id)`。新对局录入阵容时保存己方所选配置 ID，敌方和旧战斗留空。该列仅用于确定全局同步的目标，面板仍取战斗独立快照。配队通过 `team_preset_slot.build_id` 引用同一配置，无需改写槽位。
+
+迁移 `0014_lineup_order` 新增 `lineup_order INTEGER NOT NULL DEFAULT 0`，保存每一方阵容的相对录入顺序，供星地善良等按队伍顺序自动选择入场目标。迁移前的历史行按 `created_at, state_id` 生成稳定顺序；该顺序无法保证还原旧阵容原始录入次序。
 
 ### 建表 SQL
 
@@ -860,6 +864,7 @@ CREATE TABLE battle_elf_state (
   battle_id TEXT NOT NULL,
   side TEXT NOT NULL,
   team_slot INTEGER NOT NULL,
+  lineup_order INTEGER NOT NULL DEFAULT 0,
   elf_id TEXT NOT NULL,
   source_build_id VARCHAR REFERENCES player_elf_build(build_id),
   elf_name TEXT NOT NULL,
@@ -911,6 +916,7 @@ CREATE TABLE battle_elf_state (
 | `battle_id` | TEXT | 是 | 系统生成 | 所属战斗。 |
 | `side` | TEXT | 是 | 用户输入 | `self` 或 `enemy`。 |
 | `team_slot` | INTEGER | 是 | 用户输入 | 队伍位置，1 到 6。 |
+| `lineup_order` | INTEGER | 是 | 阵容录入顺序 | 本阵营内稳定顺序，用于自动替补目标扫描。 |
 | `elf_id` | TEXT | 是 | 用户选择 / 识别 | 精灵 ID。 |
 | `elf_name` | TEXT | 是 | 系统复制 | 精灵名称快照，防止后续规则库改名影响历史显示。 |
 | `avatar` | TEXT | 是 | 系统复制 | 头像快照。 |

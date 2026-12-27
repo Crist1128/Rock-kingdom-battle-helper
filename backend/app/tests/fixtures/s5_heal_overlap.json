@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "heal_percent",
+            "listen": "used_slot",
+            "operation": "heal_percent",
+            "params": {
+              "percent": 30
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_9980840c40",
+        "kind": "skill",
+        "name": "休息回复",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "normal",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己回复30%生命。",
+          "source_key": "skill_000274",
+          "topics": [
+            "生命与击败"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/休息回复"
+      },
+      "legacy_description": "自己回复30%生命。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "hp",
+          "change_type": "heal",
+          "value_type": "percent",
+          "value": 0.3,
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "自己回复30%生命。"
+        }
+      ]
+    }
+  ]
+}

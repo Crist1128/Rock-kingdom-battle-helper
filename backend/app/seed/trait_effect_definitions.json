@@ -1,0 +1,757 @@
+[
+  {
+    "effect_id": "effect_trait_permanent_dual_attack",
+    "effect_name": "永久双攻增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 350,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": false,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "physical_attack",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        },
+        {
+          "modifier_type": "stat_stage",
+          "stat": "magic_attack",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_permanent_dual_defense",
+    "effect_name": "永久双防增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 351,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": false,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "physical_defense",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        },
+        {
+          "modifier_type": "stat_stage",
+          "stat": "magic_defense",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_permanent_power",
+    "effect_name": "永久威力增加",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 352,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": false,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "skill_power_modifier"
+    ],
+    "skill_modifier_json": {
+      "modifier_type": "skill_power_add",
+      "power_add_per_layer": 10
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_dual_attack",
+    "effect_name": "特性双攻增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 353,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "physical_attack",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        },
+        {
+          "modifier_type": "stat_stage",
+          "stat": "magic_attack",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_power",
+    "effect_name": "特性威力增加",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 354,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "skill_power_modifier"
+    ],
+    "skill_modifier_json": {
+      "modifier_type": "skill_power_add",
+      "power_add_per_layer": 10
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_cost",
+    "effect_name": "特性能耗降低",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 355,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "skill_energy_cost_modifier"
+    ],
+    "skill_modifier_json": {
+      "modifier_type": "energy_cost_delta",
+      "energy_cost_delta_per_layer": -1
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_hits",
+    "effect_name": "特性连击增加",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 356,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "hit_count_modifier"
+    ],
+    "skill_modifier_json": {
+      "modifier_type": "hit_count_delta",
+      "hit_count_delta_per_layer": 1
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_skill_permanent_speed",
+    "effect_name": "永久速度增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier",
+    "display_priority": 367,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": false,
+    "clear_by_stat_clear": true,
+    "clear_by_skill_specific": true,
+    "can_be_inherited": true,
+    "can_be_transferred": true,
+    "can_be_stolen": true,
+    "can_be_converted": true,
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "data_version": "trait_growth_v1",
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "flat_speed",
+          "stat": "speed",
+          "value_type": "flat_add",
+          "value_per_layer": 10
+        }
+      ]
+    }
+  },
+  {
+    "effect_id": "effect_skill_permanent_cost",
+    "effect_name": "永久能耗减少",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 368,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": false,
+    "clear_by_stat_clear": true,
+    "clear_by_skill_specific": true,
+    "can_be_inherited": true,
+    "can_be_transferred": true,
+    "can_be_stolen": true,
+    "can_be_converted": true,
+    "formula_hooks_json": [
+      "skill_energy_cost_modifier"
+    ],
+    "data_version": "trait_growth_v1",
+    "skill_modifier_json": {
+      "modifier_type": "energy_cost_delta",
+      "energy_cost_delta_per_layer": -1
+    }
+  },
+  {
+    "effect_id": "effect_trait_dual_defense",
+    "effect_name": "特性双防增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 359,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "physical_defense",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        },
+        {
+          "modifier_type": "stat_stage",
+          "stat": "magic_defense",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_entry_cost",
+    "effect_name": "特性入场能耗降低",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 360,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "replace",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "skill_energy_cost_modifier"
+    ],
+    "skill_modifier_json": {
+      "modifier_type": "energy_cost_delta",
+      "energy_cost_delta_per_layer": -1
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_lifesteal",
+    "effect_name": "入场吸血（%）",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 361,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "replace",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [],
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_overheal",
+    "effect_name": "在场累计溢出治疗",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 362,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [],
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_physical_attack",
+    "effect_name": "特性物攻增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 363,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "physical_attack",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_speed_percent",
+    "effect_name": "特性速度 +20%",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 364,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "speed",
+          "value_type": "percent_add",
+          "value_per_layer": 0.2
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_physical_defense",
+    "effect_name": "特性物防增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 365,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "physical_defense",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_magic_attack",
+    "effect_name": "特性魔攻增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 366,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "magic_attack",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_magic_defense",
+    "effect_name": "特性魔防增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 367,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "magic_defense",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_armor_five",
+    "effect_name": "特性物防 +5%",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 369,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "stat": "physical_defense",
+          "modifier_type": "stat_stage",
+          "value_type": "percent_add",
+          "value_per_layer": 0.05
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_stats_five",
+    "effect_name": "特性攻防 +5%",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 370,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "stat": "physical_attack",
+          "modifier_type": "stat_stage",
+          "value_type": "percent_add",
+          "value_per_layer": 0.05
+        },
+        {
+          "stat": "magic_attack",
+          "modifier_type": "stat_stage",
+          "value_type": "percent_add",
+          "value_per_layer": 0.05
+        },
+        {
+          "stat": "physical_defense",
+          "modifier_type": "stat_stage",
+          "value_type": "percent_add",
+          "value_per_layer": 0.05
+        },
+        {
+          "stat": "magic_defense",
+          "modifier_type": "stat_stage",
+          "value_type": "percent_add",
+          "value_per_layer": 0.05
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_trait_entry_speed",
+    "effect_name": "特性速度 +10",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier_layered",
+    "display_priority": 371,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "trait_growth_v1",
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "flat_speed",
+          "stat": "speed",
+          "value_type": "flat_add",
+          "value_per_layer": 10
+        }
+      ]
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_skill_next_attack_power_add_once",
+    "effect_name": "下一次攻击威力增加",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 380,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "default_duration_uses": 1,
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "runtime_mechanism_v2",
+    "formula_hooks_json": [
+      "skill_power_modifier"
+    ],
+    "skill_modifier_json": {
+      "modifier_type": "next_attack_power_add",
+      "power_add_per_layer": 1,
+      "skill_category": "attack"
+    },
+    "special_rule_id": "next_attack_power_once"
+  },
+  {
+    "effect_id": "effect_skill_next_attack_power_multiply_once",
+    "effect_name": "下一次攻击威力倍率",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 381,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "replace",
+    "default_duration_uses": 1,
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "runtime_mechanism_v2",
+    "formula_hooks_json": [
+      "skill_power_modifier"
+    ],
+    "skill_modifier_json": {
+      "modifier_type": "next_attack_power_multiply_once",
+      "skill_category": "attack",
+      "power_multiplier_add_per_layer": 1
+    },
+    "special_rule_id": "next_attack_power_once"
+  },
+  {
+    "effect_id": "effect_trait_next_attack_power",
+    "effect_name": "圣火骑士·下次攻击翻倍",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 381,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "replace",
+    "default_duration_uses": 1,
+    "clear_on_switch": true,
+    "can_be_transferred": false,
+    "can_be_inherited": false,
+    "data_version": "runtime_mechanism_v2",
+    "formula_hooks_json": [
+      "skill_power_modifier"
+    ],
+    "skill_modifier_json": {
+      "modifier_type": "next_attack_power_multiply_once",
+      "skill_category": "attack",
+      "power_multiplier_add_per_layer": 1
+    },
+    "special_rule_id": "trait_buff"
+  },
+  {
+    "effect_id": "effect_skill_survive_lethal_turn",
+    "effect_name": "血气·本回合保命",
+    "category": "special",
+    "polarity": "positive",
+    "display_group": "special",
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "replace",
+    "max_layers": 1,
+    "default_duration_turns": 1,
+    "clear_on_switch": true,
+    "special_rule_id": "survive_lethal_turn",
+    "formula_hooks_json": [
+      "survive_each_lethal_this_turn"
+    ],
+    "data_version": "runtime_mechanism_v3"
+  },
+  {
+    "effect_id": "effect_skill_permanent_power",
+    "effect_name": "永久技能威力增加",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "skill_modifier",
+    "display_priority": 373,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": false,
+    "clear_by_stat_clear": true,
+    "clear_by_skill_specific": true,
+    "can_be_inherited": true,
+    "can_be_transferred": true,
+    "can_be_stolen": true,
+    "can_be_converted": true,
+    "formula_hooks_json": [
+      "skill_power_modifier"
+    ],
+    "data_version": "trait_growth_v1",
+    "skill_modifier_json": {
+      "modifier_type": "skill_power_add",
+      "power_add_per_layer": 10
+    }
+  }
+]

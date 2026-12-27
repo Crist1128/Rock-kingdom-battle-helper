@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "dispel_all",
+            "listen": "used_slot",
+            "operation": "dispel_all",
+            "params": {
+              "group": "positive"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_a0cbb3d12b",
+        "kind": "skill",
+        "name": "晒太阳",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "element": "normal",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "驱散敌方所有增益。",
+          "source_key": "skill_000326",
+          "topics": [
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/晒太阳"
+      },
+      "legacy_description": "驱散敌方所有增益。",
+      "legacy_operations": [
+        {
+          "op_type": "clear_effects",
+          "target": "enemy_side",
+          "polarity": "positive",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "驱散敌方所有正面增益。"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "dispel_all",
+            "listen": "used_slot",
+            "operation": "dispel_all",
+            "params": {
+              "group": "negative"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_3baacb080c",
+        "kind": "skill",
+        "name": "除厄",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "element": "fire",
+            "energy": 2,
+            "hits": 1,
+            "power": 60,
+            "reduction": null
+          },
+          "description": "造成魔伤，驱散自己的减益。",
+          "source_key": "skill_000410",
+          "topics": [
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/除厄"
+      },
+      "legacy_description": "造成魔伤，驱散自己的减益。",
+      "legacy_operations": [
+        {
+          "op_type": "clear_effects",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps.",
+          "polarity": "negative"
+        }
+      ]
+    }
+  ]
+}

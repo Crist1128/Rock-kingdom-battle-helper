@@ -9,11 +9,19 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.calculation.formula_context import DamageFormulaContext
+from app.calculation.switch_events import turn_switches
 from app.core.element_aliases import element_type_matches
 from app.models.battle import BattleElfState, BattleSkillSlot
 from app.models.event import BattleEvent
 from app.models.static import EffectDefinition, SkillDefinition
 from app.utils.json import loads_json
+
+
+def stat_stage_multiplier(
+    attack_up: Decimal, attack_down: Decimal, defense_up: Decimal, defense_down: Decimal
+) -> Decimal:
+    """将同向属性增减先相加，再计算攻防倍率。正式计算和候选预演共用。"""
+    return (Decimal("1") + attack_up + defense_down) / (Decimal("1") + attack_down + defense_up)
 
 
 class ModifierResolver:
@@ -133,6 +141,8 @@ class ModifierResolver:
         if rule.get("source_resource") == "energy":
             return self._resolve_resource_power_rule(context, rule)
         if rule.get("source_skill_slot") == "current_skill_cost_delta":
+            if context.rule_resolution_details.get("cost_power_add") is not None:
+                return {"status": "resolved", "power_add": 0, "source": "frozen_unit_cost"}
             return self._resolve_skill_slot_cost_delta_power_rule(context, rule)
         if self._has_dynamic_source(rule):
             return self._resolve_effect_layer_power_rule(context, rule)
@@ -537,15 +547,7 @@ class ModifierResolver:
             turn_number = int(payload.get("turn_number"))
         except (TypeError, ValueError):
             return None
-        switch_events = self.db.scalars(
-            select(BattleEvent).where(
-                BattleEvent.battle_id == context.battle_id,
-                BattleEvent.turn_number == turn_number,
-                BattleEvent.event_type == "switch_elf",
-                BattleEvent.actor_side.is_not(None),
-                BattleEvent.is_voided.is_(False),
-            )
-        ).all()
+        switch_events = turn_switches(self.db, context.battle_id, turn_number)
         switched_sides = {event.actor_side for event in switch_events if event.actor_side}
         normal_switched_sides = {
             event.actor_side
@@ -659,6 +661,12 @@ class ModifierResolver:
         defense_up = Decimal("0")
         defense_down = Decimal("0")
         items: list[dict[str, Any]] = []
+        if context.entry_attack_percent:
+            attack_up += Decimal(context.entry_attack_percent) / 100
+            items.append({
+                "source": "entry_turn_stat", "role": "attacker",
+                "stat": attack_stat, "value": str(attack_up),
+            })
 
         for item in context.snapshot_payload:
             if not isinstance(item, dict):
@@ -702,11 +710,49 @@ class ModifierResolver:
                     }
                 )
 
+        for row in context.rule_resolution_details.get("conditional_trait_stats", []):
+            if not isinstance(row, dict):
+                context.unknown_factors.append("持续特性属性记录格式错误")
+                continue
+            role = row.get("role")
+            stat = attack_stat if role == "attacker" else defense_stat
+            scope = "attacker" if role == "attacker" else "defender"
+            if role not in ("attacker", "defender") or (
+                row.get("elf_id") != getattr(context, scope + "_elf_id")
+                or row.get("side") != getattr(context, scope + "_side")
+            ):
+                context.unknown_factors.append("持续特性属性记录与本次精灵不符")
+                continue
+            affected = {
+                "dual_attack": ("physical_attack", "magic_attack"),
+                "dual_defense": ("physical_defense", "magic_defense"),
+                "physical_defense": ("physical_defense",),
+                "physical_attack": ("physical_attack",),
+            }.get(row.get("stat"), ())
+            if stat not in affected:
+                continue
+            if row.get("status") == "unknown":
+                context.unknown_factors.append(str(row.get("reason") or "持续特性条件未知"))
+                continue
+            percent = row.get("percent")
+            if type(percent) is not int or percent < 0:
+                context.unknown_factors.append("持续特性属性百分比无效")
+                continue
+            value = Decimal(percent) / 100
+            if role == "attacker":
+                attack_up += value
+            else:
+                defense_up += value
+            items.append({
+                "source": "conditional_trait", "effect_name": row.get("source"),
+                "role": role, "stat": stat, "value": str(value),
+            })
+
         if not items:
             return
-        numerator = Decimal("1") + attack_up + defense_down
-        denominator = Decimal("1") + attack_down + defense_up
-        context.stat_stage_multiplier = numerator / denominator
+        context.stat_stage_multiplier = stat_stage_multiplier(
+            attack_up, attack_down, defense_up, defense_down
+        )
         details["stat_stage_multiplier"] = {
             "source": "snapshot_stat_modifiers",
             "attack_stat": attack_stat,

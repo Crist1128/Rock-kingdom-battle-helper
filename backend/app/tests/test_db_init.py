@@ -23,6 +23,9 @@ def test_ensure_database_schema_current_creates_empty_sqlite_db(tmp_path) -> Non
                 ).fetchall()
             }
             version = connection.execute("select version_num from alembic_version").fetchone()[0]
+            columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(battle_elf_state)")
+            }
         finally:
             connection.close()
     finally:
@@ -33,7 +36,8 @@ def test_ensure_database_schema_current_creates_empty_sqlite_db(tmp_path) -> Non
     assert "elf_evolution_chain" in tables
     assert "elf_evolution_stage" in tables
     assert "package_module_version" in tables
-    assert version == "0012_self_build_source"
+    assert "lineup_order" in columns
+    assert version == "0014_lineup_order"
 
 
 def test_ensure_database_schema_current_rejects_unversioned_non_empty_db(tmp_path) -> None:

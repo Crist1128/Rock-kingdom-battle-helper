@@ -13,7 +13,7 @@
 
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, Field
 
 from app.schemas.common import ORMBase
 
@@ -140,7 +140,10 @@ class SkillDefinitionOut(ORMBase):
     skill_name: str
     raw_description: str | None = None
     element_type: str
-    skill_category: str
+    skill_category: str = Field(
+        validation_alias=AliasChoices("battle_category", "skill_category"),
+        description="战斗类别，旧状态技能仅凭显式防御标签兼容为 defense",
+    )
     base_power: int | None = None
     base_energy_cost: int
     priority_modifier: int

@@ -37,6 +37,8 @@ class Battle(TimestampMixin, Base):
     __table_args__ = (Index("idx_battle_phase", "phase"),)
 
     battle_id: Mapped[str] = mapped_column(String, primary_key=True)
+    self_resonance: Mapped[str | None] = mapped_column(String)
+    enemy_resonance: Mapped[str | None] = mapped_column(String)
     battle_name: Mapped[str | None] = mapped_column(String, nullable=True)
     phase: Mapped[str] = mapped_column(String, nullable=False, default="preparation")
     turn_number: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -94,6 +96,8 @@ class BattleElfState(TimestampMixin, Base):
     elf_id: Mapped[str] = mapped_column(ForeignKey("elf_definition.elf_id"), nullable=False)
     elf_name: Mapped[str] = mapped_column(String, nullable=False)
     avatar: Mapped[str] = mapped_column(String, nullable=False)
+    bloodline: Mapped[str | None] = mapped_column(String)
+    leader_form_id: Mapped[str | None] = mapped_column(String)
     runtime_form_elf_id: Mapped[str | None] = mapped_column(
         ForeignKey("elf_definition.elf_id"),
         nullable=True,
@@ -110,6 +114,8 @@ class BattleElfState(TimestampMixin, Base):
     source_build_id: Mapped[str | None] = mapped_column(
         ForeignKey("player_elf_build.build_id"), nullable=True
     )
+    # 阵容录入顺序。用于要求按队伍顺序选择替补/自动入场目标的机制。
+    lineup_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     # 面板属性（JSON 格式存储六维）
     panel_stats_json: Mapped[str] = mapped_column(Text, nullable=False)

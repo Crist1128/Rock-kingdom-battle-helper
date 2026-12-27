@@ -11,16 +11,29 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.battle_engine import tactical
+from app.battle_engine.completed_skill import (
+    FEARLESS,
+    GRAVITY_DEFLECT,
+    INFECTION,
+    SUN_GROWTH,
+    completed_operation,
+    infection_poison_mark,
+)
 from app.calculation.damage_pipeline import calculate_formula
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
 from app.calculation.rule_resolver import RuleResolver
+from app.calculation.switch_events import turn_switches
 from app.core.enums import BattleEventType, DamageDisplayType, EventSource
 from app.inference.observation_event import ObservationEventInput
 from app.inference.observation_types import ObservationType
-from app.models.battle import Battle, BattleElfState
+from app.models.battle import Battle, BattleElfState, BattleSkillSlot
+from app.models.effect import BattleEffectInstance, BattleEffectSnapshot
 from app.models.event import BattleEvent, DamageEvent, ResourceChangeEvent
-from app.models.static import EffectDefinition, SkillDefinition
+from app.models.static import EffectDefinition, ElfDefinition, SkillDefinition
 from app.schemas.event import DamageEventCreate, DamageEventCreateResult
+from app.services import mana_service, trait_service
+from app.services.action_link_service import damage_origin
 from app.services.battle_service import BattleService
 from app.services.effect_operation_executor import EffectOperationExecutor
 from app.services.estimate_service import EstimateService
@@ -54,6 +67,10 @@ class DamageEventService:
         battle_service = BattleService(self.db)
         battle = battle_service.require_battle(battle_id)
         turn_number = payload.turn_number if payload.turn_number is not None else battle.turn_number
+        origin, previous_hits = damage_origin(self.db, battle_id, turn_number, payload)
+        prior = loads_json(origin.payload_json, {}) if origin else {}
+        if not isinstance(prior, dict):
+            prior = {}
         total_damage = self._resolve_total_damage(payload)
         hp_percent_delta = self._resolve_hp_percent_delta(payload)
         effective_payload = payload.model_dump(mode="json")
@@ -85,18 +102,37 @@ class DamageEventService:
         status_uses_type_effectiveness = self._status_rule_uses_type_effectiveness(status_rule)
         if status_uses_type_effectiveness is not None:
             effective_payload["status_uses_type_effectiveness"] = status_uses_type_effectiveness
-        defense_context = self._resolve_defense_response_context(
-            battle_id=battle_id,
-            turn_number=turn_number,
-            defender_side=payload.defender_side,
-            defender_elf_id=payload.defender_elf_id,
-            explicit_defense_skill_id=payload.defense_skill_id,
-            explicit_response_flags={
-                "response_attack_success": payload.response_attack_success,
-                "response_defense_success": payload.response_defense_success,
-                "response_status_success": payload.response_status_success,
-            },
+        connected = any(
+            (d.get("damage_dealt") or 0) > 0
+            and d.get("hit_result") not in ("blocked", "missed", "unknown")
+            for d in previous_hits
         )
+        if formula_type != "attack":
+            # 异常、天气等伤害不关联或占用本回合防御。
+            defense_context = {}
+        elif previous_hits and not payload.defense_skill_id:
+            # 同一出招的后续段沿用本次防御，不能消费下一次防御事件。
+            defense_context = {
+                k: v for k, v in previous_hits[0].items()
+                if k.startswith("defense_response_") or k == "defense_skill_id"
+            }
+            for flag in ("response_attack_success", "response_defense_success",
+                         "response_status_success"):
+                value = getattr(payload, flag)
+                defense_context[flag] = previous_hits[0].get(flag) if value is None else value
+        else:
+            defense_context = self._resolve_defense_response_context(
+                battle_id=battle_id,
+                turn_number=turn_number,
+                defender_side=payload.defender_side,
+                defender_elf_id=payload.defender_elf_id,
+                explicit_defense_skill_id=payload.defense_skill_id,
+                explicit_response_flags={
+                    "response_attack_success": payload.response_attack_success,
+                    "response_defense_success": payload.response_defense_success,
+                    "response_status_success": payload.response_status_success,
+                },
+            )
         effective_payload.update(defense_context)
         condition_flags = self._resolve_condition_flags(
             battle_id=battle_id,
@@ -129,6 +165,41 @@ class DamageEventService:
         )
         self.db.add(battle_event)
         self.db.flush()
+        attack = formula_type == "attack" and payload.skill_confirmed and payload.skill_id
+        independent = attack and not origin
+        if attack:
+            effective_payload["previous_hit_connected"] = connected
+            effective_payload["action_event_id"] = (
+                origin.event_id if origin else battle_event.event_id
+            )
+            if origin:
+                for key in ("entry_context", "burst_eligibility", "entry_damage_bonus"):
+                    if key in prior:
+                        effective_payload[key] = prior[key]
+                flags = prior.get("condition_flags") or {}
+                for key in ("is_entry_turn", "burst_active", "burst_triggered",
+                            "response_attack_success", "response_defense_success",
+                            "response_status_success"):
+                    if key in flags:
+                        condition_flags[key] = flags[key]
+                effective_payload["condition_flags"] = condition_flags
+                rule_payload["condition_flags"] = condition_flags
+            battle_event.action_order = origin.action_order if origin else None
+            battle_event.payload_json = dumps_json(effective_payload)
+        if independent:
+            for flag in ("response_attack_success", "response_defense_success",
+                         "response_status_success"):
+                if (getattr(payload, flag) is not None
+                        and not defense_context.get("defense_skill_id")):
+                    condition_flags[flag] = getattr(payload, flag)
+            effective_payload["condition_flags"] = condition_flags
+            battle_service._enrich_skill_event_condition_flags(battle_event, effective_payload)
+            battle_event.payload_json = dumps_json(effective_payload)
+            # 缺失入场证据不应给历史反推添加三个推测的否定条件。
+            rule_payload["condition_flags"] = {
+                **condition_flags,
+                **{k: v for k, v in effective_payload["condition_flags"].items() if v},
+            }
         observed_skill_slot = battle_service.ensure_observed_skill_slot(battle_event)
         if observed_skill_slot:
             effective_payload["skill_runtime"] = observed_skill_slot
@@ -180,12 +251,41 @@ class DamageEventService:
             elf_id=payload.defender_elf_id,
         )
         defender_panel_stats = self._panel_stats_from_state(defender_state)
+        # 变身前后的种族面板不能共享数值约束。保留伤害与快照，重放也不反推原形。
+        enemy = attacker_state if payload.attacker_side == "enemy" else defender_state
+        if (enemy and enemy.side == "enemy" and enemy.leader_form_id
+                and enemy.runtime_form_elf_id == enemy.leader_form_id):
+            payload = payload.model_copy(update={"sync_observation": False})
+            effective_payload.update(
+                sync_observation=False, estimate_skipped_reason="enemy_leader_form",
+            )
+            battle_event.payload_json = dumps_json(effective_payload)
 
+        # 先记出招再补录伤害时，不能让使用后的成长反过来提高本招威力。
+        formula_snapshot = snapshot
+        frozen_slot = None
+        if origin and origin.event_type == BattleEventType.SKILL_USE:
+            key = prior.get("attack_snapshot_id")
+            before = self.db.get(BattleEffectSnapshot, key) if key else None
+            if (
+                before and before.battle_id == battle_id
+                and before.source_event_id == origin.event_id
+            ):
+                formula_snapshot = before
+            runtime = prior.get("skill_runtime") or {}
+            if runtime.get("status") == "resolved":
+                frozen_slot = {
+                    "slot_id": runtime.get("slot_id"),
+                    "current_power": runtime.get("current_power"),
+                    "current_energy_cost": runtime.get("base_runtime_energy_cost"),
+                    "cooldown_remaining": runtime.get("cooldown_remaining"),
+                    "source_event_id": origin.event_id,
+                }
         context = DamageFormulaContext(
             battle_id=battle_id,
             damage_event_id=damage_event.event_id,
             battle_event_id=battle_event.event_id,
-            snapshot_id=snapshot.snapshot_id,
+            snapshot_id=formula_snapshot.snapshot_id,
             formula_type=formula_type,
             attacker_side=payload.attacker_side,
             attacker_elf_id=payload.attacker_elf_id,
@@ -207,10 +307,57 @@ class DamageEventService:
             status_uses_type_effectiveness=status_uses_type_effectiveness,
             observed_damage_value=total_damage,
             observed_hp_percent_delta=hp_percent_delta,
-            snapshot_payload=loads_json(snapshot.full_snapshot_json, []),
+            snapshot_payload=loads_json(formula_snapshot.full_snapshot_json, []),
             notes=payload.notes,
         )
-        context = RuleResolver(self.db).resolve_damage_context(context, rule_payload)
+        frozen = prior.get("entry_damage_bonus") or {}
+        entry_power = frozen.get("power_add", 0)
+        context.entry_attack_percent = frozen.get("attack_up", 0)
+        if independent and attacker_state and turn_number == battle.turn_number:
+            skill = self.db.get(SkillDefinition, payload.skill_id)
+            if skill and not skill.deleted_at:
+                bonus = battle_service.entry_damage_bonus(
+                    battle, attacker_state, skill, battle_event
+                )
+                frozen = bonus
+                entry_power = bonus["power_add"]
+                context.entry_attack_percent = bonus["attack_up"]
+                effective_payload["entry_damage_bonus"] = bonus
+                battle_event.payload_json = dumps_json(effective_payload)
+        # 首领化后仍以原 ID 关联事件，实际克制和本系按当时有效形态。
+        if frozen.get("actor_elements"):
+            context.attacker_element_types = frozen["actor_elements"]
+            if frozen.get("actor_panel"):
+                context.attacker_panel_stats = PanelStats(**frozen["actor_panel"])
+        if defender_state and defender_state.leader_form_id and turn_number == battle.turn_number:
+            form = self.db.get(
+                ElfDefinition, defender_state.runtime_form_elf_id or defender_state.elf_id,
+            )
+            context.defender_element_types = battle_service._element_types_from_definition(form)
+        if frozen.get("wish_category"):
+            context.skill_category = frozen["wish_category"]
+            if payload.response_status_success is not None:
+                rule_payload["response_status_success"] = payload.response_status_success
+            elif "response_status_success" in (effective_payload.get("condition_flags") or {}):
+                rule_payload["response_status_success"] = effective_payload["condition_flags"][
+                    "response_status_success"
+                ]
+        context.unknown_factors.extend(frozen.get("trait_unknown", []))
+        context.unknown_factors.extend(frozen.get("profile_unknown", []))
+        context.rule_resolution_details["conditional_trait_stats"] = frozen.get(
+            "conditional_trait_stats", []
+        )
+        context.rule_resolution_details["cost_power_add"] = frozen.get("cost_power_add")
+        context = RuleResolver(self.db).resolve_damage_context(
+            context, rule_payload, frozen_slot=frozen_slot,
+        )
+        if "formation_power" in frozen:
+            context.base_power = frozen["formation_power"]
+        elif payload.skill_id and (
+            skill_def := self.db.get(SkillDefinition, payload.skill_id)
+        ) and skill_def.raw_description in tactical.REPLACE_POWER:
+            context.base_power = None
+            context.unknown_factors.append("缺少出招时的技能槽信息")
         skill_modifier = {"items": []}
         if formula_type == "attack" and payload.skill_id:
             slot_id = (
@@ -220,14 +367,16 @@ class DamageEventService:
             )
             skill_modifier = battle_service._skill_power_modifier_from_effects(
                 context,
-                loads_json(snapshot.full_snapshot_json, []),
+                context.snapshot_payload,
                 str(slot_id or ""),
             )
             context.power_multiplier = (
                 Decimal(str(context.power_multiplier)) * skill_modifier["multiplier"]
+                * trait_service.power_multiplier(frozen)
             )
             context.flat_power_bonus = (
                 Decimal(str(context.flat_power_bonus)) + skill_modifier["flat_power_bonus"]
+                + entry_power
             )
             hit_rule_detail = context.rule_resolution_details.get("hit_rule", {})
             hit_rule_source = (
@@ -242,6 +391,7 @@ class DamageEventService:
                             str(
                                 int(context.hit_count or 1)
                                 + int(skill_modifier["hit_count_delta"])
+                                + frozen.get("trait_hits", 0)
                             )
                         )
                         * Decimal(
@@ -250,22 +400,32 @@ class DamageEventService:
                     ),
                     1,
                 )
+            frozen_runtime = prior.get("skill_runtime") or {}
+            frozen_fixed_hit_count = frozen_runtime.get("trait_fixed_hit_count")
+            fixed_hit_count = (
+                frozen_fixed_hit_count
+                if origin and origin.event_type == BattleEventType.SKILL_USE
+                and isinstance(frozen_fixed_hit_count, dict)
+                else battle_service._trait_fixed_hit_count(battle_event.battle_id)
+            )
+            if fixed_hit_count["status"] == "resolved":
+                context.hit_count = int(fixed_hit_count["hit_count"])
+                context.rule_resolution_details["trait_fixed_hit_count"] = fixed_hit_count
+            elif fixed_hit_count["status"] == "conflict":
+                context.unknown_factors.append("fixed_hit_count_trait_conflict")
+                context.rule_resolution_details["trait_fixed_hit_count"] = fixed_hit_count
             if skill_modifier["items"]:
                 context.rule_resolution_details["skill_modifier"] = skill_modifier["items"]
+        if payload.hit_index:
+            # 该笔观测只表示一段。总段数仍保存在原始事件，用于关联和整招完成校验。
+            context.hit_count = 1
+            context.damage_display_type = DamageDisplayType.SINGLE_DAMAGE.value
         damage_event.formula_context_json = dumps_json(context)
         damage_result = calculate_formula(context)
         damage_event.calculation_confidence = damage_result.confidence
-        consumed_skill_modifiers = battle_service.consume_skill_modifier_effect_uses(
-            battle_event,
-            skill_modifier["items"],
-            reason="damage_event_skill_modifier_consumed",
-        )
-        if consumed_skill_modifiers:
-            effective_payload["consumed_skill_modifier_effects"] = consumed_skill_modifiers
-            battle_event.payload_json = dumps_json(effective_payload)
-        damage_skill_runtime_result = self._process_damage_skill_runtime_if_needed(
-            battle_service,
-            battle_event,
+        damage_skill_runtime_result = (
+            self._process_damage_skill_runtime_if_needed(battle_service, battle_event)
+            if independent else None
         )
         if damage_skill_runtime_result:
             if (
@@ -274,6 +434,27 @@ class DamageEventService:
             ):
                 damage_skill_runtime_result["slot_created"] = True
             effective_payload["skill_runtime"] = damage_skill_runtime_result
+        pending = (
+            origin and origin.event_type != BattleEventType.SKILL_USE
+            and prior.get("hit_index") == 1 and payload.hit_index == payload.hit_count
+            and payload.hit_index and payload.hit_index > 1
+        )
+        finish = damage_skill_runtime_result or (prior.get("skill_runtime") if pending else None)
+        if finish:
+            if pending:
+                battle_service._finish_slot_hooks(battle_event, finish)
+                effective_payload["completion_runtime"] = {
+                    key: finish[key] for key in (
+                        "slot_id", "skill_id", "hook_results", "response_success_listener_results",
+                        "other_skill_use_listener_results",
+                    ) if key in finish
+                }
+            if consumed := finish.get("consumed_skill_modifier_effects"):
+                effective_payload["consumed_skill_modifier_effects"] = consumed
+            changes = []
+            battle_service.finish_skill_triggers(battle_event, effective_payload, finish, changes)
+            if changes:
+                effective_payload["effect_operation_results"] = changes
             battle_event.payload_json = dumps_json(effective_payload)
         estimate_observation_results = self._process_estimate_observations(
             damage_event=damage_event,
@@ -302,7 +483,124 @@ class DamageEventService:
             total_damage=total_damage,
             hp_percent_delta=hp_percent_delta,
         )
-        self._update_defender_hp_state(battle, payload, total_damage)
+        # 受击与出招是两个不同事实。即使技能使用已录入，实际伤害仍可触发受击特性。
+        if (
+            formula_type == "attack" and payload.skill_confirmed and payload.skill_id
+            and turn_number == battle.turn_number and defender_state and attacker_state
+            and defender_state.is_active_elf and attacker_state.is_active_elf
+            and defender_state.side != attacker_state.side and (total_damage or 0) > 0
+            and payload.hit_result not in {"blocked", "missed", "unknown"}
+            and payload.skill_completion not in {"interrupted", "unknown"}
+        ):
+            if (
+                origin and origin.event_type == BattleEventType.SKILL_USE
+                and (effective_payload.get("condition_flags") or {}).get(
+                    "post_damage_defeat_condition"
+                ) is True
+                and (prior.get("condition_flags") or {}).get("post_damage_defeat_condition")
+                is not True
+                and not any(hit.get("confirmed_defeat_results") for hit in previous_hits)
+            ):
+                # 仅补录出招时未知的击败事实，不能重跑其它使用后效果。
+                changes = trait_service.trigger(
+                    self.db, battle_event, attacker_state, "confirmed_defeat",
+                    defeated_opponent=True,
+                )
+                if changes:
+                    effective_payload["confirmed_defeat_results"] = changes
+                    battle_event.payload_json = dumps_json(effective_payload)
+                skill = self.db.get(SkillDefinition, payload.skill_id)
+                source_slot = self.db.get(
+                    BattleSkillSlot, (prior.get("skill_runtime") or {}).get("slot_id"),
+                ) if (prior.get("skill_runtime") or {}).get("slot_id") else None
+                if (
+                    skill and (skill.raw_description or "").strip() == SUN_GROWTH
+                    and source_slot and source_slot.skill_id == skill.skill_id
+                    and not source_slot.deleted_at
+                    and not any(hit.get("confirmed_defeat_growth") for hit in previous_hits)
+                ):
+                    growth = battle_service._apply_executable_skill_runtime_hooks(
+                        battle_event, skill, source_slot,
+                    )
+                    effective_payload["confirmed_defeat_growth"] = [
+                        dict(row, slot_id=source_slot.slot_id, skill_id=skill.skill_id)
+                        for row in growth
+                    ]
+                    battle_event.payload_json = dumps_json(effective_payload)
+            hits = 1 if payload.hit_index else payload.hit_count
+            if payload.damage_display_type == DamageDisplayType.SINGLE_DAMAGE and not hits:
+                hits = 1
+            if hits and 0 < hits <= 999:
+                if (context.type_multiplier > 1
+                    and "type_multiplier" in context.rule_resolution_details):
+                    rewards = trait_service.super_effective(
+                        self.db, battle_event, attacker_state, hits,
+                    )
+                    if rewards:
+                        effective_payload.setdefault("trait_results", []).extend(rewards)
+                        battle_event.payload_json = dumps_json(effective_payload)
+                per_hit = total_damage if hits == 1 else payload.per_hit_damage_value
+                if (hits > 1 and
+                        payload.damage_display_type != DamageDisplayType.COMBO_REPEATED_DAMAGE):
+                    per_hit = None
+                # 直接分段录入保留每段状态，只复用出招时冻结的吸血条件。
+                drain_snapshot = context.snapshot_payload
+                if origin and origin.event_type != BattleEventType.SKILL_USE and origin.snapshot_id:
+                    first = self.db.get(BattleEffectSnapshot, origin.snapshot_id)
+                    if (first and first.battle_id == battle_id
+                            and first.source_event_id == origin.event_id):
+                        drain_snapshot = loads_json(first.full_snapshot_json, [])
+                drained = trait_service.drain(
+                    self.db, battle_event, attacker_state, per_hit, hits,
+                    snapshot=drain_snapshot, rain_drain=frozen.get("rain_drain") is True,
+                    skill_drain=frozen.get("skill_drain", 0),
+                )
+                if drained:
+                    effective_payload.setdefault("trait_results", []).extend(drained)
+                    battle_event.payload_json = dumps_json(effective_payload)
+                received = trait_service.trigger(
+                    self.db, battle_event, defender_state, "received", hits=hits,
+                    first_hit=not connected,
+                )
+                if received:
+                    effective_payload["received_trait_results"] = received
+                    battle_event.payload_json = dumps_json(effective_payload)
+        was_defeated = defender_state.is_defeated if defender_state else False
+        survival = self._update_defender_hp_state(battle, payload, total_damage)
+        if survival:
+            effective_payload["lethal_survival"] = survival
+            battle_event.payload_json = dumps_json(effective_payload)
+        infection_results = self._resolve_infection_poison_mark(
+            battle_event=battle_event,
+            payload=payload,
+            defender_state=defender_state,
+            was_defeated=was_defeated,
+            formula_type=formula_type,
+            damage_value=total_damage,
+        )
+        if infection_results:
+            effective_payload["infection_poison_mark_results"] = infection_results
+            battle_event.payload_json = dumps_json(effective_payload)
+        if defender_state and turn_number == battle.turn_number:
+            # 手录异常伤害仅在本事件回复，回合末跳过已记录的段。
+            if formula_type == "status":
+                rewards = trait_service.status_drain(
+                    self.db, battle_event, battle, defender_state, payload.effect_id, total_damage,
+                )
+                if rewards:
+                    effective_payload.setdefault("trait_results", []).extend(rewards)
+                    battle_event.payload_json = dumps_json(effective_payload)
+            mana_service.record_defeat(
+                self.db, battle_event, defender_state, was_defeated,
+                direct=formula_type == "attack" and not payload.effect_id,
+                attacker=attacker_state,
+            )
+            effective_payload.update(loads_json(battle_event.payload_json, {}))
+        if attack and "type_multiplier" in context.rule_resolution_details:
+            effective_payload["condition_flags"].setdefault(
+                "damage_resisted", context.type_multiplier < 1
+            )
+            battle_event.payload_json = dumps_json(effective_payload)
         damage_taken_runtime_listener_results = battle_service.apply_damage_taken_runtime_listeners(
             battle_event=battle_event,
             defender_side=payload.defender_side,
@@ -314,24 +612,46 @@ class DamageEventService:
                 damage_taken_runtime_listener_results
             )
             battle_event.payload_json = dumps_json(effective_payload)
-        post_damage_operation_results = EffectOperationExecutor(self.db).execute_for_damage_event(
-            battle_event
-        )
+        executor = EffectOperationExecutor(self.db)
+        post_damage_operation_results = executor.execute_for_damage_event(battle_event)
+        defense_id = defense_context.get("defense_skill_id")
+        if (
+            formula_type == "attack" and defense_id and defender_state
+            and defender_state.is_active_elf and turn_number == battle.turn_number
+            and defense_context.get("response_attack_success") is True
+            and payload.hit_result not in ("missed", "unknown")
+            and payload.skill_completion not in ("unknown", "interrupted")
+        ):
+            defense = self.db.get(SkillDefinition, defense_id)
+            if defense and not defense.deleted_at:
+                if not previous_hits and defense_context.get("defense_response_event_id"):
+                    post_damage_operation_results.extend(self._complete_defense_response(
+                        battle_event, defense, defense_context["defense_response_event_id"],
+                        defender_state, battle_service,
+                    ))
+                if (defense.raw_description or "").strip() == FEARLESS:
+                    post_damage_operation_results.extend(executor.execute_operations_for_event(
+                        battle_event,
+                        [dict(op_type="heal_from_damage_reduced", target="target_side")],
+                    ))
         if post_damage_operation_results:
+            effective_payload.update(loads_json(battle_event.payload_json, {}))
             effective_payload["post_damage_effect_operation_results"] = (
                 post_damage_operation_results
             )
             battle_event.payload_json = dumps_json(effective_payload)
-        post_settlement_events = TurnSettlementService(self.db).settle_post_attack(
-            battle=battle,
-            turn_number=turn_number,
-            trigger_battle_event_id=battle_event.event_id,
-            attacker_side=payload.attacker_side,
-            attacker_elf_id=payload.attacker_elf_id,
-            defender_side=payload.defender_side,
-            defender_elf_id=payload.defender_elf_id,
-            trigger_skill_id=payload.skill_id,
-        )
+        post_settlement_events = []
+        if formula_type == "attack" and not payload.effect_id:
+            post_settlement_events = TurnSettlementService(self.db).settle_post_attack(
+                battle=battle,
+                turn_number=turn_number,
+                trigger_battle_event_id=battle_event.event_id,
+                attacker_side=payload.attacker_side,
+                attacker_elf_id=payload.attacker_elf_id,
+                defender_side=payload.defender_side,
+                defender_elf_id=payload.defender_elf_id,
+                trigger_skill_id=payload.skill_id,
+            )
 
         self.db.commit()
         self.db.refresh(battle_event)
@@ -343,6 +663,141 @@ class DamageEventService:
             inference_result=inference_result,
             post_settlement_events=post_settlement_events,
         )
+
+    def _resolve_infection_poison_mark(
+        self,
+        *,
+        battle_event: BattleEvent,
+        payload: DamageEventCreate,
+        defender_state: BattleElfState | None,
+        was_defeated: bool,
+        formula_type: str,
+        damage_value: int | None,
+    ) -> list[dict]:
+        """在直接击败结算时消费感染病事实，结果写在触发伤害事件内。"""
+        if (
+            not payload.skill_confirmed
+            or not payload.skill_id
+            or formula_type != "attack"
+            or damage_value is None
+            or damage_value <= 0
+            or payload.skill_completion in {"interrupted", "unknown"}
+            or (payload.hit_index is not None and payload.hit_index != payload.hit_count)
+            or defender_state is None
+            or was_defeated
+            or not defender_state.is_defeated
+            or not payload.defender_side
+            or not payload.defender_elf_id
+        ):
+            return []
+        skill = self.db.get(SkillDefinition, payload.skill_id)
+        if skill is None or skill.deleted_at or (skill.raw_description or "").strip() != INFECTION:
+            return []
+        poison_instances = self.db.scalars(
+            select(BattleEffectInstance).where(
+                BattleEffectInstance.battle_id == battle_event.battle_id,
+                BattleEffectInstance.effect_id == "effect_poison",
+                BattleEffectInstance.owner_scope == "elf",
+                BattleEffectInstance.owner_side == payload.defender_side,
+                BattleEffectInstance.owner_elf_id == payload.defender_elf_id,
+                BattleEffectInstance.is_active.is_(True),
+                BattleEffectInstance.deleted_at.is_(None),
+            )
+        ).all()
+        poison_layers = sum(instance.layers for instance in poison_instances)
+        operation = infection_poison_mark(
+            skill.raw_description.strip(), defeated=True, poison_layers=poison_layers,
+        )
+        if operation is None:
+            return []
+        poison_definition = self.db.get(EffectDefinition, "effect_poison")
+        mark_definition = self.db.get(EffectDefinition, "effect_poison_mark")
+        if (
+            poison_definition is None
+            or poison_definition.deleted_at
+            or mark_definition is None
+            or mark_definition.deleted_at
+            or mark_definition.owner_scope != "side"
+        ):
+            return [{
+                "status": "unknown",
+                "operation": "infection_poison_mark",
+                "reason": "poison_or_side_mark_definition_missing",
+                "requested_layers": poison_layers,
+            }]
+        executor = EffectOperationExecutor(self.db)
+        clear_result = executor.execute_operations_for_event(
+            battle_event,
+            [dict(
+                op_type="clear_effect_layers",
+                target="target_side",
+                selected_effect_instance_layers=[
+                    {"instance_id": item.instance_id, "layers": item.layers}
+                    for item in poison_instances
+                ],
+            )],
+        )
+        if not clear_result or clear_result[0].get("status") != "executed":
+            return clear_result
+        mark_result = executor.execute_operations_for_event(battle_event, [operation])
+        return [*clear_result, *mark_result]
+
+    def _complete_defense_response(
+        self, event: BattleEvent, skill: SkillDefinition, source: str,
+        defender: BattleElfState, service: BattleService,
+    ) -> list[dict]:
+        """防御先记、应对后确认时，只补首次确认的分支，不重复扣费或改写原事件。"""
+        original = self.db.get(BattleEvent, source)
+        if (not original or original.is_voided or original.deleted_at
+                or original.skill_id != skill.skill_id or original.actor_elf_id != defender.elf_id
+                or original.actor_side != defender.side or original.battle_id != event.battle_id
+                or not defender.is_active_elf or defender.is_defeated):
+            return []
+        prior = loads_json(original.payload_json, {})
+        flags = prior.get("condition_flags") or {}
+        if not prior.get("completed_use") or flags.get("response_attack_success") is not None:
+            return []
+        text = (skill.raw_description or "").strip()
+        context = BattleEvent(
+            event_id=event.event_id, battle_id=event.battle_id, turn_number=event.turn_number,
+            event_type=event.event_type, actor_side=defender.side, actor_elf_id=defender.elf_id,
+            target_side=event.actor_side, target_elf_id=event.actor_elf_id,
+            skill_id=skill.skill_id, skill_confirmed=True,
+            payload_json=dumps_json(dict(condition_flags={"response_attack_success": True})),
+        )
+        changes = []
+        if text == FEARLESS:
+            key = (prior.get("skill_runtime") or {}).get("slot_id")
+            slot = self.db.get(BattleSkillSlot, key) if key else None
+            if slot and slot.skill_id == skill.skill_id and not slot.deleted_at:
+                changes.extend(dict(item, slot_id=key, skill_id=skill.skill_id)
+                               for item in service._apply_executable_skill_runtime_hooks(
+                                   context, skill, slot,
+                               ))
+        elif op := completed_operation(text, {}):
+            if op.get("condition") == "response_attack_success":
+                changes.extend(EffectOperationExecutor(self.db).execute_operations_for_event(
+                    context, [op],
+                ))
+        if text == GRAVITY_DEFLECT:
+            from app.services.turn_settlement_service import TurnSettlementService
+
+            changes.extend(TurnSettlementService(self.db).settle_response_starfall(
+                battle=self.db.get(Battle, event.battle_id),
+                turn_number=event.turn_number,
+                trigger_battle_event_id=event.event_id,
+                actor_side=defender.side,
+                actor_elf_id=defender.elf_id,
+                target_side=event.actor_side,
+                target_elf_id=event.actor_elf_id,
+                trigger_skill_id=skill.skill_id,
+            ))
+        if not any(flags.get("response_" + kind + "_success") for kind in ("defense", "status")):
+            changes.extend(trait_service.trigger(
+                self.db, context, defender, "after_use", response=True,
+                category=skill.battle_category, response_only=True,
+            ))
+        return [dict(row, defense_response_event_id=source) for row in changes]
 
     def _process_damage_skill_runtime_if_needed(
         self,
@@ -358,33 +813,10 @@ class DamageEventService:
         """
         if battle_event.skill_id is None or not battle_event.skill_confirmed:
             return None
-        if self._same_turn_skill_use_event_exists(battle_event):
-            return None
         result = battle_service._process_skill_runtime(battle_event)
         if isinstance(result, dict):
             result.setdefault("record_source", "damage_event")
         return result
-
-    def _same_turn_skill_use_event_exists(self, battle_event: BattleEvent) -> bool:
-        """若同回合已记录对应 skill_use，则避免伤害事件重复触发技能运行时钩子。"""
-        if (
-            battle_event.skill_id is None
-            or battle_event.actor_side is None
-            or battle_event.actor_elf_id is None
-        ):
-            return False
-        existing = self.db.scalars(
-            select(BattleEvent).where(
-                BattleEvent.battle_id == battle_event.battle_id,
-                BattleEvent.turn_number == battle_event.turn_number,
-                BattleEvent.event_type == BattleEventType.SKILL_USE.value,
-                BattleEvent.actor_side == battle_event.actor_side,
-                BattleEvent.actor_elf_id == battle_event.actor_elf_id,
-                BattleEvent.skill_id == battle_event.skill_id,
-                BattleEvent.is_voided.is_(False),
-            )
-        ).first()
-        return existing is not None
 
     @staticmethod
     def _resolve_total_damage(payload: DamageEventCreate) -> int | None:
@@ -404,6 +836,8 @@ class DamageEventService:
             return None
         if payload.per_hit_damage_value is None or payload.hit_count is None:
             return None
+        if payload.hit_index:
+            return payload.per_hit_damage_value
         return payload.per_hit_damage_value * payload.hit_count
 
     @staticmethod
@@ -553,14 +987,7 @@ class DamageEventService:
         return result
 
     def _switched_sides_this_turn(self, *, battle_id: str, turn_number: int) -> set[str]:
-        stmt = select(BattleEvent.actor_side).where(
-            BattleEvent.battle_id == battle_id,
-            BattleEvent.turn_number == turn_number,
-            BattleEvent.event_type == BattleEventType.SWITCH_ELF.value,
-            BattleEvent.actor_side.is_not(None),
-            BattleEvent.is_voided.is_(False),
-        )
-        return {side for side in self.db.scalars(stmt).all() if side}
+        return {e.actor_side for e in turn_switches(self.db, battle_id, turn_number)}
 
     def _resolve_defense_response_context(
         self,
@@ -592,6 +1019,9 @@ class DamageEventService:
         if defense_event is None or defense_event.skill_id is None:
             return result
 
+        flags = loads_json(defense_event.payload_json, {}).get("condition_flags") or {}
+        if type(flags.get("response_attack_success")) is bool:
+            result.setdefault("response_attack_success", flags["response_attack_success"])
         result.update(
             self._infer_response_flags_from_defense_skill(
                 defense_event.skill_id,
@@ -627,6 +1057,7 @@ class DamageEventService:
                 BattleEvent.actor_elf_id == defender_elf_id,
                 BattleEvent.skill_id.is_not(None),
                 BattleEvent.is_voided.is_(False),
+                BattleEvent.deleted_at.is_(None),
             )
             .order_by(
                 BattleEvent.action_order.desc().nullslast(),
@@ -634,6 +1065,10 @@ class DamageEventService:
             )
         )
         for event in self.db.scalars(stmt).all():
+            facts = loads_json(event.payload_json, {})
+            if (not event.skill_confirmed
+                    or facts.get("skill_completion") in ("interrupted", "unknown")):
+                continue
             if not self._skill_has_defense_modifier(event.skill_id):
                 continue
             if self._defense_event_already_consumed(
@@ -666,6 +1101,7 @@ class DamageEventService:
                 [BattleEventType.DAMAGE.value, BattleEventType.COMBO_DAMAGE.value]
             ),
             BattleEvent.is_voided.is_(False),
+            BattleEvent.deleted_at.is_(None),
         )
         for event in self.db.scalars(stmt).all():
             payload = loads_json(event.payload_json, {})
@@ -793,15 +1229,21 @@ class DamageEventService:
             elf_id=payload.defender_elf_id,
         )
         value_damage_delta = self._resolve_value_damage_delta(payload)
-        if value_damage_delta is not None:
+        # 只录了受击后生命时，重放也必须以实测结果为准，不能再从面板扣一遍。
+        if payload.hp_value_after is not None:
             value_type = "value"
-            value = float(value_damage_delta)
+            value = float(
+                value_damage_delta if value_damage_delta is not None else total_damage or 0
+            )
             before_value = (
                 float(payload.hp_value_before) if payload.hp_value_before is not None else None
             )
-            after_value = (
-                float(payload.hp_value_after) if payload.hp_value_after is not None else None
-            )
+            after_value = float(payload.hp_value_after)
+        elif payload.hp_percent_after == 0:
+            value_type = "value"
+            value = float(total_damage or 0)
+            before_value = defender_state.current_hp_value if defender_state else None
+            after_value = 0.0
         elif hp_percent_delta is not None:
             value_type = "percent"
             value = hp_percent_delta
@@ -820,6 +1262,12 @@ class DamageEventService:
                 if before_value is not None
                 else None
             )
+            if defender_state and after_value == 0:
+                from app.services.survival_service import clamp
+
+                event = self.db.get(BattleEvent, battle_event_id)
+                if event:
+                    after_value, _ = clamp(self.db, defender_state, event.turn_number, 0)
         else:
             return
 
@@ -848,7 +1296,7 @@ class DamageEventService:
         battle: Battle,
         payload: DamageEventCreate,
         total_damage: int | None,
-    ) -> None:
+    ) -> dict | None:
         """
         基于手动输入更新防御方生命状态。
 
@@ -866,22 +1314,34 @@ class DamageEventService:
         ).first()
         if state is None:
             return
+        survival = None
         if payload.hp_percent_after is not None:
             state.current_hp_percent = payload.hp_percent_after
-        if payload.hp_value_after is not None:
+        if payload.hp_value_after is None and payload.hp_percent_after == 0:
+            state.current_hp_value = 0
+        elif payload.hp_value_after is not None:
             state.current_hp_value = max(payload.hp_value_after, 0)
             panel_stats = self._panel_stats_from_state(state)
             max_hp = panel_stats.hp if panel_stats is not None else None
             if max_hp:
                 state.current_hp_percent = round(state.current_hp_value / max_hp * 100, 4)
-        elif total_damage is not None and state.current_hp_value is not None:
-            state.current_hp_value = max(state.current_hp_value - total_damage, 0)
+        elif (payload.hp_percent_after is None and total_damage is not None
+              and state.current_hp_value is not None):
+            from app.services.survival_service import clamp
+
+            state.current_hp_value, survival = clamp(
+                self.db, state, payload.turn_number or battle.turn_number,
+                max(state.current_hp_value - total_damage, 0),
+            )
             panel_stats = self._panel_stats_from_state(state)
             max_hp = panel_stats.hp if panel_stats is not None else None
             if max_hp:
                 state.current_hp_percent = round(state.current_hp_value / max_hp * 100, 4)
+            elif survival:
+                state.current_hp_percent = None
         if state.current_hp_value == 0 or state.current_hp_percent == 0:
             state.is_defeated = True
+        return survival
 
     def _process_estimate_observations(
         self,
@@ -917,7 +1377,9 @@ class DamageEventService:
             {
                 "enemy_role": enemy_role,
                 "skill_confirmed": payload.skill_confirmed,
-                "damage_display_type": payload.damage_display_type.value,
+                "skill_completion": payload.skill_completion,
+                "target_poison_immunity": payload.target_poison_immunity,
+                "damage_display_type": context.damage_display_type,
                 "damage_tolerance": payload.damage_tolerance,
                 "percent_tolerance": payload.percent_tolerance,
                 "source_damage_event_id": damage_event.event_id,

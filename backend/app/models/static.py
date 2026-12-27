@@ -9,6 +9,7 @@
 from sqlalchemy import Boolean, Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.skill_categories import battle_skill_category
 from app.db.base import Base, TimestampMixin
 
 
@@ -235,6 +236,12 @@ class SkillDefinition(TimestampMixin, Base):
     data_version: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
+    @property
+    def battle_category(self) -> str:
+        """分类兼容仅用于当前语义判断，不改写旧库或历史冻结输入。"""
+        return battle_skill_category(self.skill_category, self.tags_json)
+
+
 class EffectDefinition(TimestampMixin, Base):
     """
     统一状态定义模型。
@@ -459,6 +466,7 @@ class TeamPreset(TimestampMixin, Base):
     )
 
     preset_id: Mapped[str] = mapped_column(String, primary_key=True)
+    resonance: Mapped[str | None] = mapped_column(String)
     preset_name: Mapped[str] = mapped_column(String, nullable=False)
     side_usage: Mapped[str] = mapped_column(String, nullable=False, default="self")
     source_type: Mapped[str] = mapped_column(String, nullable=False, default="custom")
@@ -474,6 +482,7 @@ class TeamPresetSlot(Base):
     """
 
     __tablename__ = "team_preset_slot"
+    bloodline: Mapped[str | None] = mapped_column(String)
     __table_args__ = (
         UniqueConstraint("preset_id", "slot_index", name="uq_team_preset_slot_preset_slot"),
         Index("idx_team_preset_slot_preset", "preset_id"),

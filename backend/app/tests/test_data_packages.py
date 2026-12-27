@@ -384,13 +384,26 @@ def test_archive_retention_is_opt_in_and_protects_latest(catalog: PackageService
     assert catalog.history_file(fourth).exists() and storage.retention(catalog.directory) is None
 
 
-@pytest.mark.parametrize("version", ["0010_elf_source_identity", "0011_package_versions"])
+@pytest.mark.parametrize("version", [
+    "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
+    "0013_resonance",
+])
 def test_restore_before_build_source(catalog: PackageService, version: str) -> None:
     """旧版备份只对缺失的开局配置引用补空，不改变本机迁移版本。"""
     old = catalog.db_path.with_name("previous.db")
     snapshot(catalog.db_path, old)
     with closing(connect(old, "rw")) as source, source:
-        source.execute("ALTER TABLE battle_elf_state DROP COLUMN source_build_id")
+        if version != "0013_resonance":
+            for table, names in {
+                "battle": ("self_resonance", "enemy_resonance"),
+                "battle_elf_state": ("bloodline", "leader_form_id"),
+                "team_preset": ("resonance",), "team_preset_slot": ("bloodline",),
+            }.items():
+                for name in names:
+                    source.execute(f"ALTER TABLE {table} DROP COLUMN {name}")
+        if version not in {"0012_self_build_source", "0013_resonance"}:
+            source.execute("ALTER TABLE battle_elf_state DROP COLUMN source_build_id")
+        source.execute("ALTER TABLE battle_elf_state DROP COLUMN lineup_order")
         if version == "0010_elf_source_identity":
             source.execute("DROP TABLE package_module_version")
         source.execute("UPDATE alembic_version SET version_num=?", (version,))
@@ -405,5 +418,5 @@ def test_restore_before_build_source(catalog: PackageService, version: str) -> N
         diff = restore(db, old)
         assert diff["battle_elf_state"]["added"] == 1
         assert db.execute("SELECT source_build_id FROM battle_elf_state").fetchone()[0] is None
-        assert db.execute("SELECT * FROM alembic_version").fetchone()[0] == "0012_self_build_source"
+        assert db.execute("SELECT * FROM alembic_version").fetchone()[0] == "0014_lineup_order"
         assert not db.execute("PRAGMA foreign_key_check").fetchall()

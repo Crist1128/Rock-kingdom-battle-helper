@@ -48,5 +48,13 @@ export function useBattleEffects(battleId: string, turnNumber: number) {
     mutationKey,
     onSuccess,
   });
-  return { definitions, applyMutation, removeMutation, clearLayersMutation };
+  const dedicationMutation = useMutation({
+    mutationKey,
+    mutationFn: ({ battleId: targetBattleId, payload }: {
+      battleId: string;
+      payload: Parameters<typeof api.battles.submitRandomDedication>[1];
+    }) => api.battles.submitRandomDedication(targetBattleId, payload),
+    onSuccess,
+  });
+  return { definitions, applyMutation, removeMutation, clearLayersMutation, dedicationMutation };
 }

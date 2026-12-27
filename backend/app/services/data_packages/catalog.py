@@ -129,6 +129,10 @@ def read_catalog(db: sqlite3.Connection, *, counts_only: bool = False) -> Datase
     for name, spec in PARTS.items():
         where = "deleted_at IS NULL" if spec.timestamped else "1"
         args = ()
+        if name in {"skills", "skill_rules"}:
+            where += " AND skill_id NOT GLOB 'core_wish_*'"
+        if name == "effects":
+            where += " AND effect_id != 'effect_photosynthesis'"
         if name == "chains":
             where += " AND source=?"
             args = (EVOLUTION_SOURCE,)

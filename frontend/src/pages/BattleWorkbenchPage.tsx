@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Heart } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
 import { AvatarImage } from "@/components/ui/avatar";
@@ -11,6 +11,10 @@ import { Badge } from "@/components/ui/badge";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
 import { Select } from "@/components/ui/select";
 import { SelfBuildEditor } from "@/components/battle/SelfBuildEditor";
+import { ReturnBonusPanel } from "@/components/battle/ReturnBonusPanel";
+import { ThreatConfirmationPanel } from "@/components/battle/ThreatConfirmationPanel";
+import { ResonancePanel } from "@/components/battle/ResonancePanel";
+import type { ResonanceInput, ThreatConfirmationInput } from "@/types/api";
 import { SpeedPreviewPanel } from "@/components/battle/SpeedPreviewPanel";
 import { BattleEffectBar } from "@/components/battle/BattleEffectBar";
 import { SkillDamagePreview, type SkillView } from "@/components/battle/SkillDamagePreview";
@@ -24,7 +28,7 @@ import { HealthBar } from "@/components/HealthBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
-import { cn, elementTypeName, phaseName, sideName, skillCategoryName } from "@/lib/utils";
+import { cn, elementTypeName, phaseName, safeJsonParse, sideName, skillCategoryName } from "@/lib/utils";
 import type { BattleOut, BattleEffectInstanceDict, BattleElfStateDict, BattleEventOut, BattleSkillSlotDict, DamageEventCreateResult, ElfEvolutionStageOut, EndTurnResult, Side, SkillDefinitionOut, StatBlock } from "@/types/api";
 import {
   createEmptyActions,
@@ -70,6 +74,16 @@ export function BattleWorkbenchPage() {
     setPlannedActions(createEmptyActions());
   }, [currentBattleId, state?.battle.turn_number]);
 
+  // 换宠时清除上一只精灵的愿力计划。同回合用尽后仍允许补录该次伤害。
+  useEffect(() => {
+    setPlannedActions((current) => current.self.skillId?.startsWith("core_wish_")
+      ? { ...current, self: createEmptyAction() } : current);
+  }, [selfActive?.elf_id]);
+  useEffect(() => {
+    setPlannedActions((current) => current.enemy.skillId?.startsWith("core_wish_")
+      ? { ...current, enemy: createEmptyAction() } : current);
+  }, [enemyActive?.elf_id]);
+
   const finishBattle = useMutation({
     mutationFn: () => api.battles.finish(currentBattleId!),
     onError: (error) => toast(`结束战斗失败：${apiErrorText(error)}`, "error"),
@@ -86,6 +100,30 @@ export function BattleWorkbenchPage() {
     queryClient.invalidateQueries({ queryKey: ["enemy-estimate-evidence", currentBattleId] });
     return queryClient.invalidateQueries({ queryKey: ["battle-state", currentBattleId] });
   };
+
+  const confirmThreat = useMutation({
+    mutationFn: ({ battleId, input }: { battleId: string; input: ThreatConfirmationInput }) =>
+      api.battles.confirmThreat(battleId, input),
+    onSuccess: async (_, { battleId }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["timeline", battleId] }),
+        queryClient.invalidateQueries({ queryKey: ["enemy-estimate", battleId] }),
+        queryClient.invalidateQueries({ queryKey: ["enemy-estimate-evidence", battleId] }),
+        queryClient.invalidateQueries({ queryKey: ["battle-state", battleId] }),
+      ]);
+    },
+    onError: (error) => toast(`确认威胁失败，${apiErrorText(error)}`, "error"),
+  });
+
+  const setMana = useMutation({
+    mutationFn: ({ side, mana }: { side: Side; mana: number }) =>
+      api.battles.createEvent(currentBattleId!, {
+        event_type: "mana_set", target_side: side, turn_number: state!.battle.turn_number,
+        payload_json: JSON.stringify({ mana }),
+      }),
+    onSuccess: refreshBattle,
+    onError: (error) => toast("校正魔力失败，" + apiErrorText(error), "error"),
+  });
 
   const endTurn = useMutation({
     mutationFn: () => api.battles.endTurn(currentBattleId!, {}),
@@ -120,6 +158,22 @@ export function BattleWorkbenchPage() {
     onError: (error) => toast(`切换精灵失败：${apiErrorText(error)}`, "error"),
   });
 
+  const resonance = useMutation({
+    mutationFn: (data: ResonanceInput) => api.battles.resonance(currentBattleId!, data),
+    onSuccess: (result, { side }) => {
+      queryClient.setQueryData(["battle-state", result.battle.battle_id], result);
+      const replacement = result.resonance?.[side]?.replacement;
+      if (replacement && result.battle.battle_id === currentBattleId) {
+        const oldId = replacement.previous_skill_id;
+        setPlannedActions((actions) => oldId && actions[side].skillId === oldId
+          ? { ...actions, [side]: createEmptyAction() } : actions);
+        toast(`${sideName(side)}首槽已替换为${replacement.name}`, "success");
+      }
+      return refreshBattle();
+    },
+    onError: (error) => toast(`共鸣操作失败：${apiErrorText(error)}`, "error"),
+  });
+
   const changeRuntimeForm = useMutation({
     mutationFn: ({ stateId, effectiveElfId }: { stateId: string; effectiveElfId: string | null }) =>
       api.battles.changeRuntimeForm(currentBattleId!, stateId, {
@@ -134,8 +188,9 @@ export function BattleWorkbenchPage() {
     },
   });
 
-  const busy = effectsChanging || finishBattle.isPending || endTurn.isPending || switchActiveElf.isPending
-    || returnToField.isPending || changeRuntimeForm.isPending;
+  const choosingStep = useIsMutating({ mutationKey: ["step-choice", currentBattleId] }) > 0;
+  const busy = confirmThreat.isPending || choosingStep || effectsChanging || finishBattle.isPending || endTurn.isPending || switchActiveElf.isPending
+    || returnToField.isPending || changeRuntimeForm.isPending || resonance.isPending;
   const canAct = state?.battle.phase === "battle" && !busy && !stateQuery.isError;
 
   const requestEndTurn = async () => {
@@ -222,6 +277,37 @@ export function BattleWorkbenchPage() {
           )}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {state?.mana && state.battle.phase !== "preparation" && (
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {(["self", "enemy"] as const).map((side) => {
+                const value = state.mana![side];
+                const label = sideName(side) + "魔力";
+                return (
+                  <label key={side} title={label + "，可按游戏显示校正"} className="relative flex items-center gap-1 rounded-lg border bg-card px-2 py-1.5 focus-within:ring-2 focus-within:ring-primary">
+                    {sideName(side)}
+                    <span aria-hidden className="flex gap-0.5">
+                      {[1, 2, 3, 4].map((n) => (
+                        <Heart key={n} className={cn("size-3.5", n > value ? "text-muted-foreground/40" : side === "self" ? "fill-current text-teal-500" : "fill-current text-rose-500")} />
+                      ))}
+                    </span>
+                    {value === 0 && <strong className="text-destructive">魔力耗尽</strong>}
+                    <ChevronDown aria-hidden className="size-3 text-muted-foreground" />
+                    <select
+                      aria-label={label} value={value}
+                      className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default"
+                      disabled={!canAct || setMana.isPending || endTurn.isPending}
+                      onChange={(event) => setMana.mutate({ side, mana: Number(event.target.value) })}
+                    >
+                      {[4, 3, 2, 1, 0].map((n) => <option value={n} key={n}>{n} 点魔力</option>)}
+                    </select>
+                  </label>
+                );
+              })}
+              {state.mana.self !== state.mana.enemy && Math.min(state.mana.self, state.mana.enemy) === 0 && (
+                <strong role="status">{state.mana.self > 0 ? "我方获胜" : "敌方获胜"}</strong>
+              )}
+            </div>
+          )}
           <Badge variant="outline">{phaseName(state?.battle.phase)}</Badge>
           <Badge variant="secondary">回合 {state?.battle.turn_number ?? "--"}</Badge>
           <Button
@@ -275,7 +361,22 @@ export function BattleWorkbenchPage() {
             <Card id="matchup" className="scroll-mt-14">
               <CardContent className="space-y-2 p-2">
                 <BattleEffectBar key={state.battle.battle_id} battle={state.battle} effects={state.active_effects} disabled={!canAct} />
+                <ReturnBonusPanel state={state} disabled={!canAct} />
+                <ThreatConfirmationPanel state={state} disabled={!canAct}
+                  onSubmit={(input) => confirmThreat.mutate({ battleId: state.battle.battle_id, input })} />
                 <SpeedPreviewPanel preview={state.speed_preview} refreshing={damagePreviewRefreshing} />
+                {state.resonance && (
+                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,212px),1fr))] items-start gap-2">
+                    {(["self", "enemy"] as const).map((side) => {
+                      const elf = side === "self" ? selfActive : enemyActive;
+                      const config = state.resonance?.[side];
+                      return elf && config ? <ResonancePanel
+                        key={`${state.battle.battle_id}-${side}-${elf.elf_id}-${config.magic}`}
+                        elf={elf} config={config} turn={state.battle.turn_number}
+                        view={views[side]} onSubmit={(data) => resonance.mutate(data)} /> : <div key={side} />;
+                    })}
+                  </div>
+                )}
                 <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,212px),1fr))] items-start gap-2">
                   <ActiveSide
                     battleId={state.battle.battle_id}
@@ -391,10 +492,13 @@ export function BattleWorkbenchPage() {
 
 function SkillOperationSummary({ event }: { event: BattleEventOut }) {
   const payload = parseEventPayload(event.payload_json);
-  const results = Array.isArray(payload.effect_operation_results)
-    ? payload.effect_operation_results.filter(isRecord)
-    : [];
   const skillRuntime = asRecord(payload.skill_runtime);
+  const costChanges = Array.isArray(skillRuntime?.hook_results)
+    ? skillRuntime.hook_results.filter((row) => isRecord(row) && row.status === "executed" && row.field === "current_energy_cost")
+    : [];
+  const results = [payload.effect_operation_results, payload.trait_results, skillRuntime?.charge_trait_results, costChanges]
+    .flatMap((items) => Array.isArray(items) ? items.filter(isRecord) : [])
+    .flatMap((item) => isRecord(item.mirror_gain) ? [item, item.mirror_gain] : [item]);
 
   return (
     <Card>
@@ -414,8 +518,8 @@ function SkillOperationSummary({ event }: { event: BattleEventOut }) {
         </div>
         {skillRuntime ? (
           <div className="grid grid-cols-3 gap-2">
-            <Metric label="运行费用" value={String(skillRuntime.effective_energy_cost ?? "--")} />
-            <Metric label="静态费用" value={String(skillRuntime.static_energy_cost ?? "--")} />
+            <Metric label="本次扣费" value={skillRuntime.continuation ? "已扣费" : String(skillRuntime.effective_energy_cost ?? "--")} />
+            <Metric label="单次费用" value={String(skillRuntime.unit_energy_cost ?? skillRuntime.static_energy_cost ?? "--")} />
             <Metric label="技能槽" value={compactEventValue(skillRuntime.slot_id)} />
           </div>
         ) : null}
@@ -437,6 +541,12 @@ function SkillOperationSummary({ event }: { event: BattleEventOut }) {
 
 function DamageEventSummary({ result }: { result: DamageEventCreateResult }) {
   const payload = parseEventPayload(result.battle_event.payload_json);
+  const outcomes = [payload.trait_results, payload.effect_operation_results, payload.post_damage_effect_operation_results]
+    .flatMap((items) => Array.isArray(items) ? items.filter(isRecord) : [])
+    .filter((item) => item.status === "unknown" || (item.status === "executed" && (
+      ["next_attack_power", "self_leave_battlefield", "heal_from_damage_reduced"].includes(String(item.operation))
+      || item.phase === "drain" || item.phase === "status_damage" || item.defense_response_event_id
+    )));
   const formulaContext = parseEventPayload(result.damage_event.formula_context_json);
   const ruleDetails = asRecord(formulaContext.rule_resolution_details);
   const damageReductions = asRecord(ruleDetails?.damage_reductions);
@@ -468,6 +578,9 @@ function DamageEventSummary({ result }: { result: DamageEventCreateResult }) {
           <Metric label="战斗事件" value={compactEventValue(result.battle_event.event_id)} />
           <Metric label="快照" value={compactEventValue(result.snapshot_id)} />
         </div>
+        {outcomes.map((item, index) => (
+          <SkillOperationItem key={index} item={item} />
+        ))}
         <div className="grid grid-cols-3 gap-2">
           <Metric label="防御技能" value={compactEventValue(defenseSkillId)} />
           <Metric label="来源事件" value={compactEventValue(defenseEventId)} />
@@ -532,6 +645,25 @@ function FlagList({ title, flags }: { title: string; flags: Record<string, unkno
   );
 }
 
+const skillReasons: Record<string, string> = {
+  confirm_defense_response: "二律背反已施加星陨，请确认应对防御是否成功后补录翻倍",
+  missing_group_target: "本次组操作目标不明确，未自动调整状态",
+  missing_effect_definition: "缺少所需状态定义，未执行转换，请检查数据包",
+  unconfirmed_group_action: "本次技能或命中未确认，未执行组操作",
+  defeat_growth_hit_unconfirmed: "本次攻击未确认命中，未发放击败成长",
+  damage_reduced_missing: "无畏之心缺少本段实际减免量，未自动回血",
+  response_defense_unconfirmed: "热身需要确认应对防御结果，未自动增加威力",
+  wish_skill_missing: "旧记录未执行愿力冲击替换",
+  cute_stage_unknown: "无法确定进化阶段，请按实战手动记录萌化和增益",
+  cute_already_initial: "已退至最初形态",
+  cute_not_increased: "本次没有新增萌化，不发放永久增益",
+  protected_trait_buff: "特性增益受保护",
+  confirm_removed_layers: "存在多个可选目标，请按实战结果在状态栏调整对应层数",
+  confirm_wing_response: "翅刃的应对结果未知，请确认印记是驱散还是偷取",
+  confirm_dispelled_buff: "存在多种增益，请按实战结果在状态栏移除其中一种",
+  skill_completion_unconfirmed: "技能未确认完成",
+};
+
 function SkillOperationItem({ item }: { item: Record<string, unknown> }) {
   const status = String(item.status ?? "unknown");
   const variant = status === "executed" ? "success" : status === "skipped" ? "secondary" : "warning";
@@ -539,7 +671,22 @@ function SkillOperationItem({ item }: { item: Record<string, unknown> }) {
     <div className="rounded-xl border bg-raised/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={variant}>{formatOperationStatus(status)}</Badge>
-        <Badge variant="outline">{String(item.operation ?? "--")}</Badge>
+        <Badge variant="outline">{String(item.ability ?? item.operation ?? "技能结算")}</Badge>
+        {item.operation === "replace_first" && <span>首槽已替换 · 本局保留</span>}
+        {status === "executed" && item.operation === "next_attack_power" && (
+          <span>
+            下次攻击威力{item.mode === "multiply" ? " ×" + String(item.value) : "+" + String(item.value ?? "--")}
+            · 成功攻击后消耗
+          </span>
+        )}
+        {status === "executed" && item.operation === "heal_from_damage_reduced" && (
+          <span>无畏之心 · 减免 {String(item.damage_reduced)} · 治疗量 {String(item.heal_value)}</span>
+        )}
+        {status === "executed" && item.resource_type === "hp" && item.before_value != null && (
+          <span>生命 {String(item.before_value)} → {String(item.after_value)}</span>
+        )}
+        {status === "executed" && item.operation === "self_leave_battlefield" && <span>技能成功后离场 · 替补需手动选择</span>}
+        {item.field === "current_energy_cost" && <span>能耗 {String(item.before)} → {String(item.after)}</span>}
         {item.effect_name ? <span className="font-semibold">{String(item.effect_name)}</span> : null}
         {!item.effect_name && item.effect_id ? <span className="font-semibold">{String(item.effect_id)}</span> : null}
       </div>
@@ -553,7 +700,7 @@ function SkillOperationItem({ item }: { item: Record<string, unknown> }) {
             层数：{String(item.layers_before ?? "--")} -&gt; {String(item.layers_after ?? "--")}
           </span>
         ) : null}
-        {item.reason ? <span>原因：{String(item.reason)}</span> : null}
+        {item.reason ? <span>{skillReasons[String(item.reason)] ?? String(item.reason)}</span> : null}
         {item.condition ? <span>条件：{String(item.condition)}</span> : null}
       </div>
       {Array.isArray(item.removed_effects) && item.removed_effects.length > 0 ? (
@@ -629,6 +776,12 @@ function compactEventValue(value: unknown) {
 
 function EndTurnSummary({ result }: { result: EndTurnResult }) {
   const eventCount = result.settlement_events.length;
+  const details = safeJsonParse<{
+    end_turn_policy?: { count: number; sources: { ability: string; side: Side }[] };
+    scheduled_returns?: { status: string }[];
+  }>(result.battle_event.payload_json, {});
+  const policy = details?.end_turn_policy;
+  const returns = details?.scheduled_returns?.filter((row) => row.status === "returned").length ?? 0;
 
   return (
     <Card>
@@ -644,9 +797,19 @@ function EndTurnSummary({ result }: { result: EndTurnResult }) {
         <div className="grid grid-cols-4 gap-2">
           <Metric label="已结回合" value={result.ended_turn_number} />
           <Metric label="当前回合" value={result.next_turn_number} />
-          <Metric label="结算事件" value={eventCount} />
-          <Metric label="快照" value={result.snapshot_id.slice(0, 8)} />
+          <Metric label="状态结算" value={eventCount} />
+          <Metric label="自动返场" value={returns} />
         </div>
+        {policy && policy.sources.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Badge variant="secondary">
+              {policy.count ? `每项结算 ${policy.count} 次` : "跳过回合末效果"}
+            </Badge>
+            <span className="text-muted-foreground">
+              {policy.sources.map((item) => `${sideName(item.side)} · ${item.ability}`).join(" / ")}
+            </span>
+          </div>
+        )}
         {eventCount > 0 ? (
           <div className="space-y-2">
             {result.settlement_events.slice(0, 6).map((item, index) => (
@@ -658,7 +821,7 @@ function EndTurnSummary({ result }: { result: EndTurnResult }) {
           </div>
         ) : (
           <div className="rounded-xl border bg-muted/40 p-3 text-muted-foreground">
-            本回合没有产生自动结算事件。
+            本回合没有需要结算的状态。
           </div>
         )}
       </CardContent>
@@ -1047,7 +1210,9 @@ function SkillPowerPreviewLine({
     return <div className="mt-2 text-[10px] text-muted-foreground">威力预览 --</div>;
   }
   if (preview.status === "no_power") {
-    return <div className="mt-2 text-[10px] text-muted-foreground">变化/状态技能，暂无威力</div>;
+    return <div className="mt-2 text-[10px] text-muted-foreground">
+      {preview.unknown_factors?.length ? preview.unknown_factors.join("、") : "变化/状态技能，暂无威力"}
+    </div>;
   }
   const multipliers = preview.multipliers ?? {};
   const effectivePower = preview.effective_display_power_text ?? preview.effective_display_power ?? fallbackPower ?? "--";

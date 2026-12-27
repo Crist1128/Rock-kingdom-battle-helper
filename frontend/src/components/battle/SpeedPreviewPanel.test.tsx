@@ -34,6 +34,13 @@ describe("当前速度对比", () => {
     expect(screen.getByText("场下精灵")).toBeTruthy();
   });
 
+  it("霞光梦境保留速度数值，改为同级慢速先手", () => {
+    render(<SpeedPreviewPanel preview={{ ...preview([current]), slower_first: true }} />);
+    expect(screen.getByText("霞光梦境 · 同级慢速先手")).toBeTruthy();
+    expect(screen.getByText(/我方预计先手 · 慢 44/)).toBeTruthy();
+    expect(screen.getByText("敌方 273")).toBeTruthy();
+  });
+
   it("同速、未知修正、只有假设或重算中都不判定先手", () => {
     const { rerender } = render(<SpeedPreviewPanel preview={preview([{
       ...current, enemy_current_speed: 229, relation: "speed_tie", delta: 0,

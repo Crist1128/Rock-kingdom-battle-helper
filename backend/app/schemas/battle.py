@@ -15,6 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.common import ORMBase
 from app.schemas.event import BattleEventOut
 from app.schemas.player_build import IndividualTalentInput
+from app.schemas.resonance import Bloodline, Magic
+from app.schemas.threat import ThreatConfirmationState
 
 
 class BattleCreate(BaseModel):
@@ -59,6 +61,14 @@ class BattleOut(ORMBase):
     updated_at: datetime | None = None
 
 
+class StepChoiceInput(BaseModel):
+    """玩家根据本次踏雷返场的局内结果，逐技能确认或清空。"""
+
+    entry_id: str = Field(min_length=1, description="本次踏雷自动返场事件")
+    skill_id: str = Field(min_length=1, description="携带的攻击技能")
+    effect_key: str | None = Field(description="局内观察到的历史效果键，空值清除确认")
+
+
 class BattleStateOut(BaseModel):
     """
     战斗完整状态输出 Schema。
@@ -75,12 +85,22 @@ class BattleStateOut(BaseModel):
         active_effects: 生效状态效果列表（字典格式）
         latest_snapshot_id: 最新快照 ID
     """
+    resonance: dict[str, dict] = Field(default_factory=dict, description="双方共鸣与剩余次数")
     model_config = ConfigDict(from_attributes=True)
 
     battle: BattleOut
     elves: list[dict] = Field(default_factory=list, description="精灵状态列表")
     active_effects: list[dict] = Field(default_factory=list, description="生效状态效果列表")
     skill_slots: list[dict] = Field(default_factory=list, description="战斗技能槽运行时状态列表")
+    mana: dict[str, int] = Field(
+        default_factory=dict, description="双方剩余魔力 self / enemy，各 0 至 4 点，归零提示落败"
+    )
+    return_bonuses: dict[str, dict] = Field(
+        default_factory=dict, description="本回合双方自动返场后的使用次数、踏雷候选与逐技能确认"
+    )
+    threat_confirmations: dict[Literal["self", "enemy"], ThreatConfirmationState] = Field(
+        default_factory=dict, description="当前场上威胁特性的局内确认状态与可操作范围"
+    )
     speed_preview: dict | None = Field(
         default=None,
         description="速度观察预览：我方当前上场对敌方当前/全队的假设速度对比",
@@ -100,6 +120,7 @@ class LineupElfInput(BaseModel):
         build_id: 己方配置 ID（仅己方需要）
         is_active_elf: 是否首发上场
     """
+    bloodline: Bloodline | None = Field(default=None, description="实际血脉，未知留空")
     side: str = Field(..., description="所属阵营")
     elf_id: str = Field(..., description="精灵 ID")
     build_id: str | None = Field(default=None, description="配置 ID（己方）")
@@ -115,6 +136,8 @@ class LineupInput(BaseModel):
     Attributes:
         elves: 精灵列表，包含双方六只精灵
     """
+    self_resonance: Magic | None = Field(default=None, description="己方共鸣")
+    enemy_resonance: Magic | None = Field(default=None, description="敌方共鸣")
     elves: list[LineupElfInput] = Field(..., description="精灵列表")
 
 

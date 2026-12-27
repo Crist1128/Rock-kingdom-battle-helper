@@ -1,0 +1,244 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "review.1",
+  "definitions": [
+    {
+      "kind": "skill",
+      "id": "rocom_skill_df17aa33df",
+      "name": "吹火",
+      "source": "https://wiki.biligame.com/nrc/吹火",
+      "branches": [
+        {
+          "key": "slot_power",
+          "phase": "after_use",
+          "target": "source_slot",
+          "operation": "slot_power",
+          "revision": 1,
+          "params": {
+            "mode": "add",
+            "value": 20
+          }
+        }
+      ],
+      "provenance": {
+        "source_key": "skill_000382",
+        "description": "造成物伤，每次使用后，本技能威力永久+20。"
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_ce14bb0282",
+      "name": "山火",
+      "source": "https://wiki.biligame.com/nrc/山火",
+      "branches": [
+        {
+          "key": "slot_power",
+          "phase": "after_use",
+          "target": "source_slot",
+          "operation": "slot_power",
+          "revision": 1,
+          "element": "fire",
+          "listen": "other_slot",
+          "params": {
+            "mode": "multiply",
+            "value": 2
+          }
+        }
+      ],
+      "provenance": {
+        "source_key": "skill_000387",
+        "description": "造成物伤，每使用1次其他火系技能，本技能威力永久翻倍。"
+      }
+    },
+    {
+      "kind": "trait",
+      "id": "trait_burst_flame",
+      "name": "爆燃",
+      "source": "https://wiki.biligame.com/nrc/爆燃",
+      "elf_ids": [
+        "rocom_elf_0007_102c35"
+      ],
+      "branches": [
+        {
+          "key": "permanent_stat_boost",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "permanent_stat_boost",
+          "revision": 1,
+          "element": "fire",
+          "listen": "actor",
+          "params": {
+            "stat": "dual_attack",
+            "percent": 30
+          }
+        }
+      ],
+      "provenance": {
+        "source_key": "skill_000211",
+        "description": "使用火系技能后，获得双攻永久+30%。"
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_2b1ea62762",
+      "name": "严霜",
+      "source": "https://wiki.biligame.com/nrc/严霜",
+      "branches": [
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_freeze",
+            "layers": 8
+          }
+        }
+      ],
+      "provenance": {
+        "source_key": "dc5a_da5ed78bd33932",
+        "description": "敌方获得8层冻结。"
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_0f0429d168",
+      "name": "冷凝",
+      "source": "https://wiki.biligame.com/nrc/冷凝",
+      "branches": [
+        {
+          "key": "energy_gain",
+          "phase": "on_use",
+          "target": "actor",
+          "operation": "energy_gain",
+          "revision": 1,
+          "params": {
+            "amount": 1,
+            "per_opponent_effect": "effect_freeze"
+          }
+        }
+      ],
+      "provenance": {
+        "source_key": "skill_000559",
+        "description": "造成物伤，敌方每有1层冻结，自己回复1能量。"
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "core_skill_focus_energy",
+      "name": "聚能",
+      "source": "app/seed/core_skills.py",
+      "branches": [
+        {
+          "key": "energy_gain",
+          "phase": "on_use",
+          "target": "actor",
+          "operation": "energy_gain",
+          "revision": 1,
+          "params": {
+            "amount": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "蓝移",
+      "id": "rocom_skill_8288794396",
+      "kind": "skill",
+      "source": "https://wiki.biligame.com/nrc/蓝移",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "opponent_side",
+          "operation": "add_layers",
+          "revision": 1,
+          "listen": "used_slot",
+          "params": {
+            "effect_id": "effect_starfall_mark",
+            "layers": 1,
+            "requires": {
+              "metric": "layers_added",
+              "scope": "battle",
+              "target": "opposing_side",
+              "subject": "effect_starfall_mark",
+              "minimum": 4
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "source_key": "dc5a_aa622d33f8d935",
+        "description": "造成魔伤，使敌方获得至少4层星陨后，每次使用本技能可使敌方获得1层星陨。"
+      }
+    },
+    {
+      "name": "高吹雪",
+      "id": "trait_high_blizzard",
+      "kind": "trait",
+      "source": "https://wiki.biligame.com/nrc/高吹雪",
+      "elf_ids": [
+        "rocom_elf_0485_c4732b",
+        "rocom_elf_0486_45f2cc"
+      ],
+      "branches": [
+        {
+          "key": "weather_on_threshold",
+          "phase": "after_effect",
+          "target": "field",
+          "operation": "weather_on_threshold",
+          "revision": 1,
+          "listen": "actor",
+          "params": {
+            "weather_id": "weather_blizzard",
+            "turns": 5,
+            "requires": {
+              "metric": "layers_added",
+              "scope": "battle",
+              "target": "opposing_side",
+              "subject": "effect_freeze",
+              "minimum": 10
+            }
+          }
+        }
+      ],
+      "provenance": {
+        "source_key": "dc5g_6f3fd4c4b72291",
+        "description": "使敌方获得10层冻结后，天气变为暴风雪，持续5回合。（最多触发1次）"
+      }
+    },
+    {
+      "name": "环天顶弧",
+      "id": "trait_circumzenithal_arc",
+      "kind": "trait",
+      "source": "https://wiki.biligame.com/nrc/环天顶弧",
+      "elf_ids": [
+        "rocom_elf_0483_f596cb",
+        "rocom_elf_0484_49a1d2"
+      ],
+      "branches": [
+        {
+          "key": "replace_weather_effect",
+          "phase": "before_weather_effect",
+          "target": "opponent_side",
+          "operation": "replace_weather_effect",
+          "revision": 1,
+          "listen": "actor",
+          "params": {
+            "weather_id": "weather_blizzard",
+            "original_id": "effect_freeze",
+            "effect_id": "effect_starfall_mark",
+            "layers": 3
+          }
+        }
+      ],
+      "provenance": {
+        "source_key": "dc5g_6d97280cf52454",
+        "description": "在场时，若天气为暴风雪，回合结束敌方不会获得冻结，而是获得3层星陨印记。"
+      }
+    }
+  ]
+}

@@ -9,9 +9,12 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.schemas.resonance import Bloodline, Magic
+
 
 class TeamPresetSlotInput(BaseModel):
     """配队槽位输入。"""
+    bloodline: Bloodline | None = Field(default=None, description="实际血脉，未知留空")
 
     slot_index: int = Field(..., ge=0, le=5, description="槽位序号，0-5")
     elf_id: str = Field(..., description="精灵 ID")
@@ -21,6 +24,7 @@ class TeamPresetSlotInput(BaseModel):
 
 class TeamPresetCreate(BaseModel):
     """创建配队预设请求。"""
+    resonance: Magic | None = Field(default=None, description="配队选择的共鸣魔法")
 
     preset_name: str = Field(..., min_length=1, description="配队名称")
     side_usage: str = Field(default="self", description="使用侧：self/enemy/both")
@@ -61,6 +65,7 @@ class TeamPresetUpdate(TeamPresetCreate):
 
 class TeamPresetSlotOut(BaseModel):
     """配队槽位输出。"""
+    bloodline: Bloodline | None = Field(default=None, description="实际血脉，未知留空")
 
     slot_id: str
     preset_id: str
@@ -76,6 +81,7 @@ class TeamPresetSlotOut(BaseModel):
 
 class TeamPresetOut(BaseModel):
     """配队预设输出。"""
+    resonance: Magic | None = Field(default=None, description="配队选择的共鸣魔法")
 
     preset_id: str
     preset_name: str

@@ -13,8 +13,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.calculation.formula_context import DamageFormulaContext
+from app.calculation.switch_events import turn_switches
 from app.models.battle import BattleElfState
-from app.models.event import BattleEvent
 from app.models.static import SkillDefinition
 from app.utils.json import loads_json
 
@@ -272,17 +272,7 @@ class HitRuleResolver:
         except (TypeError, ValueError):
             return None
         switched_sides = {
-            side
-            for side in self.db.scalars(
-                select(BattleEvent.actor_side).where(
-                    BattleEvent.battle_id == context.battle_id,
-                    BattleEvent.turn_number == turn_number,
-                    BattleEvent.event_type == "switch_elf",
-                    BattleEvent.actor_side.is_not(None),
-                    BattleEvent.is_voided.is_(False),
-                )
-            ).all()
-            if side
+            e.actor_side for e in turn_switches(self.db, context.battle_id, turn_number)
         }
         if condition == "self_switched_this_turn":
             return "self" in switched_sides

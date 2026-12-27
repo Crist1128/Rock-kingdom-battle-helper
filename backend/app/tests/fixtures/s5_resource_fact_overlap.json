@@ -1,0 +1,62 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "energy_gain",
+            "listen": "used_slot",
+            "operation": "energy_gain",
+            "params": {
+              "amount": 7,
+              "when": {
+                "kind": "opponent_switched"
+              }
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_1e21ce6785",
+        "kind": "skill",
+        "name": "针刺射击",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "element": "grass",
+            "energy": 3,
+            "hits": 1,
+            "power": 80,
+            "reduction": null
+          },
+          "description": "造成物伤，若敌方本回合更换精灵，自己回复7点能量。",
+          "source_key": "skill_000375",
+          "topics": [
+            "天气与回合",
+            "入场与离场",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/针刺射击"
+      },
+      "legacy_description": "造成物伤，若敌方本回合更换精灵，自己回复7点能量。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "target": "actor_side",
+          "resource_type": "energy",
+          "change_type": "gain",
+          "value_type": "value",
+          "value": 7,
+          "condition": "target_switched_this_turn",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ]
+    }
+  ]
+}

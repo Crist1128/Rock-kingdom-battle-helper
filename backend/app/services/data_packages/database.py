@@ -23,8 +23,15 @@ def revision(db: sqlite3.Connection) -> str:
 
 
 def compatible(current: str, incoming: str) -> bool:
-    # 0011、0012 只追加私有数据，旧版公共字段保持不变。
+    # 后续版本只追加本地私有字段，可将较旧备份按缺失字段补空恢复。
     predecessors = {
+        "0014_lineup_order": {
+            "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
+            "0013_resonance",
+        },
+        "0013_resonance": {
+            "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
+        },
         "0011_package_versions": {"0010_elf_source_identity"},
         "0012_self_build_source": {"0010_elf_source_identity", "0011_package_versions"},
     }
@@ -78,11 +85,25 @@ def restore(db: sqlite3.Connection, path: Path) -> dict:
             cols = {r[1]: (r[2], r[3], r[5]) for r in db.execute(query)}
             expected_cols = cols.copy()
             if (
-                current == "0012_self_build_source"
-                and incoming != current
+                current in {
+                    "0012_self_build_source", "0013_resonance", "0014_lineup_order",
+                }
+                and incoming in {"0010_elf_source_identity", "0011_package_versions"}
                 and table == "battle_elf_state"
             ):
                 expected_cols.pop("source_build_id")
+            if current in {"0013_resonance", "0014_lineup_order"} and incoming in {
+                "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
+            }:
+                for name in {
+                    "battle": ("self_resonance", "enemy_resonance"),
+                    "battle_elf_state": ("bloodline", "leader_form_id"),
+                    "team_preset": ("resonance",), "team_preset_slot": ("bloodline",),
+                }.get(table, ()):
+                    expected_cols.pop(name)
+            if current == "0014_lineup_order" and incoming != current:
+                if table == "battle_elf_state":
+                    expected_cols.pop("lineup_order")
             if table in source_tables and expected_cols != {
                 r[1]: (r[2], r[3], r[5]) for r in source.execute(query)
             }:
@@ -93,8 +114,15 @@ def restore(db: sqlite3.Connection, path: Path) -> dict:
             names = ",".join(f'"{k}"' for k in cols)
             select = f'SELECT {names} FROM "{table}"'
             old = {tuple(r[i] for i in keys): tuple(r) for r in db.execute(select)}
-            # 只为已知旧版缺少的列补 NULL，仍逐列检查原表。
-            projection = ",".join(f'"{k}"' if k in expected_cols else "NULL" for k in cols)
+            # 只为已知旧版缺少的列补兼容默认值，仍逐列检查原表。
+            projection = ",".join(
+                f'"{k}"'
+                if k in expected_cols
+                else "0"
+                if table == "battle_elf_state" and k == "lineup_order"
+                else "NULL"
+                for k in cols
+            )
             rows = (
                 source.execute(f'SELECT {projection} FROM "{table}"')
                 if table in source_tables

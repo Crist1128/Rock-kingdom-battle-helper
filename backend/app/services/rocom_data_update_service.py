@@ -70,6 +70,8 @@ from app.seed.core_skills import ensure_core_skills
 PROJECT_EFFECT_SEED_FILES = (
     BACKEND_DIR / "app" / "seed" / "manual_skill_effect_definitions_all_20260612.json",
     BACKEND_DIR / "app" / "seed" / "effect_definitions_p0.json",
+    BACKEND_DIR / "app" / "seed" / "dedication_effect_definitions.json",
+    BACKEND_DIR / "app" / "seed" / "trait_effect_definitions.json",
 )
 PROJECT_SKILL_REVIEW_SEED_FILES = (
     BACKEND_DIR / "app" / "seed" / "manual_skill_rule_reviews_all_20260612.json",

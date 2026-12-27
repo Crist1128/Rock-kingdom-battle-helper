@@ -22,6 +22,7 @@ export function SpeedPreviewPanel({
   if (refreshing) {
     return <div role="status" className="animate-pulse rounded-lg bg-info/10 p-2 text-xs text-info">正在重算速度与伤害…</div>;
   }
+  const slower = preview.slower_first === true;
   const active = preview.active_enemy;
   const current = active?.rows.find((row) =>
     ["runtime_state", "enemy_estimated_panel", "enemy_default_panel"].includes(row.source));
@@ -33,7 +34,8 @@ export function SpeedPreviewPanel({
   const teamVerdict = speedComparisonVerdict(rows, !!preview.self.unknown_factors?.length
     || targets.some((target) => target.unknown_factors?.length || !target.rows.length)
     || rows.some((row) => row.unknown_factors?.length));
-  const leading = current?.relation === "self_faster" ? "我方" : current?.relation === "enemy_faster" ? "敌方" : null;
+  const faster = current?.relation === "self_faster" ? "我方" : current?.relation === "enemy_faster" ? "敌方" : null;
+  const leading = !slower || unknown || !faster ? faster : faster === "我方" ? "敌方" : "我方";
 
   return (
     <HoverPreview
@@ -50,14 +52,15 @@ export function SpeedPreviewPanel({
         <span className="shrink-0 rounded-lg border border-enemy/25 bg-background px-2.5 py-1 font-num text-base font-bold text-enemy">
           敌方 {current?.enemy_current_speed ?? "--"}
         </span>
+        {slower && <Badge variant="warning">霞光梦境 · 同级慢速先手</Badge>}
         {current && leading ? (
           <Badge variant={unknown ? "warning" : leading === "我方" ? "success" : "destructive"}>
-            {unknown ? leading + "数值领先" : "同优先级 · " + leading + "预计先手"} · 快 {Math.abs(current.delta)}
+            {unknown ? leading + "数值领先" : "同优先级 · " + leading + "预计先手"} · {slower && !unknown ? "慢" : "快"} {Math.abs(current.delta)}
           </Badge>
         ) : <Badge variant="warning">{current?.relation === "speed_tie" ? "同速 · 先手未定" : "当前对位速度未知"}</Badge>}
         {unknown && <span className="text-warning">有未计入因素</span>}
         <span className={cn("text-[11px] font-normal", teamVerdict.variant === "success" ? "text-success" : "text-muted-foreground")}>
-          {teamVerdict.text}
+          {slower && !teamVerdict.text.includes("先手") ? "面板 · " : ""}{teamVerdict.text}
         </span>
       </>}
     >
@@ -89,7 +92,8 @@ export function SpeedPreviewPanel({
         ) : null}
 
         <div className="text-xs text-muted-foreground">
-          先手按当前对位面板和状态比较，未计技能优先级。全队比较另含速度资质 10 的未加速和加速假设。
+          {slower ? "霞光梦境下，同级技能慢速先手。切换与技能优先级不变。" : "先手按当前对位面板和状态比较，未计技能优先级。"}
+          全队比较另含速度资质 10 的未加速和加速假设。
         </div>
       </div>
     </HoverPreview>

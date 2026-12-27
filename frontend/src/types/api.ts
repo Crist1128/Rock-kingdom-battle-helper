@@ -1,6 +1,224 @@
+/** 只读候选指标。缺失代表未知，不能以热门配置或当前场面补历史。 */
+export type RuleMetricName =
+  | "actor_hp"
+  | "opponent_hp"
+  | "actor_energy"
+  | "opponent_energy"
+  | "debuff_layers"
+  | "opponent_poison"
+  | "opponent_freeze"
+  | "opponent_cost_total"
+  | "zero_cost_slots"
+  | "unit_cost"
+  | "opponent_unit_cost"
+  | "opponent_power"
+  | "missing_hp_steps_5"
+  | "team_bug_others"
+  | "team_bug_present"
+  | "team_cute_layers"
+  | "both_cute_layers"
+  | "team_distinct_elements"
+  | "team_bug_song_slots"
+  | "opponent_buff_layers"
+  | "field_buff_kinds"
+  | "field_mark_kinds"
+  | "team_has_cute"
+  | "actor_buff_layers"
+  | "team_response_count"
+  | "team_status_count"
+  | "team_defense_count"
+  | "enemy_focus_switch_count"
+  | "first_entry"
+  | "first_action_since_entry"
+  | "first_skill_in_battle"
+  | "entry_actions"
+  | "battle_charge_count"
+  | "battle_focus_count"
+  | "battle_response_count"
+  | "battle_energy_spent"
+  | "actor_energy_empty_at_end"
+  | "opponent_is_hybrid"
+  | "opponent_leader_bloodline"
+  | "opponent_pollution_bloodline"
+  | "opponent_off_type_bloodline"
+  | "incoming_matches_carried"
+  | "incoming_off_type"
+  | "incoming_resisted"
+  | "incoming_cost"
+  | "incoming_attacker_energy"
+  | "actor_hp_current"
+  | "weekend"
+  | "night"
+  | "grass_environment"
+  | "water_environment"
+  | "previous_attack"
+  | "swift"
+  | "non_effect_attack"
+  | "opponent_has_light_skill"
+  | "slot_position"
+  | "charge_trigger_count"
+  | "self_poison_applications"
+  | "self_freeze_applications"
+  | "self_debuff_applications"
+  | "life_recovered_percent"
+  | "energy_stolen_count"
+  | "own_water_uses"
+  | "other_fire_uses_since_reset"
+  | "other_elements_used"
+  | "resisted_attacks_since_reset"
+  | "slot_move_count"
+  | "distinct_element_count"
+  | "paired_choice_count"
+  | "choice_uses_since_skill_use"
+  | "actor_level"
+  | "gained_levels"
+  | "turn_match_count"
+  | "turn_energy_spent"
+  | "turn_focus_count"
+  | "opponent_poison_after_damage"
+  | "reaction_amount"
+  | "first_action_turn"
+  | "used_water_bullet"
+  | "last_used_attack"
+  | "team_earth_uses_before_entry"
+  | "team_responses_before_entry"
+  | "enemy_focus_before_first_entry"
+  | "own_exit_count"
+  | "own_first_action_count"
+  | "own_other_element_uses"
+  | "own_ice_distinct_since_reset"
+  | "own_fire_distinct_since_reset"
+  | "response_count_since_skill_use"
+  | "energy_recovered_since_attack"
+  | "previous_both_skill_cost_sum"
+  | "incoming_target_responding"
+  | "unrewarded_transmission"
+  | "opponent_freeze_after_gain"
+  | "direct_skill_defeat"
+  | "burst_active"
+  | "new_overheal_steps_5";
+
+export interface RuleFactSnapshot {
+  values: Array<{ metric: RuleMetricName; value: number }>;
+}
+
+export type RuleReactionKind =
+  | "history_updated"
+  | "opponent_replaced"
+  | "damage_received"
+  | "attack_received"
+  | "energy_recovered"
+  | "hp_recovered"
+  | "ordinary_buff_gained"
+  | "ordinary_debuff_gained"
+  | "poison_damage"
+  | "burn_damage"
+  | "charge_started"
+  | "response_success"
+  | "defeated"
+  | "opponent_defeated"
+  | "slot_moved"
+  | "own_debuff_dispelled"
+  | "own_attack_finished"
+  | "own_action_finished"
+  | "action_finished";
+
+/** 仅接受当前入场的确认结果。骰子及随机球不由系统代抽。 */
+/** 技能伤害前的实际施加结果，added_layers 为 0 表示明确失败。 */
+export interface RulePreDamageEffect {
+  season: string;
+  version: string;
+  definition_digest: string;
+  event_id: string;
+  battle_id: string;
+  action_id: string;
+  use_index: number;
+  turn: number;
+  actor_id: string;
+  target_id: string;
+  slot_id: string;
+  skill_id: string;
+  effect_id: string;
+  requested_layers: number;
+  added_layers: number;
+}
+
+/** 同一精灵同一特性的整局进度，换下保留。 */
+export interface RuleResponseProgress {
+  battle_id: string;
+  owner_id: string;
+  trait_id: string;
+  count: number;
+  transformed: boolean;
+}
+
+export interface RuleTraitProfileFact {
+  trait_id: string;
+  owner_id: string;
+  entry_event_id: string;
+  value: string;
+  active: boolean;
+}
+
+/** 实际结果事件，逐段伤害分别使用独立 event_id。 */
+export interface RuleReactionFact {
+  event_id: string;
+  owner_id: string;
+  kind: RuleReactionKind;
+  subject: "actor" | "opponent";
+  subject_id?: string | null;
+  skill_id?: string | null;
+  response_skill_id?: string | null;
+  amount?: number | null;
+  overheal?: number | null;
+  overheal_before?: number | null;
+  maximum_hp?: number | null;
+}
+
+/** 本段致命伤害的冻结输入，次数未知时不默认未触发。 */
+export interface RuleLethalDamageFact {
+  event_id: string;
+  owner_id: string;
+  source: "direct_skill" | "indirect" | "unknown";
+  hp_before: number;
+  damage: number;
+  uses?: number | null;
+  cute_capacity?: number | null;
+  cute_added?: 0 | 1 | null;
+  cute_source_event_id?: string | null;
+  blood_guard_active?: boolean | null;
+}
+
 export type Side = "self" | "enemy";
 export type BattlePhase = "preparation" | "battle" | "finished" | "archived";
 export type DamageDisplayType = "single_damage" | "visual_total_damage" | "combo_repeated_damage" | "special_damage";
+
+export interface TransmissionSlot {
+  slot_id: string;
+  skill_id: string;
+  layers: number;
+  locked: boolean;
+}
+
+export interface TransmissionSnapshot {
+  slots: TransmissionSlot[];
+  main_axis_slot_id?: string | null;
+}
+
+export interface TransmissionStepOut {
+  layer: number;
+  mask: string;
+  before_slot_ids: string[];
+  after_slot_ids: string[];
+  remaining_layers: number[];
+}
+
+export interface TransmissionPreviewOut {
+  initial: TransmissionSnapshot;
+  final_slots: TransmissionSlot[];
+  steps: TransmissionStepOut[];
+  exhausted: boolean;
+}
 
 export interface StatBlock {
   hp: number | null;
@@ -248,6 +466,8 @@ export interface DamageCalculatorModifierInput {
   unstable_multiplier?: number | null;
   damage_reductions?: number[];
   hit_count?: number | null;
+  charge_received_attack?: boolean | null;
+  charge_received_attack_power?: number | null;
   defender_hp_percent?: number | null;
   condition_flags?: Record<string, boolean>;
   response_attack_success?: boolean | null;
@@ -648,10 +868,37 @@ export interface EnemyPanelEstimateEvidenceOut {
   confidence?: string | null;
 }
 
+export type ResonanceMagic = "wish" | "heal" | "leader";
+export const bloodlines = ["普通", "火", "水", "草", "冰", "电", "毒", "翼", "地", "虫", "龙",
+  "幽灵", "武", "机械", "恶", "萌", "幻", "光", "首领", "污染"] as const;
+export type Bloodline = typeof bloodlines[number];
+
+export interface ResonanceInput {
+  side: Side;
+  elf_id: string;
+  turn_number: number;
+  magic: ResonanceMagic;
+  bloodline?: Bloodline | null;
+  form_id?: string;
+  activate?: boolean;
+}
+
+export interface ResonanceState {
+  magic: ResonanceMagic | null;
+  remaining: number | null;
+  bloodline?: Bloodline | null;
+  forms?: { elf_id: string; name: string; first_skill?: string }[];
+  ability?: string | null;
+  ticks?: number;
+  wish?: BattleSkillSlotDict;
+  replacement?: { name: string; previous_skill_id: string | null };
+}
+
 export type TeamPresetSideUsage = "self" | "enemy" | "both";
 export type TeamPresetSourceType = "custom" | "popular";
 
 export interface TeamPresetSlotInput {
+  bloodline?: Bloodline | null;
   slot_index: number;
   elf_id: string;
   build_id?: string | null;
@@ -659,6 +906,7 @@ export interface TeamPresetSlotInput {
 }
 
 export interface TeamPresetCreate {
+  resonance?: ResonanceMagic | null;
   preset_name: string;
   side_usage?: TeamPresetSideUsage;
   source_type?: TeamPresetSourceType;
@@ -667,6 +915,7 @@ export interface TeamPresetCreate {
 }
 
 export interface TeamPresetSlotOut {
+  bloodline?: Bloodline | null;
   slot_id: string;
   preset_id: string;
   slot_index: number;
@@ -680,6 +929,7 @@ export interface TeamPresetSlotOut {
 }
 
 export interface TeamPresetOut {
+  resonance?: ResonanceMagic | null;
   preset_id: string;
   preset_name: string;
   side_usage: TeamPresetSideUsage;
@@ -709,6 +959,8 @@ export interface BattleOut {
 }
 
 export interface BattleElfStateDict {
+  leader_form_id?: string | null;
+  bloodline?: Bloodline | null;
   state_id?: string;
   battle_id: string;
   side: Side;
@@ -769,6 +1021,11 @@ export interface BattleEffectInstanceDict {
 }
 
 export interface BattleSkillSlotDict {
+  wish_attack?: boolean;
+  wish_unavailable?: boolean;
+  trait_hit_delta?: number;
+  trait_power_percent?: number;
+  trait_power_add?: number;
   slot_id: string;
   battle_id: string;
   side: Side;
@@ -792,6 +1049,19 @@ export interface BattleSkillSlotDict {
   static_base_power?: number | null;
   base_energy_cost?: number | null;
   effective_energy_cost?: number | null;
+  trait_energy_cost_modifier?: {
+    energy_cost_delta: number;
+    items: Array<{
+      source?: string | null;
+      scope: string;
+      energy_cost_delta: number;
+    }>;
+  };
+  trait_fixed_hit_count?: {
+    status: "not_applicable" | "resolved" | "conflict" | "unknown" | string;
+    hit_count?: number | null;
+    items: Array<{ source?: string | null; hit_count: number }>;
+  };
   priority_modifier?: number | null;
   attacker_element_types?: string[];
   raw_description?: string | null;
@@ -817,6 +1087,8 @@ export interface BattleSkillSlotDict {
 }
 
 export interface SkillDamageTargetPreview {
+  wish_response_damage?: number;
+  wish_response_percent?: number;
   status: string;
   side: Side;
   elf_id: string;
@@ -879,6 +1151,7 @@ export interface SpeedPreviewTarget {
 }
 
 export interface BattleSpeedPreview {
+  slower_first?: boolean;
   status: string;
   preview_scope?: string;
   notes?: string;
@@ -900,7 +1173,57 @@ export interface BattleSpeedPreview {
   assumptions?: Record<string, unknown>;
 }
 
+export interface StepChoiceInput {
+  entry_id: string;
+  skill_id: string;
+  effect_key: string | null;
+}
+
+export interface ThreatConfirmationInput {
+  side: Side;
+  elf_id: string;
+  entry_event_id: string;
+  turn_number: number;
+  lethal_threat: boolean;
+  notes?: string | null;
+}
+
+export interface ThreatConfirmationState {
+  elf_id: string;
+  ability_name: string;
+  entry_event_id: string | null;
+  turn_number: number;
+  can_confirm: boolean;
+  reason: string | null;
+  lethal_threat: boolean | null;
+  confirmation_event_id: string | null;
+  activated_this_entry: boolean;
+  speed_bonus: number;
+  dual_attack_bonus: number;
+}
+
+export interface ReturnBonus {
+  elf_id: string;
+  entry_id?: string;
+  next_use_count: number;
+  inherit: "manual" | "all" | null;
+  effects: Array<{
+    effect_key: string;
+    effect_name?: string | null;
+    power_add?: number | string | null;
+    use_count_delta?: number | null;
+    energy_cost_delta?: number | null;
+    opponent_cost?: number | null;
+    label?: string;
+  }>;
+  choices: Record<string, string | null>;
+}
+
 export interface BattleStateOut {
+  threat_confirmations?: Partial<Record<Side, ThreatConfirmationState>>;
+  resonance?: Partial<Record<Side, ResonanceState>>;
+  mana?: Record<Side, number>;
+  return_bonuses?: Partial<Record<Side, ReturnBonus>>;
   battle: BattleOut;
   elves: BattleElfStateDict[];
   active_effects: BattleEffectInstanceDict[];
@@ -910,6 +1233,7 @@ export interface BattleStateOut {
 }
 
 export interface LineupElfInput {
+  bloodline?: Bloodline | null;
   side: Side;
   elf_id: string;
   build_id?: string | null;
@@ -917,6 +1241,8 @@ export interface LineupElfInput {
 }
 
 export interface LineupInput {
+  self_resonance?: ResonanceMagic | null;
+  enemy_resonance?: ResonanceMagic | null;
   elves: LineupElfInput[];
 }
 
@@ -974,6 +1300,8 @@ export interface EndTurnResult {
 }
 
 export interface DamageEventCreate {
+  action_event_id?: string | null;
+  new_action?: boolean;
   turn_number?: number | null;
   attacker_side?: Side | null;
   attacker_elf_id?: string | null;
@@ -981,10 +1309,16 @@ export interface DamageEventCreate {
   defender_elf_id?: string | null;
   skill_id?: string | null;
   skill_confirmed?: boolean;
+  skill_completion?: SkillCompletion | null;
+  target_poison_immunity?: boolean | null;
+  actor_energy_empty_at_turn_end?: boolean | null;
+  hit_index?: number | null;
+  hit_result?: HitResult | null;
   formula_type?: "attack" | "status" | string;
   effect_id?: string | null;
   effect_layers?: number | null;
   skill_element_type?: string | null;
+  damage_reduced?: number | null;
   defense_skill_id?: string | null;
   response_attack_success?: boolean | null;
   response_defense_success?: boolean | null;
@@ -1073,6 +1407,37 @@ export interface EffectApplyInput {
   remaining_turns?: number | null;
   remaining_uses?: number | null;
   notes?: string | null;
+  source?: "manual_input" | "auto_recognition";
+}
+
+export type DedicationKind = "power" | "hits" | "poison" | "energy" | "lifesteal";
+
+export interface RandomDedicationAllocationInput {
+  kind: DedicationKind;
+  layers: number;
+}
+
+export interface RandomDedicationSubmitInput {
+  side: Side;
+  expected_layers: number;
+  allocations: RandomDedicationAllocationInput[];
+  source?: "manual" | "ocr";
+  confirmed: boolean;
+  notes?: string | null;
+}
+
+export interface DedicationCountOut {
+  kind: DedicationKind;
+  layers: number;
+}
+
+export interface DedicationSubmitOut {
+  battle_id: string;
+  side: Side;
+  counts: DedicationCountOut[];
+  source: "manual" | "ocr";
+  latest_snapshot_id?: string | null;
+  effect_instance_ids: string[];
 }
 
 
@@ -1152,6 +1517,176 @@ export interface ObservationProcessResult {
   unknown_factor_count: number;
 }
 
+/** 技能事件 payload_json 中的入场事实。旧记录可能缺少这些字段。 */
+export interface BattleEntryContext {
+  entry_turn: number;
+  entry_event_id?: string | null;
+  entry_reason: "initial" | "switch" | "return" | "state_fallback";
+  elapsed_turns: number;
+}
+
+export interface RuleBurstEffectFact {
+  battle_id: string;
+  side: Side;
+  event_id: string;
+  action_id: string;
+  use_index: number;
+  turn: number;
+  actor_id: string;
+  form_id: string;
+  source_kind: "skill" | "trait";
+  source_id: string;
+  branch: string;
+  definition_digest: string;
+  field: "power" | "energy" | "use_count" | "opponent_energy_cost";
+  value: number;
+}
+
+export interface RuleBurstHistory {
+  season: string;
+  version: string;
+  battle_id: string;
+  side: Side;
+  action_id: string;
+  use_index: number;
+  turn: number;
+  complete: boolean;
+  effects: RuleBurstEffectFact[];
+}
+
+export interface RuleThreatAssessment {
+  battle_id: string;
+  owner_id: string;
+  trait_id: string;
+  entry_event_id: string;
+  turn: number;
+  lethal_threat?: boolean | null;
+  activated_this_entry?: boolean | null;
+}
+
+export interface RuleGrantSource {
+  battle_id: string;
+  owner_id: string;
+  form_id: string;
+  side: Side;
+  trait_id: string;
+  entry_event_id: string;
+  definition_digest: string;
+  active: boolean;
+}
+
+export interface RuleBuffGain {
+  event_id: string;
+  target_id: string;
+  effect_id: string;
+  layers: number;
+  category: "ordinary_buff" | "protected_buff" | "negative" | "mark";
+  mirrored: boolean;
+  remaining_turns?: number | null;
+  remaining_uses?: number | null;
+}
+
+export interface RuleEntrySkillCopy {
+  battle_id: string;
+  actor_id: string;
+  entry_event_id: string;
+  empty_slot_ids: string[];
+  slot_order: [string, string, string, string];
+  opponent_id: string;
+  last_event_id: string;
+  last_skill_id: string;
+  turn: number;
+}
+
+export interface SkillEntryPayload {
+  entry_mana?: Record<Side, number>;
+  return_plan?: {
+    side: Side;
+    elf_id: string;
+    reason: string;
+    repeat?: boolean;
+    inherit?: "all" | "manual";
+    next_use_count?: number;
+  };
+  trait_results?: Array<Record<string, unknown>>;
+  leader_replacement?: {
+    operation: "replace_first"; skill_id: string; slot_id: string; effect_name: string;
+    previous?: { skill_id: string; slot_id: string; power?: number | null; cost?: number | null } | null;
+    moved_slot_id?: string | null;
+    original_lists?: { skill_ids_json: string[]; confirmed_skill_ids_json: string[] };
+  };
+  received_trait_results?: Array<Record<string, unknown>>;
+  confirmed_defeat_growth?: Array<{
+    status: string; slot_id: string; skill_id: string;
+    field?: "current_power"; before?: number | null; after?: number;
+    power_multiplier?: number; reason?: string;
+  }>;
+  interrupt_cooldown?: { side: Side; elf_id: string; skill_id: string; turns: number; available_turn: number };
+  completed_use?: { element: string | null; count: number };
+  mana_losses?: Array<{
+    side: Side; elf_id: string; amount: number; hostile: boolean; direct: boolean;
+    victim_trait?: string | null; attacker_trait?: string | null;
+    base?: number; victim_modifier?: number; attacker_modifier?: number;
+  }>;
+  entry_damage_bonus?: {
+    wish_category?: "physical" | "magic";
+    actor_elements?: string[];
+    actor_panel?: StatBlock;
+    trait_power_add?: number; trait_unknown?: string[];
+    attack_up: number; power_add: number; trait_hits?: number; trait_power_percent?: number;
+  };
+  entry_context?: BattleEntryContext;
+  condition_flags?: Record<string, boolean>;
+  burst_eligibility?: BattleEntryContext & {
+    status: "eligible";
+    reason: "entry_turn" | "continuous_burden";
+    duration_turns: number;
+    extended_by: string[];
+  };
+  skill_runtime?: {
+    return_use_count?: number;
+    rule_input?: {
+      rule_facts?: RuleFactSnapshot | null;
+      reaction?: RuleReactionFact | null;
+      lethal_damage?: RuleLethalDamageFact | null;
+      trait_profile?: RuleTraitProfileFact | null;
+      pre_damage_effects?: RulePreDamageEffect[];
+      response_progress?: RuleResponseProgress | null;
+      burst_history?: RuleBurstHistory | null;
+      threat_assessment?: RuleThreatAssessment | null;
+      grant_sources?: RuleGrantSource[] | null;
+      morphed_slots?: string[];
+      buff_gain?: RuleBuffGain | null;
+      entry_skill_copy?: RuleEntrySkillCopy | null;
+      dispelled_actor_marks?: number | null;
+      dispelled_opponent_marks?: number | null;
+      conditions?: {
+        entry?: BattleEntryContext;
+        entry_actions?: number | null;
+        entry_skill_elements?: [string, string, string, string] | null;
+        opponent_skill_elements?: [string, string, string, string] | null;
+        actor_skill_costs?: [number, number, number, number] | null;
+        defeated_allies?: number | null;
+        opponent_skill_costs?: [number, number, number, number] | null;
+        previous_elements?: string[] | null;
+        skill_category?: "physical" | "magic" | "defense" | "status" | null;
+        base_energy_cost?: number | null;
+        turn_energy_spent?: number | null;
+        turn_focus_count?: number | null;
+        actor_entry_mana?: number | null;
+        actor_cute_layers?: number | null;
+        actor_elements?: string[] | null;
+        skill_name?: string | null;
+        unit_energy_cost?: number | null;
+        opponent_entry_mana?: number | null;
+        burst_active?: boolean;
+        attack_skill?: boolean;
+      };
+      unavailable?: string;
+    } | null;
+  };
+}
+
 export interface BattleEventOut {
   event_id: string;
   battle_id: string;
@@ -1195,6 +1730,8 @@ export interface BattleEventCreate {
 }
 
 export interface SkillUseEventCreate {
+  responded_skill_id?: string;
+  responded_skill_energy_cost?: number | null;
   turn_number?: number | null;
   action_order?: number | null;
   actor_side?: Side | null;
@@ -1203,12 +1740,25 @@ export interface SkillUseEventCreate {
   target_elf_id?: string | null;
   skill_id: string;
   skill_confirmed?: boolean;
+  skill_completion?: SkillCompletion | null;
+  target_poison_immunity?: boolean | null;
+  charge_received_attack?: boolean | null;
+  charge_received_attack_power?: number | null;
+  charge_release_outcome?: "success" | "interrupted" | "defeated" | null;
+  actor_energy_empty_at_turn_end?: boolean | null;
+  hit_index?: number | null;
+  hit_result?: HitResult | null;
+  hit_damage?: number | null;
+  damage_reduced?: number | null;
   hit_count?: number | null;
   combo_count_source?: string | null;
   condition_flags?: Record<string, boolean> | null;
   manual_flags?: Record<string, boolean> | null;
   notes?: string | null;
 }
+
+export type SkillCompletion = "completed" | "interrupted" | "unknown";
+export type HitResult = "connected" | "blocked" | "missed" | "unknown";
 
 export interface BattleTimelineEventOut {
   event: BattleEventOut;
@@ -1595,4 +2145,61 @@ export interface RocomDataUpdateJobStatus {
   result?: Record<string, unknown> | null;
   error?: string | null;
   progress?: RocomJobProgress;
+}
+
+export interface RuleVersion {
+  season: string;
+  version: string;
+  fingerprint: string;
+  skill_count: number;
+  note: string | null;
+}
+
+export interface RuleParameter {
+  branch: string | null;
+  field: string;
+  label: string;
+  value: number;
+  minimum: number;
+  maximum: number;
+}
+
+export interface RuleAdjustment {
+  skill_id: string;
+  branch: string | null;
+  field: string;
+  before: number;
+  after: number;
+}
+
+export interface RuleTuning {
+  base_season: string;
+  base_version: string;
+  base_fingerprint: string;
+  note: string;
+  changes: RuleAdjustment[];
+}
+
+export interface RuleDraft extends RuleTuning {
+  season: string;
+  version: string;
+}
+
+export interface RuleSkillCatalog {
+  tuning: RuleTuning | null;
+  skills: {
+    skill_id: string;
+    name: string;
+    description: string;
+    pending: string[];
+    parameters: RuleParameter[];
+  }[];
+}
+
+export interface RuleTuningResult {
+  fingerprint: string;
+  differences: (RuleAdjustment & { name: string; label: string })[];
+  preview_token: string | null;
+  created: boolean;
+  already_staged: boolean;
 }

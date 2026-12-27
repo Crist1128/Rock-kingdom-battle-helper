@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
 import { ElementTypeChip } from "@/components/ElementTypeChip";
 import { SkillIcon } from "@/components/SkillIcon";
+import { effectIconUrl } from "@/lib/effectIcon";
 import { canonicalElementType, cn, effectCategoryName, elementTypeName, elementTypeNames, elfElementTypes, filterDevElves, ownerScopeName, skillCategoryName } from "@/lib/utils";
 
 const ELEMENT_FILTERS = [
@@ -157,14 +158,18 @@ export function EffectSearchSelect(props: BaseProps<EffectDefinitionOut>) {
       emptyText="没有匹配状态"
       renderItem={(effect) => {
         const summary = buildEffectLayerSummary(effect, effect.default_layers);
+        const icon = effectIconUrl(effect.effect_id, effect.effect_name);
         return (
-          <>
-            <span>{summary.displayName ?? effect.effect_name}</span>
-            <span className="text-xs text-muted-foreground">
-              {effectCategoryName(effect.category)} · {ownerScopeName(effect.owner_scope)}
-              {summary.finalTexts.length > 0 ? ` · ${summary.layerText} · ${summary.finalTexts.join("；")}` : ""}
+          <span className="flex min-w-0 items-center gap-2">
+            {icon && <img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />}
+            <span className="min-w-0">
+              <span className="block truncate">{summary.displayName ?? effect.effect_name}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {effectCategoryName(effect.category)} · {ownerScopeName(effect.owner_scope)}
+                {summary.finalTexts.length > 0 ? ` · ${summary.layerText} · ${summary.finalTexts.join("；")}` : ""}
+              </span>
             </span>
-          </>
+          </span>
         );
       }}
     />

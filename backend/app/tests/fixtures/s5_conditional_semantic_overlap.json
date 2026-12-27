@@ -1,0 +1,173 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_physical_defense_down_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_defense_down_layered",
+              "layers": 8,
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_dd1a00cb13",
+        "kind": "skill",
+        "name": "裂石",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "earth",
+            "energy": 3,
+            "hits": 1,
+            "power": 95,
+            "reduction": null
+          },
+          "description": "造成物伤，应对状态：敌方获得物防-80%。",
+          "source_key": "skill_000503",
+          "topics": [
+            "应对与打断",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/裂石"
+      },
+      "legacy_description": "造成物伤，应对状态：敌方获得物防-80%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "enemy_side",
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "effect_id": "effect_physical_defense_down_layered",
+          "layers": 8,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_energy_cost_up_layered",
+              "layers": 3,
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_5d97316c31",
+        "kind": "skill",
+        "name": "冰雹",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "ice",
+            "energy": 4,
+            "hits": 1,
+            "power": 105,
+            "reduction": null
+          },
+          "description": "造成物伤，应对状态：额外使敌方获得全技能能耗+3。",
+          "source_key": "skill_000533",
+          "topics": [
+            "应对与打断",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/冰雹"
+      },
+      "legacy_description": "造成物伤，应对状态：额外使敌方获得全技能能耗+3。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_energy_cost_up_layered",
+          "target": "enemy_side",
+          "layers": 3,
+          "condition": "response_status_success",
+          "timing": "on_skill_use",
+          "notes": "on response status success, enemy all skills cost +3"
+        }
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_physical_attack_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_attack_up_layered",
+              "layers": 10,
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_1910480a20",
+        "kind": "skill",
+        "name": "崩拳",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "fighting",
+            "energy": 2,
+            "hits": 1,
+            "power": 65,
+            "reduction": null
+          },
+          "description": "造成物伤，应对状态：自己获得物攻+100%。",
+          "source_key": "skill_000661",
+          "topics": [
+            "应对与打断",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/崩拳"
+      },
+      "legacy_description": "造成物伤，应对状态：自己获得物攻+100%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_physical_attack_up_layered",
+          "target": "actor_side",
+          "layers": 10,
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "notes": "应对状态成功时自己获得物攻+100%。",
+          "standardized_from_effect_id": "effect_physical_attack_up_100"
+        }
+      ]
+    }
+  ]
+}

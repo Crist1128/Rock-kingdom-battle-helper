@@ -29,7 +29,7 @@ def test_build_skill_catalog_parses_defense_damage_reduction() -> None:
     damage_rule = json.loads(skill["damage_rule_json"])
     tags = json.loads(skill["tags_json"])
 
-    assert skill["skill_category"] == "status"
+    assert skill["skill_category"] == "defense"
     assert skill["base_power"] is None
     assert damage_rule["damage_type"] == "defense_modifier"
     assert damage_rule["damage_reduction"] == 0.7
