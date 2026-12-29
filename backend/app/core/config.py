@@ -6,11 +6,12 @@
 """
 
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, PrivateAttr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # 路径基准：config.py -> core -> app -> backend -> 项目根目录。
@@ -18,6 +19,16 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 PROJECT_ROOT = BACKEND_DIR.parent
 DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
+
+
+def user_data_dir() -> Path:
+    """Windows 普通用户的数据与项目代码分离，其他平台保持已有布局。"""
+    if os.name != "nt":
+        return DEFAULT_DATA_DIR
+    base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    if not base.is_absolute():
+        raise ValueError("LOCALAPPDATA 必须指向绝对路径")
+    return (base / "RockPVPHelper").resolve()
 
 
 def _sqlite_url_from_path(path: Path) -> str:
@@ -70,15 +81,16 @@ class Settings(BaseSettings):
     )
 
     # 数据库配置
-    database_url: str = _sqlite_url_from_path(
-        DEFAULT_DATA_DIR / "app.db"
-    )  # 默认写入项目根目录 data/app.db
+    rock_pvp_storage: Literal["auto", "user", "project"] = "auto"
+    database_url: str = Field(
+        default_factory=lambda: _sqlite_url_from_path(DEFAULT_DATA_DIR / "app.db")
+    )
+    _user_root: Path | None = PrivateAttr(default=None)
+    _custom_assets: bool = PrivateAttr(default=False)
 
     # 数据更新管理配置
     admin_update_token: str | None = None  # 配置后，数据更新接口要求 X-Admin-Token
-    rocom_data_dir: str = str(
-        DEFAULT_DATA_DIR / "rocom"
-    )  # 默认写入项目根目录 data/rocom，不应提交 Git
+    rocom_data_dir: str = Field(default_factory=lambda: str(DEFAULT_DATA_DIR / "rocom"))
     # 兼容历史配置。普通启动只迁移数据库及补齐核心规则，不再读取自动更新参数。
     rocom_auto_update_on_startup: bool = False
     # 语音伤害计算：ASR 在首版由浏览器完成，DeepSeek 只负责可选的语义归一。
@@ -132,9 +144,27 @@ class Settings(BaseSettings):
         - SQLite 相对路径按 backend 目录解析，例如 sqlite:///../data/app.db。
         - ROCOM_DATA_DIR 相对路径也按 backend 目录解析，例如 ../data/rocom。
         """
+        self._custom_assets = "rocom_data_dir" in self.model_fields_set
+        if "database_url" not in self.model_fields_set and self.rock_pvp_storage != "project":
+            root = user_data_dir()
+            if root != DEFAULT_DATA_DIR:
+                self._user_root = root
+                self.database_url = _sqlite_url_from_path(root / "app.db")
+                if not self._custom_assets:
+                    self.rocom_data_dir = str(root / "rocom")
         self.database_url = _resolve_sqlite_database_url(self.database_url)
         self.rocom_data_dir = str(_resolve_path_from_backend(self.rocom_data_dir))
         return self
+
+    @property
+    def managed_root(self) -> Path | None:
+        """显式指定数据库时禁止自动搬迁，测试或维护脚本换库后同样生效。"""
+        root = self._user_root
+        return root if root and self.sqlite_file_path == root / "app.db" else None
+
+    @property
+    def managed_assets(self) -> bool:
+        return not self._custom_assets and self.managed_root is not None
 
     @property
     def sqlite_file_path(self) -> Path | None:
@@ -147,7 +177,7 @@ class Settings(BaseSettings):
             Path | None: 数据库文件路径，如果不是 SQLite 或路径无效则返回 None
         """
         prefix = "sqlite:///"
-        if not self.database_url.startswith(prefix):
+        if not self.database_url.startswith(prefix) or self.database_url == "sqlite:///:memory:":
             return None
         return Path(self.database_url.removeprefix(prefix)).resolve()
 

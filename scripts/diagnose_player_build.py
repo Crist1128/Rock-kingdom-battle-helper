@@ -1,7 +1,9 @@
-"""己方配置本地自检。只读打开实际 SQLite，在内存副本中模拟首次保存。"""
+"""己方配置自检。默认仅诊断，显式修复时先备份再解除 Windows 数据库只读属性。"""
 
+import argparse
 import os
 import sqlite3
+import stat
 import sys
 import traceback
 from contextlib import closing
@@ -19,7 +21,72 @@ def backend_dir() -> Path:
     raise FileNotFoundError("未找到项目")
 
 
-def diagnose() -> int:
+def check_access(path: Path, *, fix_readonly: bool) -> bool:
+    """分开检查目录、辅助文件和主文件，绝不递归修改用户权限。"""
+    try:
+        with NamedTemporaryFile(dir=path.parent):
+            pass
+    except PermissionError:
+        print("数据库目录无法创建或删除临时文件。请检查当前用户对所在目录的修改权限。")
+        return False
+
+    for suffix in ("-wal", "-shm", "-journal"):
+        sidecar = Path(str(path) + suffix)
+        try:
+            with sidecar.open("r+b"):
+                pass
+        except FileNotFoundError:
+            continue
+        except PermissionError:
+            print(f"数据库 {suffix} 辅助文件不可写，请停止相关程序并检查权限。不要删除它。")
+            return False
+
+    info = path.stat()
+    if os.name == "nt" and info.st_file_attributes & stat.FILE_ATTRIBUTE_READONLY:
+        if not fix_readonly:
+            print("检测到 Windows 数据库文件只读属性。请先停止后端和数据库工具。")
+            script = Path(__file__).resolve()
+            root = backend_dir().parent
+            if script.is_relative_to(root):
+                print("以下命令将先备份，再取消该文件的只读属性。确认后在项目根目录执行：")
+                print(f'python -X utf8 "{script.relative_to(root)}" --fix-readonly')
+            else:
+                print("请将脚本放入项目根目录，再运行自检。")
+            return False
+        from app.services.data_packages.database import connect, snapshot
+
+        with closing(connect(path)) as source:
+            rows = source.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            tables = {row[0] for row in rows}
+            if not {"alembic_version", "player_elf_build", "elf_definition"} <= tables:
+                print("未识别到本项目数据库，未修改文件属性。")
+                return False
+        with NamedTemporaryFile(
+            dir=path.parent, prefix="before-readonly-fix-", suffix=".db", delete=False
+        ) as backup:
+            target = Path(backup.name)
+        try:
+            snapshot(path, target)
+        except Exception:
+            print("备份或校验失败，未修改原库属性。请勿使用未验证的备份。")
+            raise
+        print("已在原库同目录生成并校验备份", target.name)
+        if not os.path.samestat(info, path.stat()):
+            print("数据库文件已被替换，停止修复。")
+            return False
+        path.chmod(stat.S_IWRITE)
+        print("已取消数据库主文件的只读属性。")
+    try:
+        # 不写入任何字节。Windows 的 os.access 不能完整反映当前用户的实际权限。
+        with path.open("r+b"):
+            pass
+    except PermissionError:
+        print("主文件无法以读写方式打开，请检查当前用户的修改权限及其他程序占用情况。")
+        return False
+    return True
+
+
+def diagnose(*, fix_readonly: bool = False) -> int:
     """只打印版本、检查结果和代码定位，不输出数据库内容、SQL 参数或用户路径。"""
     stage = "定位项目，请将脚本放在项目目录内"
     try:
@@ -38,15 +105,24 @@ def diagnose() -> int:
         from app.services.player_build_service import PlayerElfBuildService
 
         path = settings.sqlite_file_path
+        if settings.managed_root and path and not path.exists():
+            from app.core.config import DEFAULT_DATA_DIR
+            from app.db.user_storage import migration_size
+
+            if (DEFAULT_DATA_DIR / "app.db").is_file():
+                size = migration_size(DEFAULT_DATA_DIR, include_assets=settings.managed_assets)
+                print(f"迁移预览：数据库快照及资料预计占用 {size / 1024**2:.1f} MiB。")
+                print("检测到旧版项目数据库。请启动后端自动迁移，原库保持不变。")
+                return 0
         if not path or not path.is_file():
             print("未找到本地数据库，请确认已启动过后端并在同一环境运行。")
             return 1
-        stage = "检查数据库目录写权限"
-        if not os.access(path, os.W_OK):
-            print("数据库文件只读，请检查文件属性和写入权限。")
+        stage = "检查数据库文件和目录权限"
+        if not check_access(path, fix_readonly=fix_readonly):
             return 1
-        with NamedTemporaryFile(dir=path.parent):
-            pass
+        if fix_readonly:
+            print("文件与目录访问检查通过。请重新启动后端完成迁移，再运行默认自检。")
+            return 0
         stage = "只读复制数据库"
         engine = create_engine("sqlite://")
         try:
@@ -65,6 +141,9 @@ def diagnose() -> int:
                             return 1
                     columns = {r[1] for r in copy.execute("PRAGMA table_info(player_elf_build)")}
                     print("配置血脉字段", "存在" if "bloodline" in columns else "缺失")
+                    if "bloodline" not in columns:
+                        print("请重启后端完成血脉字段迁移，再重新自检。不要手工修改迁移版本。")
+                        return 1
                     stage = "读取图鉴和性格"
                     elf = copy.execute(
                         "SELECT elf_id FROM elf_definition WHERE deleted_at IS NULL LIMIT 1"
@@ -106,4 +185,8 @@ def diagnose() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(diagnose())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--fix-readonly", action="store_true", help="备份后取消 Windows 主库只读属性"
+    )
+    raise SystemExit(diagnose(fix_readonly=parser.parse_args().fix_readonly))

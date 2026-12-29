@@ -52,6 +52,46 @@ class CleanupRequest(BaseModel):
     preview_token: str | None = Field(None, pattern="^[a-f0-9]{64}$", description="清理预览凭据")
 
 
+LegacyGroup = Literal["database", "rocom", "packages", "capture_agent"]
+
+
+class LegacyCleanupRequest(BaseModel, extra="forbid"):
+    groups: list[LegacyGroup] = Field(default_factory=list, description="确认时选择的预览分组")
+    confirm: bool = Field(False, strict=True, description="确认移入回收站，默认为仅预览")
+    preview_token: str | None = Field(None, pattern="^[a-f0-9]{64}$", description="预览凭据")
+
+
+class LegacyCleanupGroup(BaseModel):
+    group: LegacyGroup = Field(description="固定分组，不接受任意文件路径")
+    files: list[str] = Field(description="已核实的旧文件相对路径")
+    size: int = Field(description="已核实文件的字节总数")
+    skipped: int = Field(description="保留的不同、缺少副本或不安全的项目数")
+    reason: str = Field("", description="无法清理的原因")
+
+
+class LegacyCleanupResult(BaseModel):
+    directory: str = Field(description="迁移来源目录")
+    groups: list[LegacyCleanupGroup] = Field(description="预览或实际回收的分组")
+    preview_token: str | None = Field(None, description="确认时必须携带，成功后失效")
+    recycled: str | None = Field(None, description="移入 Windows 回收站的文件夹名")
+
+
+class LocalStorageStatus(BaseModel):
+    """只向本机提供实际存储路径和诊断结果。"""
+
+    database: str = Field(description="当前数据库绝对路径")
+    assets: str = Field(description="图鉴与识别资源目录")
+    managed: bool = Field(description="是否使用 Windows 用户目录")
+    can_open: bool = Field(description="是否支持打开本机文件夹")
+    database_bytes: int = Field(description="数据库及 WAL 大小")
+    asset_bytes: int = Field(description="资源目录大小")
+    backup_bytes: int = Field(description="迁移及结构升级前的数据库备份大小")
+    archive_bytes: int = Field(description="数据包归档目录大小")
+    free_bytes: int = Field(description="数据库所在磁盘可用空间")
+    issues: list[str] = Field(description="数据库健康和写入检查问题")
+    legacy_available: bool = Field(False, description="有与当前项目匹配的迁移来源")
+
+
 class PackageStatus(BaseModel):
     storage: ArchiveUsage = Field(description="本机空间管理")
     versions: dict[str, ModuleVersion] = Field(description="最近安装的公共模块")

@@ -8,17 +8,22 @@ FastAPI 应用主入口模块。
 - 根路由定义
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from time import perf_counter
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
+from app.api.v1.endpoints.data_updates import require_local_maintenance, verify_admin_token
 from app.core.config import settings
+from app.core.startup import StartupStatus, failure_hint, report, reporter
 from app.db.init_db import ensure_database_schema_current
+from app.db.user_storage import has_legacy_source
 from app.seed.core_natures import ensure_core_natures_with_session
 from app.seed.core_skills import ensure_core_skills_with_session
 
@@ -32,13 +37,49 @@ def create_app() -> FastAPI:
     Returns:
         FastAPI: 配置完成的 FastAPI 应用实例
     """
+    progress = StartupStatus(status="ready", stage="启动完成", percent=100)
+    task: asyncio.Task[None] | None = None
+
+    def publish(value: StartupStatus) -> None:
+        nonlocal progress
+        progress = value
+
+    def initialize() -> None:
+        token = reporter.set(publish)
+        try:
+            ensure_database_schema_current()
+            report(92, "正在加载性格资料")
+            ensure_core_natures_with_session()
+            report(96, "正在加载基础技能")
+            ensure_core_skills_with_session()
+            publish(StartupStatus(
+                status="ready", stage="启动完成", percent=100,
+                legacy_available=has_legacy_source(settings.managed_root),
+            ))
+            request_logger.info("对战助手已就绪")
+        except Exception as exc:
+            hint = failure_hint(exc)
+            publish(progress.model_copy(update={"status": "failed", "error": hint}))
+            request_logger.error("启动失败（%s）：%s %s", progress.stage, hint, exc)
+            request_logger.debug("启动错误详情", exc_info=True)
+        finally:
+            reporter.reset(token)
+
+    def begin() -> asyncio.Task[None]:
+        nonlocal task
+        publish(StartupStatus(status="starting", stage="正在检查数据目录", percent=3))
+        task = asyncio.create_task(asyncio.to_thread(initialize))
+        return task
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        """只初始化数据库结构和核心规则，游戏资料由用户通过数据包导入。"""
-        ensure_database_schema_current()
-        ensure_core_natures_with_session()
-        ensure_core_skills_with_session()
-        yield
+        """耗时迁移期间仍允许查询进度，退出前等待正在执行的迁移结束。"""
+        await asyncio.wait([begin()], timeout=0.15)
+        try:
+            yield
+        finally:
+            if task:
+                await task
 
     # 创建 FastAPI 应用实例，配置基础元数据
     app = FastAPI(
@@ -48,20 +89,34 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # 添加 CORS 跨域中间件，允许前端应用访问 API
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,  # 允许的跨域来源列表
-        allow_credentials=True,  # 允许携带凭证（如 Cookie）
-        allow_methods=["*"],  # 允许所有 HTTP 方法
-        allow_headers=["*"],  # 允许所有请求头
-    )
+    @app.get("/api/v1/startup")
+    async def startup_status(response: Response) -> StartupStatus:
+        response.headers["Cache-Control"] = "no-store"
+        return progress
+
+    @app.post("/api/v1/startup/retry")
+    async def retry_startup(request: Request) -> StartupStatus:
+        require_local_maintenance(request)
+        verify_admin_token(request.headers.get("X-Admin-Token"))
+        if request.headers.get("X-Startup-Retry") != "1":
+            raise HTTPException(400, "请从启动页重试")
+        if progress.status != "failed" or (task and not task.done()):
+            raise HTTPException(409, "初始化仍在执行或已经完成")
+        begin()
+        return progress
 
     @app.middleware("http")
     async def log_api_request(request: Request, call_next):
         """稳定输出 API 请求路径、响应码和耗时，便于联调时确认前端是否打到后端。"""
         start_time = perf_counter()
         path = request.url.path
+        if path in ("/api/v1/startup", "/api/v1/startup/retry"):
+            return await call_next(request)
+        if progress.status != "ready":
+            return JSONResponse(
+                {"detail": progress.error or progress.stage, "startup": progress.status},
+                status_code=503, headers={"Cache-Control": "no-store", "Retry-After": "1"},
+            )
         query = request.url.query
         path_with_query = f"{path}?{query}" if query else path
         try:
@@ -81,6 +136,12 @@ def create_app() -> FastAPI:
             )
             request_logger.info(message)
         return response
+
+    # 跨域预检与启动阶段的 503 响应也要经过 CORS。
+    app.add_middleware(
+        CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
+        allow_methods=["*"], allow_headers=["*"],
+    )
 
     # 注册 API 路由，所有路由以 /api 为前缀
     app.include_router(api_router, prefix="/api")

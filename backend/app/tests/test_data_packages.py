@@ -170,6 +170,18 @@ def test_package_api(catalog: PackageService, monkeypatch: pytest.MonkeyPatch) -
     client.headers["X-Admin-Token"] = "test"
     assert client.get(base + "/status").json()["counts"]["chains"] == 1
     remote = {"X-Forwarded-For": "192.0.2.1"}
+    local = client.get(base + "/storage").json()
+    assert local["database"] == str(catalog.db_path)
+    assert local["asset_bytes"] > 0 and not local["issues"]
+    assert client.get(base + "/storage", headers=remote).status_code == 403
+    assert client.post(base + "/storage/open", headers=remote).status_code == 403
+    assert client.post(base + "/storage/open").status_code == 400
+    assert client.post(base + "/storage/legacy", headers=remote, json={}).status_code == 403
+    assert client.post(base + "/storage/legacy", json={}).status_code == 400
+    guard = {"X-Legacy-Cleanup": "1"}
+    assert client.post(base + "/storage/legacy", headers=guard, json={}).status_code == 409
+    for payload in ({"path": "../"}, {"groups": ["../app.db"]}):
+        assert client.post(base + "/storage/legacy", headers=guard, json=payload).status_code == 422
     legacy = "/api/v1/admin/data-updates"
     assert client.get(base + "/status", headers=remote).status_code == 200
     assert client.get(legacy + "/bootstrap/status", headers=remote).status_code == 403

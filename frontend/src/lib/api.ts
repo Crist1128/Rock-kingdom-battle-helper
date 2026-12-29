@@ -55,6 +55,9 @@ import type {
   PackageImportOptions,
   DataPackageExport,
   DataPackageStatus,
+  LocalStorageStatus,
+  LegacyGroup,
+  LegacyCleanupResult,
   RocomDataUpdateAccepted,
   RocomDataUpdateJobStatus,
   RocomDataUpdateRequest,
@@ -80,6 +83,7 @@ import type {
   StarfallComboCalculateInput,
   StarfallComboResultOut,
   StartBattleInput,
+  StartupStatus,
   StaticSkillRuleSyncRequest,
   StaticSkillRuleSyncResponse,
   SwitchElfInput,
@@ -210,6 +214,12 @@ export const api = {
         body: JSON.stringify(payload),
       }),
   },
+  startup: (signal: AbortSignal) =>
+    request<StartupStatus>("/startup", { signal, cache: "no-store" }),
+  retryStartup: (token: string) =>
+    request<StartupStatus>("/startup/retry", {
+      method: "POST", headers: { ...adminHeaders(token), "X-Startup-Retry": "1" },
+    }),
   health: () => request<{ status: string }>("/health"),
 
   recognition: {
@@ -478,6 +488,17 @@ export const api = {
   },
 
   dataPackages: {
+    storage: (token: string) =>
+      request<LocalStorageStatus>("/admin/data-packages/storage", { headers: adminHeaders(token) }),
+    legacy: (token: string, plan?: { groups: LegacyGroup[]; preview_token: string }) =>
+      request<LegacyCleanupResult>("/admin/data-packages/storage/legacy", {
+        method: "POST", headers: { ...adminHeaders(token), "X-Legacy-Cleanup": "1" },
+        body: JSON.stringify(plan ? { ...plan, confirm: true } : {}),
+      }),
+    openStorage: (token: string) =>
+      request<void>("/admin/data-packages/storage/open", {
+        method: "POST", headers: { ...adminHeaders(token), "X-Open-Storage": "1" },
+      }),
     status: (token: string) =>
       request<DataPackageStatus>("/admin/data-packages/status", { headers: adminHeaders(token) }),
     audit: (token: string) =>

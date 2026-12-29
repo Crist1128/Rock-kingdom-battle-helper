@@ -2156,6 +2156,39 @@ export interface PackageImportOptions {
   acknowledge_removal?: boolean;
 }
 
+export type StartupStatus = { status: "connecting" } | {
+  status: "starting" | "ready" | "failed";
+  stage: string;
+  percent: number;
+  copied_bytes: number;
+  total_bytes: number;
+  error: string | null;
+  legacy_available?: boolean;
+};
+
+export type LegacyGroup = "database" | "rocom" | "packages" | "capture_agent";
+
+export interface LegacyCleanupResult {
+  directory: string;
+  groups: { group: LegacyGroup; files: string[]; size: number; skipped: number; reason: string }[];
+  preview_token: string | null;
+  recycled: string | null;
+}
+
+export interface LocalStorageStatus {
+  legacy_available?: boolean;
+  database: string;
+  assets: string;
+  managed: boolean;
+  can_open: boolean;
+  database_bytes: number;
+  asset_bytes: number;
+  archive_bytes: number;
+  backup_bytes: number;
+  free_bytes: number;
+  issues: string[];
+}
+
 export interface DataPackageStatus {
   storage: ArchiveUsage;
   versions: Record<string, ModuleVersion>;

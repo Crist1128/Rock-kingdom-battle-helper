@@ -1,6 +1,7 @@
 import { lazy, Suspense, useId, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Monitor, Plug, RefreshCw, Trash2, Wrench, type LucideIcon } from "lucide-react";
+import { ChevronDown, HardDrive, Monitor, Plug, RefreshCw, Trash2, Wrench, type LucideIcon } from "lucide-react";
+import { StorageSettings } from "@/components/settings/StorageSettings";
 import { DataPackagePanel } from "@/components/DataPackagePanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,8 +14,9 @@ const CaptureSettings = lazy(() => import("@/components/settings/CaptureSettings
 const ArchiveSettings = lazy(() => import("@/components/settings/ArchiveSettings"));
 const MaintenanceTools = lazy(() => import("@/components/settings/MaintenanceTools"));
 
-type Section = "connection" | "capture" | "archive";
+type Section = "storage" | "connection" | "capture" | "archive";
 const sections: { id: Section; icon: LucideIcon; title: string; description: string }[] = [
+  { id: "storage", icon: HardDrive, title: "数据存储", description: "本机数据位置、磁盘占用与数据库健康检查" },
   { id: "connection", icon: Plug, title: "连接与管理", description: "后端地址、连接检测和管理令牌" },
   { id: "capture", icon: Monitor, title: "桌面读取", description: "检查游戏窗口和实时截屏预览" },
   { id: "archive", icon: Trash2, title: "归档清理", description: "预览并永久删除已归档的战斗" },
@@ -81,7 +83,7 @@ function SectionRow({ section, open, toggle, children }: {
   const id = useId();
   const Icon = section.icon;
   return (
-    <div>
+    <div id={section.id}>
       <button type="button" className="flex w-full items-center gap-3 rounded-xl p-4 text-left transition-colors hover:bg-muted/50"
         aria-expanded={open} aria-controls={id} onClick={toggle}>
         <span className={cn("rounded-lg bg-raised p-2", open ? "text-primary" : "text-muted-foreground")}>
@@ -103,7 +105,9 @@ function SectionRow({ section, open, toggle, children }: {
 export function SettingsPage() {
   const client = useQueryClient();
   const [token, setToken] = useState(() => localStorage.getItem("adminToken") ?? "");
-  const [section, setSection] = useState<Section | null>(null);
+  const [section, setSection] = useState<Section | null>(
+    () => window.location.hash === "#storage" ? "storage" : null,
+  );
   const health = useQuery({ queryKey: ["health"], queryFn: api.health, retry: false });
   const connected = health.data?.status === "ok" && !health.isError;
 
@@ -112,6 +116,7 @@ export function SettingsPage() {
     else localStorage.removeItem("adminToken");
     setToken(next);
     client.removeQueries({ queryKey: ["data-updates"] });
+    client.removeQueries({ queryKey: ["local-storage"] });
   }
 
   return (
@@ -128,6 +133,7 @@ export function SettingsPage() {
         {sections.map(item => (
           <SectionRow key={item.id} section={item} open={section === item.id}
             toggle={() => setSection(section === item.id ? null : item.id)}>
+            {item.id === "storage" && <StorageSettings token={token} />}
             {item.id === "connection" && (
               <ConnectionSettings token={token} save={save} refresh={() => void health.refetch()} checking={health.isFetching} />
             )}

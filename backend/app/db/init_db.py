@@ -9,16 +9,60 @@
 可作为独立脚本运行，也可作为应用启动流程的一部分调用。
 """
 
+import os
+import sqlite3
 from pathlib import Path
+from uuid import uuid4
 
 from alembic.config import Config
-from sqlalchemy import create_engine, inspect
+from alembic.script import ScriptDirectory
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.exc import OperationalError
 
 from alembic import command
 from app.core.config import BACKEND_DIR, settings
+from app.core.startup import report
+from app.db.user_storage import check_access, prepare_storage
+from app.services.data_packages.database import snapshot
 
 
 def ensure_database_schema_current() -> None:
+    """先处理旧库迁移，仅对托管的用户库执行备份后的只读属性修复。"""
+    path = settings.sqlite_file_path
+    if path is None:
+        _upgrade_database()
+        return
+    hint = (
+        "请停止后端，在项目根目录用同一 Python 环境运行 "
+        r"python -X utf8 .\scripts\diagnose_player_build.py。"
+        "保留原库及 WAL 文件，不要清空数据。"
+    )
+    try:
+        if prepare_storage(settings, _upgrade_database):
+            return
+        managed = settings.managed_root is not None
+        if not managed and path.is_file() and not os.access(path, os.W_OK):
+            raise RuntimeError(f"[SQLITE_READONLY] 数据库文件不可写：{path}。{hint}")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        check_access(path, repair_managed=managed)
+        report(32, "正在检查数据库版本")
+        _upgrade_database()
+    except PermissionError as exc:
+        raise RuntimeError(f"数据库文件或目录访问被拒绝：{exc.filename or path}。{hint}") from exc
+    except OSError as exc:
+        raise RuntimeError(f"数据目录准备失败：{exc}。请检查剩余空间与访问权限。") from exc
+    except (OperationalError, sqlite3.OperationalError) as exc:
+        original = getattr(exc, "orig", exc)
+        code = getattr(original, "sqlite_errorcode", None)
+        if code is None or (code & 0xFF) != sqlite3.SQLITE_READONLY:
+            raise
+        name = getattr(original, "sqlite_errorname", "SQLITE_READONLY")
+        raise RuntimeError(
+            f"[{name}] SQLite 无法写入 {path}。请检查数据库和所在目录的修改权限。{hint}"
+        ) from exc
+
+
+def _upgrade_database(staged: Path | None = None) -> None:
     """确保数据库结构已迁移到 Alembic 最新版本。
 
     该函数用于后端启动前置检查：如果默认 SQLite 文件不存在或是空库，直接执行
@@ -28,17 +72,15 @@ def ensure_database_schema_current() -> None:
     对于“已有业务表但没有 alembic_version”的历史/异常库，不自动猜测版本，避免把不明
     结构误当成最新库处理。
     """
-    sqlite_path = settings.sqlite_file_path
-    if sqlite_path is not None:
-        Path(sqlite_path).parent.mkdir(parents=True, exist_ok=True)
-
-    connect_args = (
-        {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
-    )
-    db_engine = create_engine(settings.database_url, connect_args=connect_args, future=True)
+    url = f"sqlite:///{staged.as_posix()}" if staged else settings.database_url
+    db_engine = create_engine(url)
+    current = None
     try:
         inspector = inspect(db_engine)
         table_names = set(inspector.get_table_names())
+        if "alembic_version" in table_names:
+            with db_engine.connect() as connection:
+                current = connection.scalar(text("SELECT version_num FROM alembic_version"))
     finally:
         db_engine.dispose()
 
@@ -52,8 +94,18 @@ def ensure_database_schema_current() -> None:
     alembic_config = Config(str(BACKEND_DIR / "alembic.ini"))
     # 应用内运行迁移时沿用宿主日志配置，避免 fileConfig 禁用 uvicorn.error。
     alembic_config.attributes["configure_logger"] = False
-    alembic_config.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
-    alembic_config.set_main_option("sqlalchemy.url", settings.database_url)
+    location = str(BACKEND_DIR / "alembic").replace("%", "%%")
+    alembic_config.set_main_option("script_location", location)
+    alembic_config.attributes["prepared_url"] = url
+    if current and current == ScriptDirectory.from_config(alembic_config).get_current_head():
+        return
+    if current and not staged and settings.managed_root:
+        report(45, "正在备份升级前的数据库")
+        folder = settings.managed_root / "backups"
+        folder.mkdir(exist_ok=True)
+        snapshot(settings.managed_root / "app.db", folder / f"before-upgrade-{uuid4().hex}.db")
+    if not staged:
+        report(65, "正在升级数据库结构" if current else "正在创建数据库")
     command.upgrade(alembic_config, "head")
 
 
@@ -61,7 +113,7 @@ def init_db() -> None:
     """
     初始化数据库。
 
-n    执行以下操作：
+    执行以下操作：
     1. 如果配置的是 SQLite 数据库，确保数据库文件所在目录存在
     2. 使用 Alembic 迁移到最新数据库结构
 

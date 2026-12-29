@@ -24,6 +24,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+cleanup = ["Send2Trash[win32]>=1.8.2,<2; sys_platform == 'win32'"]
 crawler = [
   "cryptography>=42",
   "requests>=2.32.0",
@@ -31,6 +32,7 @@ crawler = [
 ]
 
 dev = [
+  "Send2Trash[win32]>=1.8.2,<2; sys_platform == 'win32'",
   "pytest>=8.2.0",
   "httpx>=0.27.0",
   "ruff>=0.4.0",

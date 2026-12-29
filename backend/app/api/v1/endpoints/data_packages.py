@@ -1,5 +1,7 @@
 """本地 ZIP 数据包管理。复用数据更新队列，禁止并发爬虫更新。"""
 
+import os
+import sqlite3
 from collections.abc import Callable
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -9,12 +11,25 @@ from zipfile import BadZipFile
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 
-from app.api.v1.endpoints.data_updates import is_local_request, verify_admin_token
+from app.api.v1.endpoints.data_updates import (
+    is_local_request,
+    require_local_maintenance,
+    verify_admin_token,
+)
 from app.core.config import settings
-from app.schemas.data_package import CleanupRequest, PackageExport, PackageStatus
+from app.db.user_storage import inspect_storage
+from app.schemas.data_package import (
+    CleanupRequest,
+    LegacyCleanupRequest,
+    LegacyCleanupResult,
+    LocalStorageStatus,
+    PackageExport,
+    PackageStatus,
+)
 from app.schemas.data_update import RocomDataUpdateAccepted
 from app.services import rocom_data_update_service as jobs
 from app.services.data_packages.archive import MAX_BYTES, Progress
+from app.services.data_packages.legacy_cleanup import cleanup_legacy
 from app.services.data_packages.service import PackageService
 from app.services.data_packages.storage import cleanup
 
@@ -72,6 +87,55 @@ def _start(
 
     tasks.add_task(run)
     return RocomDataUpdateAccepted(job_id=job_id, status="queued", message="数据包任务已创建")
+
+
+@router.get("/storage", dependencies=[Depends(require_local_maintenance)])
+def local_storage() -> LocalStorageStatus:
+    service = _service()
+    try:
+        return inspect_storage(service.db_path, service.root, settings.managed_root is not None)
+    except OSError as exc:
+        raise HTTPException(409, "无法读取存储目录，请检查目录权限") from exc
+
+
+@router.post("/storage/legacy", dependencies=[Depends(require_local_maintenance)])
+def legacy_storage(request: Request, payload: LegacyCleanupRequest) -> LegacyCleanupResult:
+    """只允许本机预览和确认回收指定分组。"""
+    if request.headers.get("X-Legacy-Cleanup") != "1":
+        raise HTTPException(400, "请从设置页预览旧数据")
+    job_id = None
+    if payload.confirm:
+        # 与导入、恢复和归档清理互斥，防止比对后目标副本又被另一项任务覆盖。
+        try:
+            job_id = jobs._create_job({}, job_type="package_legacy_cleanup")["job_id"]
+        except RuntimeError as exc:
+            raise HTTPException(409, "有数据更新正在运行，请稍后重新预览") from exc
+    try:
+        if job_id:
+            jobs._mark_job_running(job_id)
+        result = cleanup_legacy(settings, payload)
+    except Exception as exc:
+        if job_id:
+            jobs._finish_job_error(job_id, ValueError("旧数据清理未完成，请重新预览"))
+        if isinstance(exc, ValueError):
+            raise HTTPException(409, str(exc)) from exc
+        if isinstance(exc, (OSError, sqlite3.Error)):
+            raise HTTPException(409, "请检查数据库健康状态、文件权限和可用空间") from exc
+        raise
+    if job_id:
+        jobs._finish_job_success(job_id, {"count": sum(len(g.files) for g in result.groups)})
+    return result
+
+
+@router.post("/storage/open", status_code=204, dependencies=[Depends(require_local_maintenance)])
+def open_storage(request: Request) -> None:
+    """只打开后端当前使用的固定目录，不接收用户传入的路径。"""
+    if os.name != "nt" or request.headers.get("X-Open-Storage") != "1":
+        raise HTTPException(400, "请从本机 Windows 设置页打开目录")
+    try:
+        os.startfile(_service().db_path.parent, "explore")
+    except OSError as exc:
+        raise HTTPException(409, "无法打开目录，请复制路径后在资源管理器查看") from exc
 
 
 @router.get("/status", response_model=PackageStatus)
