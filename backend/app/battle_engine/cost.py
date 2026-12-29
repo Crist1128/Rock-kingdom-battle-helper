@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from app.battle_engine.adjacent_passive import PassiveGrowthRecord, adjacent_bonus
 from app.battle_engine.compiler import Program
+from app.battle_engine.dedication import DedicationBonus
 from app.battle_engine.growth import GrowthRecord, effective_basis
 from app.battle_engine.planner import plan
 from app.battle_engine.profile_rules import unresolved_profile_adapter
@@ -78,7 +79,8 @@ def preview_cost(
     else:
         energy_unknown = False
         if basis.dedication_affected:
-            energy = max(0, energy - use.dedications.layers("energy") * 2)
+            bonus = DedicationBonus.from_snapshot(use.dedications)
+            energy = max(0, energy + bonus.energy_cost_delta)
     if energy_unknown:
         unknown.append("己方队伍奉献层数未知")
     phase = None
@@ -141,7 +143,9 @@ def preview_cost(
             continue
         if (d.definition_id, d.branch) in base_writers:
             continue
-        if (d.definition_id, d.branch) in burst_costs:
+        if (d.definition_id, d.branch) in burst_costs or d.branch in (
+            "step_inherit_energy", "step_inherit_unknown",
+        ):
             if d.status in ("unknown", "conflict"):
                 unknown.append(d.reason)
             elif d.change and d.change.unit == "current_cost_add":

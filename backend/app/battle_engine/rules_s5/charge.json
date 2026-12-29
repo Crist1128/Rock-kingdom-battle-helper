@@ -1,0 +1,369 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "charge.1",
+  "package_id": "analysis.58",
+  "charge_selection": "locked/1",
+  "definitions": [
+    {
+      "kind": "skill",
+      "id": "rocom_skill_3bae94cda3",
+      "name": "怨力打击",
+      "source": "https://wiki.biligame.com/nrc/怨力打击",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "charge",
+          "phase": "charge",
+          "target": "source_slot",
+          "operation": "charge",
+          "revision": 1,
+          "params": {},
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "charge_damage_power",
+          "phase": "on_use",
+          "target": "source_slot",
+          "operation": "charge_damage_power",
+          "revision": 1,
+          "params": {
+            "multiplier": 3
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000566",
+        "description": "蓄力，造成魔伤，若蓄力期间受到攻击，本技能威力变为敌方技能威力的3倍。",
+        "basis": {
+          "category": "magic",
+          "element": "dragon",
+          "energy": 3,
+          "power": 1,
+          "hits": 1,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "威力与连击",
+          "蓄力"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_fdc198bbf0",
+      "name": "升龙咆哮",
+      "source": "https://wiki.biligame.com/nrc/升龙咆哮",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "charge",
+          "phase": "charge",
+          "target": "source_slot",
+          "operation": "charge",
+          "revision": 1,
+          "params": {},
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000567",
+        "description": "蓄力，对敌方造成魔法伤害。",
+        "basis": {
+          "category": "magic",
+          "element": "dragon",
+          "energy": 3,
+          "power": 200,
+          "hits": 1,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "蓄力"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_40d43aea49",
+      "name": "龙吟",
+      "source": "https://wiki.biligame.com/nrc/龙吟",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "charge",
+          "phase": "charge",
+          "target": "source_slot",
+          "operation": "charge",
+          "revision": 1,
+          "params": {},
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "effect_dual_attack_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_dual_attack_up_layered",
+            "layers": 15
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "effect_speed_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_up_layered",
+            "layers": 8
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000569",
+        "description": "蓄力，自己获得双攻+150%和速度+80。",
+        "basis": {
+          "category": "status",
+          "element": "dragon",
+          "energy": 3,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "先手与速度",
+          "属性与攻防",
+          "蓄力"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_d2d34ac91f",
+      "name": "龙血",
+      "source": "https://wiki.biligame.com/nrc/龙血",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_next_charge_free",
+            "layers": 1,
+            "response": "attack"
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "charge_option",
+          "phase": "selection",
+          "target": "actor",
+          "operation": "charge_option",
+          "revision": 1,
+          "params": {},
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000577",
+        "description": "减伤70%，本技能可以在蓄力状态下使用，应对攻击：下次技能无需蓄力。",
+        "basis": {
+          "category": "defense",
+          "element": "dragon",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": 70,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "应对与打断",
+          "蓄力"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_f948e21546",
+      "name": "咒火",
+      "source": "https://wiki.biligame.com/nrc/咒火",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "charge",
+          "phase": "charge",
+          "target": "source_slot",
+          "operation": "charge",
+          "revision": 1,
+          "params": {},
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "actor_side",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_dragon_bite_mark",
+            "layers": 2
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "dc5a_fe359911728246",
+        "description": "蓄力，自己获得2层龙噬印记。",
+        "basis": {
+          "category": "status",
+          "element": "dragon",
+          "energy": 3,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "状态与印记",
+          "蓄力"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_184e0d7124",
+      "name": "画龙点睛",
+      "source": "https://wiki.biligame.com/nrc/画龙点睛",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "charge",
+          "phase": "charge",
+          "target": "source_slot",
+          "operation": "charge",
+          "revision": 2,
+          "params": {
+            "threshold": 2
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "add_layers_1",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_dual_attack_up_layered",
+            "layers": 8
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "add_layers_2",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_up_layered",
+            "layers": 3
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "dc5a_f9e3c54bcfe08d",
+        "description": "蓄力，自己获得双攻+80%和速度+30。任意方式蓄力2次后，本技能不再需要蓄力。",
+        "basis": {
+          "category": "status",
+          "element": "dragon",
+          "energy": 1,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "先手与速度",
+          "属性与攻防",
+          "蓄力"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_c361851966",
+      "name": "龙之爪牙",
+      "source": "https://wiki.biligame.com/nrc/龙之爪牙",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "charge",
+          "phase": "charge",
+          "target": "source_slot",
+          "operation": "charge",
+          "revision": 1,
+          "params": {},
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "dc5a_f18af6019d34e7",
+        "description": "蓄力，造成物伤，5连击。",
+        "basis": {
+          "category": "physical",
+          "element": "dragon",
+          "energy": 3,
+          "power": 25,
+          "hits": 5,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "威力与连击",
+          "蓄力"
+        ]
+      }
+    }
+  ]
+}

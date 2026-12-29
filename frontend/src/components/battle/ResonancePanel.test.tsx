@@ -1,9 +1,19 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { BattleElfStateDict, ResonanceState } from "@/types/api";
-import { ResonancePanel } from "./ResonancePanel";
+import { BloodlineSelect, ResonancePanel } from "./ResonancePanel";
 
 afterEach(cleanup);
+
+it("配队血脉选择显示明确标签并提交所选血脉", () => {
+  const onChange = vi.fn();
+  render(<BloodlineSelect label="配队血脉" placeholder="未知可留空" onChange={onChange} />);
+  const select = screen.getByLabelText("配队血脉");
+  expect(select).toBeTruthy();
+  fireEvent.change(select, { target: { value: "污染" } });
+  expect(onChange).toHaveBeenCalledWith("污染");
+  expect(screen.getByRole("option", { name: "未知可留空" })).toBeTruthy();
+});
 
 function show(config: ResonanceState) {
   const elf: BattleElfStateDict = { battle_id: "b", side: "self", elf_id: "d" };

@@ -13,10 +13,10 @@ it("踏雷只为实际攻击技能逐项确认，单个候选也不自动选择"
   const state: BattleStateOut = {
     battle: { battle_id: "b", turn_number: 4, phase: "battle" },
     elves: [], active_effects: [],
-    skill_slots: ["电弧", "引雷", "踏雷", "热门推荐"].map((name, i) => ({
+    skill_slots: ["电弧", "引雷", "踏雷", "热门推荐", "额外技能", "共鸣"].map((name, i) => ({
       battle_id: "b", slot_id: name, skill_id: name, skill_name: name, slot_index: i,
       side: "self", elf_id: "elf", skill_category: i === 2 ? "status" : "magic",
-      slot_kind: i === 3 ? "recommended_virtual" : "carried",
+      slot_kind: i === 3 ? "recommended_virtual" : i === 4 ? "extra" : i === 5 ? "resonance" : "carried",
     })),
     return_bonuses: { self: {
       elf_id: "elf", entry_id: "return", inherit: "manual", next_use_count: 0,
@@ -29,6 +29,7 @@ it("踏雷只为实际攻击技能逐项确认，单个候选也不自动选择"
   </ToastProvider></QueryClientProvider>);
   const fields = screen.getAllByRole("combobox") as HTMLSelectElement[];
   expect(fields.map((field) => field.value)).toEqual(["", ""]);
+  expect(screen.getByText(/已确认 0\/2 招/)).toBeTruthy();
   expect(submit).not.toHaveBeenCalled();
   fireEvent.change(fields[1], { target: { value: "power" } });
   await waitFor(() => expect(submit).toHaveBeenCalledWith("b", {

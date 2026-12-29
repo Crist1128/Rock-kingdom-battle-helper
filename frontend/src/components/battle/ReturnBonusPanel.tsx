@@ -33,8 +33,12 @@ export function ReturnBonusPanel({ state, disabled }: { state: BattleStateOut; d
     const bonus = state.return_bonuses?.[side];
     if (!bonus || (!bonus.inherit && !bonus.next_use_count)) return null;
     const attacks = state.skill_slots.filter((slot) =>
-      slot.side === side && slot.elf_id === bonus.elf_id && slot.slot_kind !== "recommended_virtual"
-      && (slot.skill_category === "magic" || slot.skill_category === "physical"));
+      slot.side === side && slot.elf_id === bonus.elf_id
+      && (slot.skill_category === "magic" || slot.skill_category === "physical")
+      && (bonus.eligible_skill_ids?.includes(slot.skill_id) ??
+        (slot.slot_kind === "confirmed_virtual" || (slot.slot_index < 4
+          && (!slot.slot_kind || slot.slot_kind === "carried")))));
+    const confirmed = attacks.filter((slot) => bonus.choices[slot.skill_id]).length;
     const entry = bonus.entry_id;
     const manual = bonus.inherit === "manual" && entry && bonus.effects.length > 0;
     return (
@@ -43,7 +47,7 @@ export function ReturnBonusPanel({ state, disabled }: { state: BattleStateOut; d
           <strong>{sideName(side)}返场 · 仅本回合</strong>
           {bonus.next_use_count > 0 && <span>下次所选技能使用次数 +{bonus.next_use_count}</span>}
           {bonus.inherit && <span>{!bonus.effects.length ? "踏雷 · 暂无已触发的迸发"
-            : manual ? "踏雷 · 按局内结果逐招确认，未确认的效果不计入预估"
+            : manual ? `踏雷 · 已确认 ${confirmed}/${attacks.length} 招，未确认的效果不计入预估`
             : `踏雷 · 已继承全部 ${bonus.effects.length} 种迸发`}</span>}
         </div>
         {manual && !attacks.length && <p>尚未记录携带的攻击技能，热门推荐不会当作已知技能。</p>}

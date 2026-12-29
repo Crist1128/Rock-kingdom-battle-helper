@@ -67,13 +67,19 @@ class DamageEventService:
         battle_service = BattleService(self.db)
         battle = battle_service.require_battle(battle_id)
         turn_number = payload.turn_number if payload.turn_number is not None else battle.turn_number
-        origin, previous_hits = damage_origin(self.db, battle_id, turn_number, payload)
+        origin, previous_hits, already_drained = damage_origin(
+            self.db, battle_id, turn_number, payload,
+        )
         prior = loads_json(origin.payload_json, {}) if origin else {}
         if not isinstance(prior, dict):
             prior = {}
         total_damage = self._resolve_total_damage(payload)
         hp_percent_delta = self._resolve_hp_percent_delta(payload)
         effective_payload = payload.model_dump(mode="json")
+        if origin:
+            if payload.choices and effective_payload["choices"] != prior.get("choices"):
+                raise ValueError("补录伤害不能改变原行动的技能选择")
+            effective_payload["choices"] = prior.get("choices")
         status_rule = self._resolve_status_effect_rule(payload.effect_id)
         formula_type = payload.formula_type or "attack"
         effect_layers = payload.effect_layers or self._resolve_active_effect_layers(
@@ -420,13 +426,40 @@ class DamageEventService:
             # 该笔观测只表示一段。总段数仍保存在原始事件，用于关联和整招完成校验。
             context.hit_count = 1
             context.damage_display_type = DamageDisplayType.SINGLE_DAMAGE.value
-        damage_event.formula_context_json = dumps_json(context)
-        damage_result = calculate_formula(context)
-        damage_event.calculation_confidence = damage_result.confidence
+        # 公式输入和状态快照已冻结。只补入本次释放时实际确认的威力，不改动原技能槽。
         damage_skill_runtime_result = (
             self._process_damage_skill_runtime_if_needed(battle_service, battle_event)
             if independent else None
         )
+        release = (prior.get("skill_runtime") if origin else damage_skill_runtime_result) or {}
+        live = release.get("live_rule") or {}
+        charge = release.get("charge") or {}
+        missing_source = charge.get("phase") == "charge_source_unknown"
+        if missing_source:
+            context.unknown_factors.append("未记录准备或免蓄力来源")
+            context.base_power = None
+        overridden = release.get("current_power") is not None
+        if (not overridden and live.get("group") == "charge" and live.get("power") is not None):
+            context.base_power = live["power"]
+            context.rule_resolution_details["charge_power"] = dict(
+                power=live["power"], source=(charge.get("context") or {}).get(
+                    "received_attack_power"
+                ),
+            )
+        missing_power = (not overridden and live.get("group") == "charge"
+                         and bool(live.get("unknown")))
+        if missing_power:
+            context.unknown_factors.extend(live["unknown"])
+            context.base_power = None
+        if missing_source or missing_power:
+            payload = payload.model_copy(update={"sync_observation": False})
+            effective_payload.update(sync_observation=False, estimate_skipped_reason=(
+                "charge_source_unknown" if missing_source else "charge_power_unknown"
+            ))
+            battle_event.payload_json = dumps_json(effective_payload)
+        damage_event.formula_context_json = dumps_json(context)
+        damage_result = calculate_formula(context)
+        damage_event.calculation_confidence = damage_result.confidence
         if damage_skill_runtime_result:
             if (
                 isinstance(observed_skill_slot, dict)
@@ -441,12 +474,12 @@ class DamageEventService:
         )
         finish = damage_skill_runtime_result or (prior.get("skill_runtime") if pending else None)
         if finish:
-            if pending:
+            if pending and not missing_source:
                 battle_service._finish_slot_hooks(battle_event, finish)
                 effective_payload["completion_runtime"] = {
                     key: finish[key] for key in (
                         "slot_id", "skill_id", "hook_results", "response_success_listener_results",
-                        "other_skill_use_listener_results",
+                        "other_skill_use_listener_results", "live_rule",
                     ) if key in finish
                 }
             if consumed := finish.get("consumed_skill_modifier_effects"):
@@ -531,7 +564,7 @@ class DamageEventService:
             if payload.damage_display_type == DamageDisplayType.SINGLE_DAMAGE and not hits:
                 hits = 1
             if hits and 0 < hits <= 999:
-                if (context.type_multiplier > 1
+                if (not missing_source and context.type_multiplier > 1
                     and "type_multiplier" in context.rule_resolution_details):
                     rewards = trait_service.super_effective(
                         self.db, battle_event, attacker_state, hits,
@@ -550,10 +583,15 @@ class DamageEventService:
                     if (first and first.battle_id == battle_id
                             and first.source_event_id == origin.event_id):
                         drain_snapshot = loads_json(first.full_snapshot_json, [])
-                drained = trait_service.drain(
+                frozen_runtime = (
+                    prior.get("skill_runtime") if origin else damage_skill_runtime_result
+                )
+                dedication = (frozen_runtime or {}).get("dedication_bonus") or {}
+                drained = [] if already_drained or missing_source else trait_service.drain(
                     self.db, battle_event, attacker_state, per_hit, hits,
                     snapshot=drain_snapshot, rain_drain=frozen.get("rain_drain") is True,
                     skill_drain=frozen.get("skill_drain", 0),
+                    dedication_drain=dedication.get("lifesteal_percent", 0),
                 )
                 if drained:
                     effective_payload.setdefault("trait_results", []).extend(drained)
@@ -613,7 +651,9 @@ class DamageEventService:
             )
             battle_event.payload_json = dumps_json(effective_payload)
         executor = EffectOperationExecutor(self.db)
-        post_damage_operation_results = executor.execute_for_damage_event(battle_event)
+        post_damage_operation_results = (
+            [] if missing_source else executor.execute_for_damage_event(battle_event)
+        )
         defense_id = defense_context.get("defense_skill_id")
         if (
             formula_type == "attack" and defense_id and defender_state
@@ -766,7 +806,12 @@ class DamageEventService:
             payload_json=dumps_json(dict(condition_flags={"response_attack_success": True})),
         )
         changes = []
-        if text == FEARLESS:
+        live = (prior.get("skill_runtime") or {}).get("live_rule") or {}
+        if live.get("group") == "charge" and live.get("pending_attack_response"):
+            changes.extend(EffectOperationExecutor(self.db).execute_operations_for_event(
+                context, live["pending_attack_response"],
+            ))
+        elif text == FEARLESS:
             key = (prior.get("skill_runtime") or {}).get("slot_id")
             slot = self.db.get(BattleSkillSlot, key) if key else None
             if slot and slot.skill_id == skill.skill_id and not slot.deleted_at:

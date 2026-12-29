@@ -19,6 +19,7 @@ it("跨技能保留调整，修改后须重新预览，保存后读取新候选"
       changes: [
         { skill_id: "fire", branch: null, field: "power", before: 50, after: 60 },
         { skill_id: "ice", branch: "freeze", field: "layers", before: 8, after: 7 },
+        { skill_id: "ice", branch: "burst_energy", field: "delta", before: -2, after: -1 },
       ],
     } : null, skills: [
       { skill_id: "fire", name: "吹火", description: "造成物伤", pending: [], parameters: [
@@ -26,6 +27,7 @@ it("跨技能保留调整，修改后须重新预览，保存后读取新候选"
       ] },
       { skill_id: "ice", name: "严霜", description: "冻结", pending: [], parameters: [
         { field: "layers", label: "敌方冻结层数", branch: "freeze", value: v.version === "new" ? 7 : 8, minimum: 1, maximum: 99 },
+        { field: "delta", label: "迸发 · 能耗修正", branch: "burst_energy", value: v.version === "new" ? -1 : -2, minimum: -99, maximum: -1 },
       ] },
     ],
   }));
@@ -42,6 +44,9 @@ it("跨技能保留调整，修改后须重新预览，保存后读取新候选"
   const layers = screen.getByLabelText("敌方冻结层数");
   await user.clear(layers);
   await user.type(layers, "7");
+  const discount = screen.getByLabelText("迸发 · 能耗修正");
+  await user.clear(discount);
+  await user.type(discount, "-1");
   await user.type(screen.getByLabelText("新版本号"), "new");
   await user.type(screen.getByLabelText("调整依据"), "平衡");
   await user.click(screen.getByText("预览调整"));
@@ -54,11 +59,12 @@ it("跨技能保留调整，修改后须重新预览，保存后读取新候选"
     base_fingerprint: "a", note: "平衡调整", changes: [
       { skill_id: "fire", branch: null, field: "power", before: 50, after: 60 },
       { skill_id: "ice", branch: "freeze", field: "layers", before: 8, after: 7 },
+      { skill_id: "ice", branch: "burst_energy", field: "delta", before: -2, after: -1 },
     ],
   }), "proof", "local");
   await screen.findByDisplayValue("60");
   await screen.findByText("0 个技能 · 0 项调整");
-  await user.click(await screen.findByText(/调整了 2 项/));
+  await user.click(await screen.findByText(/调整了 3 项/));
   await user.click(screen.getByText("严霜 · 敌方冻结层数"));
   await screen.findByDisplayValue("7");
 });

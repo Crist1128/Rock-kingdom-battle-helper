@@ -5,7 +5,7 @@ import secrets
 from contextlib import closing
 from pathlib import Path
 
-from app.battle_engine.catalog import load_version, stage, version_file
+from app.battle_engine.catalog import load_version, stage, stored_version_file
 from app.battle_engine.compiler import compile_rules
 from app.battle_engine.schema import Branch, Definition
 from app.schemas.rule_tuning import (
@@ -113,8 +113,20 @@ def _branch_fields(branch: Branch, effects: dict[str, str]) -> list[Parameter]:
         if params["kind"] == "focus_steal_choice":
             return [field("steal_amount", "追加选择偷能量")]
         return []
+    if op in ("burst_modifier", "burst_use_count"):
+        name = "use_count" if op == "burst_use_count" else params["field"]
+        label = {"power": "威力", "energy": "能耗", "use_count": "使用次数"}[name]
+        limit = 9999 if name == "power" else 99
+        delta = params["delta"]
+        if not delta:
+            return []
+        return [Parameter(
+            branch=branch.key, field="delta", label=f"迸发 · {label}修正", value=delta,
+            minimum=-limit if delta < 0 else 1, maximum=-1 if delta < 0 else limit,
+        )]
     if op == "burst_inheritance" and params["field"] in ("power", "energy"):
-        return [field("per_effect", "每种历史迸发的额外" + params["field"], 9999)]
+        label = "威力" if params["field"] == "power" else "能耗"
+        return [field("per_effect", "每种历史迸发的额外" + label, 9999)]
     if op == "threat_watch" and params["field"] != "departure":
         return [field("value", "满足致命威胁条件时的" + params["field"], 9999)]
     if op == "responded_skill_cost":
@@ -175,22 +187,26 @@ def _branch_fields(branch: Branch, effects: dict[str, str]) -> list[Parameter]:
         return [field("amount", prefix + timing + "永久减费")]
     if op == "conditional_modifier":
         name = {"power": "威力", "hits": "段数", "energy": "能耗"}[params["field"]]
-        mode = {"add": "增量", "reduce": "减免", "multiply": "倍率", "set": "固定值"}[
-            params["mode"]
-        ]
-        label = "每单位" if params["condition"].get("per_unit") else "条件满足时"
+        mode = {
+            "add": "增量", "subtract": "减少量", "reduce": "减免",
+            "multiply": "倍率", "set": "固定值",
+        }[params["mode"]]
+        condition = params.get("condition")
+        label = "本次"
+        if condition:
+            label = "每单位" if condition.get("per_unit") else "条件满足时"
         return [
             field(
                 "value",
                 f"{label} · {name}{mode}",
-                9999 if name == "威力" and mode == "增量" else 99,
+                9999 if name == "威力" and mode != "倍率" else 99,
             )
         ]
     if op == "current_attack":
         name = "本次威力" if params["field"] == "power" else "本次段数"
-        return [
-            field("value", prefix + name + ("倍率" if params["mode"] == "multiply" else "固定值"))
-        ]
+        mode = {"multiply": "倍率", "add": "增量", "set": "固定值"}[params["mode"]]
+        maximum = 9999 if params["field"] == "power" and mode != "倍率" else 99
+        return [field("value", prefix + name + mode, maximum)]
     if op == "heal_percent":
         return [field("percent", prefix + "回复生命（%）", 100)]
     if op == "response_recovery":
@@ -240,7 +256,9 @@ class RuleTuningService:
         ):
             program = compile_rules(path.read_bytes())
             rules = program.rules
-            if path != version_file(self.directory, rules.season, rules.version):
+            if path != stored_version_file(
+                self.directory, rules.season, rules.version, program.fingerprint,
+            ):
                 continue
             skills = [d for d in rules.definitions if d.kind == "skill"]
             if any(d.provenance and d.provenance.basis for d in skills):
@@ -323,6 +341,14 @@ class RuleTuningService:
             version=request.version,
             tuning=request.model_dump(mode="json", exclude={"season", "version", "preview_token"}),
         )
+        # 包内验收样例随派生版本运行。仅迁移样例的版本标签，保留定义摘要与预期决策，
+        # 相关定义或行为改变时仍由编译器阻止封存。真实对局和旧版样例均不改动。
+        for vector in data.get("test_vectors", ()):
+            for effect in vector["use"].get("pre_damage_effects", ()):
+                if (effect["season"], effect["version"]) == (
+                    request.base_season, request.base_version,
+                ):
+                    effect.update(season=request.season, version=request.version)
         raw = encode(data)
         token = hmac.digest(_PREVIEW_KEY, raw, "sha256").hex()
         commit = isinstance(request, SaveDraft)

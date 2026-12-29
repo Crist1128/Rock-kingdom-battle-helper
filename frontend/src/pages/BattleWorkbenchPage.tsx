@@ -8,8 +8,9 @@ import { AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
+import { ElfSearchSelect } from "@/components/EntitySearchSelect";
 import { Select } from "@/components/ui/select";
+import { TemporarySkillPreview } from "@/components/battle/TemporarySkillPreview";
 import { SelfBuildEditor } from "@/components/battle/SelfBuildEditor";
 import { ReturnBonusPanel } from "@/components/battle/ReturnBonusPanel";
 import { ThreatConfirmationPanel } from "@/components/battle/ThreatConfirmationPanel";
@@ -29,7 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { cn, elementTypeName, phaseName, safeJsonParse, sideName, skillCategoryName } from "@/lib/utils";
-import type { BattleOut, BattleEffectInstanceDict, BattleElfStateDict, BattleEventOut, BattleSkillSlotDict, DamageEventCreateResult, ElfEvolutionStageOut, EndTurnResult, Side, SkillDefinitionOut, StatBlock } from "@/types/api";
+import type { BattleOut, BattleEffectInstanceDict, BattleElfStateDict, BattleEventOut, BattleSkillSlotDict, DamageEventCreateResult, ElfEvolutionStageOut, EndTurnResult, Side, StatBlock } from "@/types/api";
 import {
   createEmptyActions,
   createEmptyAction,
@@ -258,6 +259,7 @@ export function BattleWorkbenchPage() {
     defender,
     bench: (side === "self" ? enemyElves : selfElves).filter((elf) => elf.elf_id !== defender?.elf_id),
     refreshing: damagePreviewRefreshing,
+    stateUpdatedAt: stateQuery.dataUpdatedAt,
     canAct,
     selectedSkillId: plannedActions[side].cancelled ? null : plannedActions[side].skillId,
     onSelect: (skill) => quickSelectSkillAction(side, skill),
@@ -493,10 +495,20 @@ export function BattleWorkbenchPage() {
 function SkillOperationSummary({ event }: { event: BattleEventOut }) {
   const payload = parseEventPayload(event.payload_json);
   const skillRuntime = asRecord(payload.skill_runtime);
+  const charge = asRecord(skillRuntime?.charge);
+  const live = asRecord(skillRuntime?.live_rule);
+  const failed = payload.skill_completion === "interrupted"
+    || ["interrupted", "defeated"].includes(String(payload.charge_release_outcome));
+  const chargeLabel = charge?.phase === "charge_started" ? "已蓄力，下回合可释放"
+    : charge?.phase === "charge_released" ? "释放蓄力，不重复扣费"
+    : charge?.phase === "charge_bypassed" ? "本次免蓄力"
+    : charge?.cancelled_skill_id ? "改选技能，原蓄力已取消"
+    : charge?.bypass_effect_instance_id ? "已消耗下一次免蓄力" : null;
   const costChanges = Array.isArray(skillRuntime?.hook_results)
     ? skillRuntime.hook_results.filter((row) => isRecord(row) && row.status === "executed" && row.field === "current_energy_cost")
     : [];
-  const results = [payload.effect_operation_results, payload.trait_results, skillRuntime?.charge_trait_results, costChanges]
+  const results = [payload.effect_operation_results, payload.trait_results, skillRuntime?.charge_trait_results,
+    charge?.state_operation_results, costChanges]
     .flatMap((items) => Array.isArray(items) ? items.filter(isRecord) : [])
     .flatMap((item) => isRecord(item.mirror_gain) ? [item, item.mirror_gain] : [item]);
 
@@ -506,7 +518,7 @@ function SkillOperationSummary({ event }: { event: BattleEventOut }) {
         <div className="flex items-center justify-between gap-3">
           <CardTitle>最近技能效果</CardTitle>
           <Badge variant={results.some((item) => item.status === "executed") ? "success" : "warning"}>
-            {results.length > 0 ? `${results.length} 条操作` : "无结构化操作"}
+            {results.length > 0 ? `${results.length} 条操作` : chargeLabel ? "蓄力" : "无结构化操作"}
           </Badge>
         </div>
       </CardHeader>
@@ -523,13 +535,24 @@ function SkillOperationSummary({ event }: { event: BattleEventOut }) {
             <Metric label="技能槽" value={compactEventValue(skillRuntime.slot_id)} />
           </div>
         ) : null}
+        {chargeLabel && (
+          <div className="rounded-xl bg-raised/60 p-3">
+            {chargeLabel}
+            {failed ? " · 未成功释放" : payload.skill_completion === "unknown" ? " · 释放结果未知"
+              : live?.group === "charge" && charge?.phase !== "charge_started" && typeof skillRuntime?.current_power === "number"
+                ? ` · 手动威力 ${skillRuntime.current_power}`
+              : live?.group === "charge" && typeof live.power === "number" ? ` · 威力 ${live.power}`
+              : live?.group === "charge" && Array.isArray(live.unknown) && live.unknown.length > 0
+                ? " · 缺少结算信息" : ""}
+          </div>
+        )}
         {results.length > 0 ? (
           <div className="space-y-2">
             {results.map((item, index) => (
               <SkillOperationItem key={`${event.event_id}-${index}`} item={item} />
             ))}
           </div>
-        ) : (
+        ) : chargeLabel ? null : (
           <div className="rounded-xl border bg-raised/60 p-3 text-muted-foreground">
             这个技能没有可执行的结构化状态、天气或资源操作。
           </div>
@@ -578,6 +601,16 @@ function DamageEventSummary({ result }: { result: DamageEventCreateResult }) {
           <Metric label="战斗事件" value={compactEventValue(result.battle_event.event_id)} />
           <Metric label="快照" value={compactEventValue(result.snapshot_id)} />
         </div>
+        {payload.estimate_skipped_reason === "charge_source_unknown" && (
+          <p className="rounded-xl bg-warning/10 p-3 text-warning">
+            实测伤害已记录。蓄力来源未知，未补扣能量、补发技能收益或更新面板估计。
+          </p>
+        )}
+        {payload.estimate_skipped_reason === "charge_power_unknown" && (
+          <p className="rounded-xl bg-warning/10 p-3 text-warning">
+            实测伤害已记录。蓄力期间的受击信息不完整，本次未更新面板估计。
+          </p>
+        )}
         {outcomes.map((item, index) => (
           <SkillOperationItem key={index} item={item} />
         ))}
@@ -986,19 +1019,15 @@ function TeamRosterItem({
 }
 
 function SkillSlotRuntimeList({
-  ownerSide,
-  ownerElfId,
+  owner,
   skillSlots,
   view,
 }: {
-  ownerSide?: Side;
-  ownerElfId: string;
+  owner: BattleElfStateDict;
   skillSlots: BattleSkillSlotDict[];
   view: SkillView;
 }) {
-  const [extraSkillId, setExtraSkillId] = useState<string | null>(null);
-  const [extraSkill, setExtraSkill] = useState<SkillDefinitionOut | null>(null);
-  const isEnemy = ownerSide === "enemy";
+  const isEnemy = owner.side === "enemy";
   const primarySlots = Array.from({ length: 4 }, (_, index) => {
     return skillSlots.find((slot) => slot.slot_kind !== "recommended_virtual" && slot.slot_index === index) ?? null;
   });
@@ -1006,8 +1035,6 @@ function SkillSlotRuntimeList({
     slot.slot_kind === "recommended_virtual" && (slot.skill_category === "physical" || slot.skill_category === "magic")
   ).slice(0, 4);
   const runtimeExtraSlots = skillSlots.filter((slot) => slot.slot_kind !== "recommended_virtual" && slot.slot_index >= 4);
-  const attackerElementTypes = skillSlots.find((slot) => slot.attacker_element_types)?.attacker_element_types ?? [];
-  const extraPreview = extraSkill ? buildStaticSkillPreview(extraSkill, attackerElementTypes) : null;
   const discovered = primarySlots.filter(Boolean).length;
   return (
     <div className="space-y-2 [container-type:inline-size]">
@@ -1059,50 +1086,9 @@ function SkillSlotRuntimeList({
             ))}
           </div>
         ) : null}
-        <details className="rounded-lg border bg-raised/50 p-2 text-xs">
-          <summary className="cursor-pointer font-medium">{isEnemy ? "预览敌方额外技能" : "预览临时技能"}{extraSkill ? ` · ${extraSkill.skill_name}` : ""}</summary>
-          <SkillSearchSelect
-            elfId={ownerElfId}
-            label={isEnemy ? "选择敌方额外技能" : "选择临时技能"}
-            value={extraSkillId}
-            onChange={(id, item) => {
-              setExtraSkillId(id);
-              setExtraSkill(item);
-            }}
-            placeholder={isEnemy ? "搜索敌方战斗中额外获得或变换出的技能" : "搜索战斗中额外获得或变换出的技能"}
-            resultsMode="focus"
-          />
-          {extraPreview ? (
-            <div className="mt-2 space-y-2">
-              {shouldShowSkillEffectPreview(
-                extraSkill?.skill_category,
-                extraSkill?.raw_description,
-                extraSkill?.effect_operations_json,
-              ) ? (
-                <SkillEffectPreviewPanel
-                  description={extraSkill?.raw_description}
-                  rawOperationsJson={extraSkill?.effect_operations_json}
-                />
-              ) : null}
-              <SkillPowerPreviewLine preview={extraPreview} />
-              <Button
-                className="h-7 w-full"
-                size="sm"
-                variant="outline"
-                type="button"
-                onClick={() => { if (extraSkill) view.onSelect(extraSkill); }}
-              >
-                选为本回合行动
-              </Button>
-            </div>
-          ) : (
-            <div className="mt-2 text-xs text-muted-foreground">
-              {isEnemy
-                ? "这里只用于手动预览敌方额外技能；真正记录请在敌方使用技能或造成伤害时录入技能。"
-                : "用于记录变换、复制或额外获得的技能；当前仅作为工作台选择槽，不写入战斗状态。"}
-            </div>
-          )}
-        </details>
+        <TemporarySkillPreview owner={owner} view={view}>
+          {(slot, previewView) => <SkillSlotCard slot={slot} view={previewView} label="临时预览" />}
+        </TemporarySkillPreview>
       </div>
     </div>
   );
@@ -1127,7 +1113,7 @@ function SkillSlotCard({
 }) {
   return (
     <SkillDamagePreview slot={slot} view={view}>
-      <span className="text-muted-foreground">{label} · {slot.is_virtual ? "补齐" : "运行"}</span>
+      <span className="text-muted-foreground">{label}{slot.slot_kind !== "preview" && (slot.is_virtual ? " · 补齐" : " · 运行")}</span>
       <SkillBasics slot={slot} />
       <SkillSlotEffectBadges effects={slot.skill_slot_effects ?? []} />
       <SkillPowerPreviewLine preview={slot.power_preview} fallbackPower={slot.current_power ?? slot.static_base_power} />
@@ -1242,36 +1228,6 @@ function SkillPowerPreviewLine({
       ) : null}
     </div>
   );
-}
-
-function buildStaticSkillPreview(
-  skill: SkillDefinitionOut,
-  attackerElementTypes: string[],
-): BattleSkillSlotDict["power_preview"] {
-  if (skill.base_power == null) {
-    return {
-      status: "no_power",
-      base_power: null,
-      effective_display_power: null,
-      preview_scope: "temporary_skill_static_only",
-    };
-  }
-  const stabMultiplier = skill.element_type && attackerElementTypes.includes(skill.element_type) ? 1.25 : 1;
-  const effectivePower = skill.base_power * stabMultiplier;
-  return {
-    status: "resolved",
-    base_power: skill.base_power,
-    static_base_power: skill.base_power,
-    effective_display_power: effectivePower,
-    effective_display_power_text: String(effectivePower),
-    preview_scope: "temporary_skill_static_only",
-    multipliers: {
-      stab: String(stabMultiplier),
-      stat_stage: "1",
-      weather: "1",
-      skill_power: "1",
-    },
-  };
 }
 
 function SkillSlotEffectBadges({ effects }: { effects: BattleEffectInstanceDict[] }) {
@@ -1624,8 +1580,7 @@ function ActiveSide({
           <BattleEffectBar key={elf.state_id ?? elf.elf_id} battle={battle} effects={effects} elf={elf} disabled={runtimeFormChanging} />
           <SkillSlotRuntimeList
             key={`${battleId}:${elf.elf_id}`}
-            ownerSide={elf.side}
-            ownerElfId={elf.effective_elf_id ?? elf.elf_id}
+            owner={elf}
             skillSlots={skillSlots}
             view={view}
           />

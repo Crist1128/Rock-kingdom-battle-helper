@@ -1,0 +1,334 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "dedication.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "kind": "skill",
+      "id": "rocom_skill_e8bed53246",
+      "name": "飞断",
+      "source": "https://wiki.biligame.com/nrc/飞断",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "dedication_gain",
+          "phase": "after_use",
+          "target": "actor_side",
+          "operation": "dedication_gain",
+          "revision": 1,
+          "params": {
+            "kinds": [
+              "power"
+            ],
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000634",
+        "description": "造成物伤，己方队伍获得1次奉献：威力+20。",
+        "basis": {
+          "category": "physical",
+          "element": "bug",
+          "energy": 1,
+          "power": 20,
+          "hits": 1,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "威力与连击"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_01890fc45e",
+      "name": "虫群过境",
+      "source": "https://wiki.biligame.com/nrc/虫群过境",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "dedication_gain",
+          "phase": "after_use",
+          "target": "actor_side",
+          "operation": "dedication_gain",
+          "revision": 1,
+          "params": {
+            "kinds": [
+              "hits"
+            ],
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000635",
+        "description": "造成物伤，2连击。己方队伍获得1次奉献：获得连击数+1。",
+        "basis": {
+          "category": "physical",
+          "element": "bug",
+          "energy": 3,
+          "power": 30,
+          "hits": 2,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "威力与连击"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_a70a3f5ddc",
+      "name": "捆缚",
+      "source": "https://wiki.biligame.com/nrc/捆缚",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_poison",
+            "layers": 2
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "dedication_gain",
+          "phase": "after_use",
+          "target": "actor_side",
+          "operation": "dedication_gain",
+          "revision": 1,
+          "params": {
+            "kinds": [
+              "poison"
+            ],
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000640",
+        "description": "敌方获得2层中毒，获得1次奉献：敌方获得2层中毒。",
+        "basis": {
+          "category": "status",
+          "element": "bug",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "状态与印记"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_b09e6a23f6",
+      "name": "假寐",
+      "source": "https://wiki.biligame.com/nrc/假寐",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "energy_gain",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "energy_gain",
+          "revision": 1,
+          "params": {
+            "amount": 2
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "dedication_gain",
+          "phase": "after_use",
+          "target": "actor_side",
+          "operation": "dedication_gain",
+          "revision": 1,
+          "params": {
+            "kinds": [
+              "energy"
+            ],
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000641",
+        "description": "自己回复2能量，己方队伍获得1次奉献：能耗-2。",
+        "basis": {
+          "category": "status",
+          "element": "bug",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "能量与能耗"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_46c0406983",
+      "name": "虫茧",
+      "source": "https://wiki.biligame.com/nrc/虫茧",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "heal_percent",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "heal_percent",
+          "revision": 1,
+          "params": {
+            "percent": 20
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "dedication_gain",
+          "phase": "after_use",
+          "target": "actor_side",
+          "operation": "dedication_gain",
+          "revision": 1,
+          "params": {
+            "kinds": [
+              "lifesteal"
+            ],
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000642",
+        "description": "自己回复20%生命，己方队伍获得1次奉献：获得10%吸血。",
+        "basis": {
+          "category": "status",
+          "element": "bug",
+          "energy": 1,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "生命与击败"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_3aa6912bf7",
+      "name": "振翅",
+      "source": "https://wiki.biligame.com/nrc/振翅",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "dedication_gain_option_1_1",
+          "phase": "after_use",
+          "target": "actor_side",
+          "operation": "dedication_gain",
+          "revision": 1,
+          "params": {
+            "kinds": [
+              "hits"
+            ],
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_1"
+        },
+        {
+          "key": "dedication_gain_option_2_1",
+          "phase": "after_use",
+          "target": "actor_side",
+          "operation": "dedication_gain",
+          "revision": 1,
+          "params": {
+            "kinds": [
+              "power"
+            ],
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_2"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000655",
+        "description": "选择：己方队伍获得1次奉献：连击+1或威力+20。",
+        "basis": {
+          "category": "status",
+          "element": "bug",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "威力与连击",
+          "随机与选择"
+        ]
+      },
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "己方队伍获得1次奉献：连击+1",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "威力+20",
+              "pending": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -3,9 +3,10 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.default_skills import DEFAULT_COMMON_SKILL_ID
 from app.core.element_aliases import element_type_matches
 from app.core.enums import BattleEventType, EventSource
-from app.models.battle import Battle, BattleElfState
+from app.models.battle import Battle, BattleElfState, BattleSkillSlot
 from app.models.event import BattleEvent
 from app.models.static import SkillDefinition
 from app.services.entry_service import current_ability, precedes, valid_return_sources
@@ -48,7 +49,9 @@ def successful(event: BattleEvent, payload: dict, runtime: dict) -> bool:
         and not event.deleted_at
         and payload.get("skill_completion") in (None, "completed")
         and payload.get("charge_release_outcome") not in ("interrupted", "defeated")
-        and charge.get("phase") not in ("charge_started", "blocked_different_skill_charged")
+        and charge.get("phase") not in (
+            "charge_started", "blocked_different_skill_charged", "charge_source_unknown",
+        )
         and (not payload.get("hit_index") or payload["hit_index"] == payload.get("hit_count"))
     )
 
@@ -196,6 +199,29 @@ def _valid(db: Session, event_id: str, battle_id: str) -> bool:
     return bool(row and row.battle_id == battle_id and not row.is_voided and not row.deleted_at)
 
 
+def step_attacks(db: Session, actor: BattleElfState) -> list[str]:
+    """踏雷只授予四槽内的攻击。敌方可用已经确认但尚未落槽的技能补空位。"""
+    slots = list(db.scalars(select(BattleSkillSlot).where(
+        BattleSkillSlot.battle_id == actor.battle_id, BattleSkillSlot.side == actor.side,
+        BattleSkillSlot.elf_id == actor.elf_id, BattleSkillSlot.deleted_at.is_(None),
+    ).order_by(BattleSkillSlot.slot_index)))
+    carried = [s.skill_id for s in slots if 0 <= s.slot_index < 4
+               and s.skill_id != DEFAULT_COMMON_SKILL_ID]
+    if actor.side == "enemy":
+        known = loads_json(actor.confirmed_skill_ids_json, []) or []
+        # 手动改过威力的推荐槽可能仍位于 100 之后。只有后续确认为已知技能才纳入。
+        carried.extend(
+            key for key in known if key not in carried and key != DEFAULT_COMMON_SKILL_ID
+        )
+    if not carried:
+        return []
+    skills = db.scalars(select(SkillDefinition).where(
+        SkillDefinition.skill_id.in_(carried[:4]), SkillDefinition.deleted_at.is_(None),
+    ))
+    attacks = {s.skill_id for s in skills if s.battle_category in {"physical", "magic"}}
+    return [key for key in carried[:4] if key in attacks]
+
+
 def return_bonuses(db: Session, battle: Battle, before: BattleEvent | None = None) -> dict:
     """只看本回合最近一批返场。继承结果随技能 ID 保存，传动后仍跟着原技能。"""
     if before and before.turn_number != battle.turn_number:
@@ -245,6 +271,9 @@ def return_bonuses(db: Session, battle: Battle, before: BattleEvent | None = Non
                 current.update(
                     entry_id=row.event_id,
                     inherit=bonus["inherit"],
+                    choices={},
+                    choice_event_ids={},
+                    eligible_skill_ids=bonus.get("eligible_skill_ids"),
                     effects=[e for e in bonus["effects"] if _valid_burst(db, e, battle.battle_id)],
                 )
             continue
@@ -265,6 +294,7 @@ def return_bonuses(db: Session, battle: Battle, before: BattleEvent | None = Non
             )
         ):
             current["choices"][row.skill_id] = data.get("effect_key")
+            current["choice_event_ids"][row.skill_id] = row.event_id
         elif (
             row.skill_confirmed
             and row.event_type
@@ -275,6 +305,15 @@ def return_bonuses(db: Session, battle: Battle, before: BattleEvent | None = Non
     if not result:
         return {}
     active = active_states(db, battle)
+    for side, bonus in result.items():
+        actor = active.get(side)
+        if actor and bonus["inherit"] and actor.elf_id == bonus["elf_id"]:
+            attacks = step_attacks(db, actor)
+            frozen = bonus.get("eligible_skill_ids")
+            # 己方技能已知，换位不转移加成。敌方允许在返场后补录实际携带技能。
+            bonus["eligible_skill_ids"] = [
+                key for key in attacks if frozen is None or key in frozen
+            ]
     return {
         side: bonus
         for side, bonus in result.items()
@@ -290,12 +329,19 @@ def _valid_burst(db: Session, effect: dict, battle_id: str) -> bool:
     return not source or _valid(db, source, battle_id)
 
 
-def inherited_effects(bonus: dict, skill: SkillDefinition) -> list[dict]:
-    if skill.battle_category not in {"physical", "magic"}:
-        return []
+def step_inheritance(bonus: dict, skill: SkillDefinition) -> dict:
+    """保存本次踏雷的确认来源，未知时绝不随机选取或影响其他技能。"""
+    if not bonus.get("inherit") or skill.skill_id not in bonus.get("eligible_skill_ids", ()):
+        return {}
     selected = bonus.get("choices", {}).get(skill.skill_id)
-    return [
-        item
+    keys = [
+        item["effect_key"]
         for item in bonus.get("effects", [])
         if bonus.get("inherit") == "all" or selected == item["effect_key"]
     ]
+    return {
+        "mode": bonus["inherit"], "entry_id": bonus["entry_id"],
+        "choice_event_id": bonus["choice_event_ids"].get(skill.skill_id),
+        "pending": bool(bonus["effects"]) and not keys,
+        "effect_keys": keys,
+    }

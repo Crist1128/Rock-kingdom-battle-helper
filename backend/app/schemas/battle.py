@@ -69,6 +69,18 @@ class StepChoiceInput(BaseModel):
     effect_key: str | None = Field(description="局内观察到的历史效果键，空值清除确认")
 
 
+class SkillPreviewInput(BaseModel):
+    """按当前对局试算一招，不改变携带技能或确认记录。"""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    side: Literal["self", "enemy"] = Field(description="试算方")
+    elf_id: str = Field(min_length=1, description="当前上场精灵的原始 ID")
+    skill_id: str = Field(min_length=1, description="要预览的图鉴技能 ID")
+    power: int | None = Field(
+        default=None, ge=0, le=999, strict=True, description="仅本次试算的威力"
+    )
+
+
 class BattleStateOut(BaseModel):
     """
     战斗完整状态输出 Schema。
@@ -96,7 +108,8 @@ class BattleStateOut(BaseModel):
         default_factory=dict, description="双方剩余魔力 self / enemy，各 0 至 4 点，归零提示落败"
     )
     return_bonuses: dict[str, dict] = Field(
-        default_factory=dict, description="本回合双方自动返场后的使用次数、踏雷候选与逐技能确认"
+        default_factory=dict,
+        description="本回合返场使用次数、踏雷候选、可继承技能 ID、逐招确认和确认事件 ID",
     )
     threat_confirmations: dict[Literal["self", "enemy"], ThreatConfirmationState] = Field(
         default_factory=dict, description="当前场上威胁特性的局内确认状态与可操作范围"
@@ -120,7 +133,9 @@ class LineupElfInput(BaseModel):
         build_id: 己方配置 ID（仅己方需要）
         is_active_elf: 是否首发上场
     """
-    bloodline: Bloodline | None = Field(default=None, description="实际血脉，未知留空")
+    bloodline: Bloodline | None = Field(
+        default=None, description="实际血脉，留空时己方继承配置、敌方保持未知"
+    )
     side: str = Field(..., description="所属阵营")
     elf_id: str = Field(..., description="精灵 ID")
     build_id: str | None = Field(default=None, description="配置 ID（己方）")

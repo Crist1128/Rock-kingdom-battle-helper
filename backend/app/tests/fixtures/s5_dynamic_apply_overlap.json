@@ -1,0 +1,58 @@
+{
+  "case": {
+    "candidate": {
+      "branches": [
+        {
+          "element": null,
+          "key": "formation_modifier",
+          "listen": "used_slot",
+          "operation": "formation_modifier",
+          "params": {
+            "mode": "mark_count"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_0cda341c3e",
+      "kind": "skill",
+      "name": "心灵洞悉",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 7,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得星陨印记，获得层数等于敌方印记层数。",
+        "source_key": "skill_000815",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/心灵洞悉"
+    },
+    "legacy_description": "敌方获得星陨印记，获得层数等于敌方印记层数。",
+    "legacy_operations": [
+      {
+        "op_type": "dynamic_apply_effect",
+        "effect_id": "effect_starfall_mark",
+        "target": "enemy_side",
+        "layers_from": "enemy_existing_starfall_layers",
+        "condition": "always",
+        "timing": "on_skill_use",
+        "notes": "敌方获得星陨印记，层数等于敌方印记层数。"
+      }
+    ],
+    "legacy_effect_ids": [
+      "effect_starfall_mark"
+    ]
+  }
+}

@@ -459,6 +459,8 @@ def test_dedication_side_effects_remain_predictions_until_battle_facts_are_confi
 
     result = preview_attack(program, use, _context())
 
+    ordinary = preview_attack(_attack("造成物伤。"), use, _context())
+    assert not ordinary.secondary_events
     assert "奉献·中毒需确认整招完成，未计入伤害预演" in result.unknown_factors
     assert "奉献·吸血只显示理论预测，实际伤害确认后才能记录治疗" in result.unknown_factors
     details = result.explanation["rule_resolution_details"]["season_rules"]["dedication_effects"]

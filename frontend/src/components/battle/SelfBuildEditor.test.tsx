@@ -75,6 +75,7 @@ it("重置与取消不写入，重开时恢复当前对局的数值", async () =
 
 const build = {
   build_id: "one", build_name: "物攻组", elf_id: "a", nature_id: "strong",
+  bloodline: "火" as const,
   individual_talent_distribution_json: "{}", skill_ids: [], is_default: false,
 };
 

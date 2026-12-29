@@ -1,5 +1,6 @@
 """威胁确认的正式属性事务、入场生命周期、补录边界与回放。"""
 
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -277,6 +278,10 @@ def test_sentry_emits_one_manual_departure_request_on_finished_action(session_fa
     with session_factory() as db:
         battle, service, entry = setup(db, SENTRY)
         confirmation = threats.confirm(db, "threat", request(entry))
+        # Windows 时钟可能在连续两次写入中返回同一时间。明确构造入场、确认、行动的顺序。
+        entry.created_at = utc_now() - timedelta(seconds=2)
+        confirmation.created_at = entry.created_at + timedelta(seconds=1)
+        db.flush()
         common = dict(turn_number=1, skill_id="skill_attack", skill_confirmed=True)
         if use_damage:
             response = DamageEventService(db).create_damage_event("threat", DamageEventCreate(
@@ -301,7 +306,11 @@ def test_seer_unknown_is_visible_in_attack_and_speed_preview(session_factory):
     with session_factory() as db:
         battle, service, entry = setup(db, SEER)
         skill = db.get(SkillDefinition, "skill_attack")
-        preview_event = BattleEvent(event_id="preview", turn_number=1, created_at=utc_now())
+        entry.created_at = utc_now() - timedelta(seconds=2)
+        db.flush()
+        preview_event = BattleEvent(
+            event_id="preview", turn_number=1, created_at=entry.created_at + timedelta(seconds=1),
+        )
         first_preview = service.entry_damage_bonus(battle, state(db), skill, preview_event)
         assert first_preview["profile_unknown"]
         preview = service._speed_with_effect_modifiers(
@@ -310,7 +319,11 @@ def test_seer_unknown_is_visible_in_attack_and_speed_preview(session_factory):
         )
         assert preview["unknown_factors"]
         event = threats.confirm(db, "threat", request(entry))
-        preview_event.created_at = utc_now()
+        # 同一时间戳不能证明确认早于预览，避免依赖 Windows 系统时钟的精度。
+        preview_event.created_at = event.created_at
+        concurrent = service.entry_damage_bonus(battle, state(db), skill, preview_event)
+        assert concurrent["profile_unknown"]
+        preview_event.created_at = event.created_at + timedelta(microseconds=1)
         assert not service.entry_damage_bonus(battle, state(db), skill, preview_event)[
             "profile_unknown"
         ]

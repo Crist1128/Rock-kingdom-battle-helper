@@ -5,6 +5,7 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.battle_engine.burst_history import bind_recorded_inheritance
 from app.battle_engine.compiler import Program
 from app.battle_engine.dedication import snapshot_from_effects
 from app.battle_engine.planner import Plan
@@ -13,6 +14,7 @@ from app.battle_engine.schema import (
     ActionFacts,
     ActiveEffect,
     ChargeContext,
+    ChoiceSelection,
     ResponseOutcome,
     Slot,
     Use,
@@ -149,11 +151,21 @@ def capture_current_use(
         element = None
         skill_name = None
         attack_skill = None
+        rule_facts = None
         for slot in slots:
             skill = skills.get(slot.skill_id)
             if skill is None:
                 raise ValueError(f"技能槽缺少有效技能定义 {slot.slot_id}")
             if slot.slot_id == used_slot:
+                from app.services.charge_service import count_preparations, requirement
+
+                branch = requirement(skill)
+                if branch and branch.params.get("threshold"):
+                    count = count_preparations(db, event or BattleEvent(
+                        battle_id=battle_id, actor_side=side, actor_elf_id=actor.elf_id,
+                        turn_number=battle.turn_number,
+                    ))
+                    rule_facts = dict(values=[dict(metric="battle_charge_count", value=count)])
                 element = skill.element_type
                 skill_name = skill.skill_name
                 attack_skill = skill.battle_category in {"physical", "magic"}
@@ -258,10 +270,16 @@ def capture_current_use(
             opponent_energy=opponent.energy if opponent else None,
             trigger="entry" if used_slot is None else "skill",
             charge=charge if used_slot is not None else None,
+            rule_facts=rule_facts,
             response=response,
             conditions=conditions,
             slots=tuple(captured),
             used_slot=used_slot,
+            used_slot_position=next((
+                s.slot_index + 1 if side == Side.SELF and s.manual_override
+                and 0 <= s.slot_index <= 3 else 0
+                for s in slots if s.slot_id == used_slot
+            ), None),
             confirmed=confirmed,
             element=element,
             dedications=snapshot_from_effects(effects, owner_side=side.value),
@@ -301,10 +319,19 @@ def freeze_skill_input(db: Session, event: BattleEvent, slot_id: str) -> dict:
         )
     except ValueError as exc:
         return {"unavailable": str(exc)}
-    return before.model_dump(mode="json", exclude_none=True)
+    data = before.model_dump(mode="json", exclude_none=True)
+    payload = loads_json(event.payload_json, {})
+    raw_choices = payload.get("choices") if isinstance(payload, dict) else None
+    if raw_choices is not None:
+        try:
+            data["choices"] = [ChoiceSelection.model_validate(item).model_dump(mode="json")
+                              for item in raw_choices]
+        except (TypeError, ValueError):
+            return {"unavailable": "技能事件的 choices 无法冻结"}
+    return data
 
 
-def capture_event_use(db: Session, event: BattleEvent) -> Use:
+def capture_event_use(db: Session, event: BattleEvent, program: Program | None = None) -> Use:
     """从已保存的技能事件构造只读规则预演输入。
 
     事件载荷是历史事实的唯一来源。缺少行动前冻结输入时明确拒绝完整预演，
@@ -321,6 +348,17 @@ def capture_event_use(db: Session, event: BattleEvent) -> Use:
     payload = loads_json(event.payload_json, {})
     if not isinstance(payload, dict):
         payload = {}
+    raw_choices = payload.get("choices")
+    choices = None
+    if raw_choices is not None:
+        if not isinstance(raw_choices, list):
+            raise ValueError("技能事件的 choices 必须是列表")
+        try:
+            choices = tuple(ChoiceSelection.model_validate(item) for item in raw_choices)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("技能事件的 choices 格式无效") from exc
+        if len({item.choice_id for item in choices}) != len(choices):
+            raise ValueError("技能事件的 choices 不能重复同一选择分支")
     runtime = payload.get("skill_runtime")
     used_slot = runtime.get("slot_id") if isinstance(runtime, dict) else None
     runtime_charge = runtime.get("charge") if isinstance(runtime, dict) else None
@@ -403,6 +441,8 @@ def capture_event_use(db: Session, event: BattleEvent) -> Use:
                 received_attack=charge_received_attack,
                 received_attack_power=charge_received_attack_power,
             )
+        if runtime_charge.get("context") and not runtime_charge.get("cancelled_skill_id"):
+            charge_context = ChargeContext.model_validate(runtime_charge["context"])
     if completion == "completed" and hit_index is not None and hit_index != hit_count:
         raise ValueError("整招完成只能标记在最后一段")
     frozen = runtime.get("rule_input") if isinstance(runtime, dict) else None
@@ -425,7 +465,8 @@ def capture_event_use(db: Session, event: BattleEvent) -> Use:
             skill_completion=completion,
             target_poison_immunity=poison_immunity,
             hit_index=hit_index,
-            hit_count=hit_count,
+            # 工作台整招预填总段数不代表逐段命中。逐段字段必须成对出现。
+            hit_count=hit_count if hit_index is not None else None,
             hit_result=hit_result,
             hit_damage=hit_damage,
             damage_reduced=damage_reduced,
@@ -444,7 +485,18 @@ def capture_event_use(db: Session, event: BattleEvent) -> Use:
                 actor_energy_empty_after_use=actor_energy_empty_after_use,
                 actor_energy_empty_at_turn_end=actor_energy_empty_at_turn_end,
             )
-        return Use.model_validate(data)
+        if choices is not None:
+            data["choices"] = choices
+        use = Use.model_validate(data)
+        inheritance = runtime.get("burst_inheritance")
+        if program and isinstance(inheritance, dict):
+            if (completion is None and payload.get("completed_use")
+                    and ("thunder_effect_keys" in inheritance or "step" in inheritance
+                         or payload.get("dedication_results"))):
+                # 仅在正式事件已明确记下成功使用时补足继承的整招完成事实。
+                use = use.model_copy(update={"skill_completion": "completed"})
+            return bind_recorded_inheritance(program, use, inheritance)
+        return use
 
     raise ValueError("旧事件缺少行动前冻结输入，无法完整预演；请保留原记录并补充人工事实")
 
@@ -462,5 +514,5 @@ def record_saved_skill_event_preview(
     """
     if event.is_voided:
         raise ValueError("已作废的技能事件不能进入规则预演")
-    use = capture_event_use(db, event)
+    use = capture_event_use(db, event, program)
     return record_preview(program, use, applied)

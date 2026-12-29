@@ -1,0 +1,160 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "support.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "kind": "skill",
+      "id": "rocom_skill_b66a7c0532",
+      "name": "啮合传递",
+      "source": "https://wiki.biligame.com/nrc/啮合传递",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "effect_speed_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_up_layered",
+            "layers": 3
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "effect_physical_attack_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_physical_attack_up_layered",
+            "layers": 8
+          },
+          "element": null,
+          "listen": "used_slot",
+          "slot_positions": [
+            1,
+            3
+          ]
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000484",
+        "description": "自己获得速度+30，本技能位于1号或3号位时额外获得物攻+80%，传动1。",
+        "basis": {
+          "category": "status",
+          "element": "mechanical",
+          "energy": 1,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "先手与速度",
+          "技能与位置",
+          "属性与攻防"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_7561d7be53",
+      "name": "架势",
+      "source": "https://wiki.biligame.com/nrc/架势",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "heal_percent",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "heal_percent",
+          "revision": 1,
+          "params": {
+            "percent": 20
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_next_charge_free",
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000570",
+        "description": "自己回复20%生命，下次技能无需蓄力。",
+        "basis": {
+          "category": "status",
+          "element": "dragon",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "生命与击败",
+          "蓄力"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_a1748f4231",
+      "name": "龙威",
+      "source": "https://wiki.biligame.com/nrc/龙威",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "actor_side",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_dragon_bite_mark",
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000576",
+        "description": "自己获得1层龙噬印记 。",
+        "basis": {
+          "category": "status",
+          "element": "dragon",
+          "energy": 3,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "状态与印记"
+        ]
+      }
+    }
+  ]
+}

@@ -27,7 +27,7 @@ def test_capability_audit_distinguishes_preview_from_formal_battle_execution() -
     }
 
     assert implemented["dedication_preview_and_input"].implemented
-    assert "正式战斗自动结算尚未切换" in implemented["dedication_preview_and_input"].notes
+    assert "接入工作台伤害、连击和能耗" in implemented["dedication_preview_and_input"].notes
     assert implemented["transmission_round_start"].implemented
     assert implemented["adjacent_slot_swap_preview"].implemented
     assert "正式四槽环形交换" in implemented["adjacent_slot_swap_preview"].label
@@ -35,7 +35,7 @@ def test_capability_audit_distinguishes_preview_from_formal_battle_execution() -
     assert implemented["interrupt_and_cooldown_preview"].implemented
     assert "改用被允许的其他技能或切换时取消" in implemented["charge_minimal_state_machine"].notes
     assert not pending["dedication"].implemented
-    assert "单独列在已实现能力" in pending["dedication"].notes
+    assert "随机分配需局内确认" in pending["dedication"].notes
     assert implemented["lethal_trait_preview"].implemented
     assert "正式工作台尚未接管" in implemented["lethal_trait_preview"].notes
     assert "工作台提供双方确认卡" in implemented["versioned_burst_inheritance"].notes

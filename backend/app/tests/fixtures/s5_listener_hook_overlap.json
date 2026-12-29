@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_19efee5cc5",
+        "name": "光能聚集",
+        "source": "https://wiki.biligame.com/nrc/光能聚集",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "slot_power",
+            "phase": "after_use",
+            "target": "source_slot",
+            "operation": "slot_power",
+            "revision": 1,
+            "params": {
+              "mode": "add",
+              "value": 60
+            },
+            "element": "草",
+            "listen": "other_slot"
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000344",
+          "description": "造成魔伤，每次使用其他草系技能后，本技能威力永久+60。",
+          "basis": {
+            "category": "magic",
+            "element": "grass",
+            "energy": 7,
+            "power": 100,
+            "hits": 1,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "累计与限次",
+            "威力与连击"
+          ]
+        }
+      },
+      "other_skill_id": "audit_other_grass",
+      "other_element": "grass",
+      "legacy_description": "造成魔伤，每次使用其他草系技能后，本技能威力永久+60。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"manual_review\":{\"future_hooks\":[{\"hook_type\":\"persistent_skill_power_modifier\",\"target\":\"source_skill\",\"power_add\":60,\"trigger\":\"other_element_skill_use\",\"element_type\":\"草\",\"status\":\"executable\"}]}}"
+    },
+    {
+      "candidate": {
+        "kind": "skill",
+        "id": "rocom_skill_ce14bb0282",
+        "name": "山火",
+        "source": "https://wiki.biligame.com/nrc/山火",
+        "elf_ids": [],
+        "branches": [
+          {
+            "key": "slot_power",
+            "phase": "after_use",
+            "target": "source_slot",
+            "operation": "slot_power",
+            "revision": 1,
+            "params": {
+              "mode": "multiply",
+              "value": 2
+            },
+            "element": "fire",
+            "listen": "other_slot"
+          }
+        ],
+        "pending": [],
+        "provenance": {
+          "source_key": "skill_000387",
+          "description": "造成物伤，每使用1次其他火系技能，本技能威力永久翻倍。",
+          "basis": {
+            "category": "physical",
+            "element": "fire",
+            "energy": 3,
+            "power": 15,
+            "hits": 1,
+            "reduction": null,
+            "dedication_affected": false,
+            "dynamic_power_rule": null
+          },
+          "topics": [
+            "累计与限次",
+            "威力与连击"
+          ]
+        }
+      },
+      "other_skill_id": "audit_other_fire",
+      "other_element": "fire",
+      "legacy_description": "造成物伤，每使用1次其他火系技能，本技能威力永久翻倍。",
+      "legacy_operations": [],
+      "legacy_damage_rule_json": "{\"manual_review\":{\"future_hooks\":[{\"hook_type\":\"persistent_skill_power_modifier\",\"trigger\":\"other_element_skill_use\",\"element_type\":\"火\",\"target\":\"source_skill\",\"power_multiplier\":2,\"status\":\"executable\"}]}}"
+    }
+  ]
+}

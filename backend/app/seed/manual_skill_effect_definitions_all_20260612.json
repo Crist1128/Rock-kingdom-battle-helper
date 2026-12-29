@@ -1353,7 +1353,7 @@
     },
     "resource_modifier_json": null,
     "special_rule_id": "next_charge_free",
-    "developer_notes": "Confirmed: persists until using a charge-requiring skill or leaving field.",
+    "developer_notes": "下一次行动即消耗，包括非蓄力、聚能、已满足免蓄力条件或被打断。离场清除。",
     "data_version": "manual_confirmed_timing_20260612"
   },
   {

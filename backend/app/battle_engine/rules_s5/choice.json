@@ -1,0 +1,323 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "choice.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "kind": "skill",
+      "id": "rocom_skill_e320ed19c7",
+      "name": "补觉",
+      "source": "https://wiki.biligame.com/nrc/补觉",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "heal_percent_option_1_1",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "heal_percent",
+          "revision": 1,
+          "params": {
+            "percent": 25
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_1"
+        },
+        {
+          "key": "energy_gain_option_2_1",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "energy_gain",
+          "revision": 1,
+          "params": {
+            "amount": 8
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_2"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000374",
+        "description": "选择：自己回复25%生命或回复8能量。",
+        "basis": {
+          "category": "status",
+          "element": "grass",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "能量与能耗",
+          "生命与击败",
+          "随机与选择"
+        ]
+      },
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "自己回复25%生命",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "回复8能量",
+              "pending": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_d657df99c9",
+      "name": "蒸汽进行曲",
+      "source": "https://wiki.biligame.com/nrc/蒸汽进行曲",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "effect_speed_up_layered_option_1_1",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_up_layered",
+            "layers": 6
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_1"
+        },
+        {
+          "key": "effect_physical_attack_up_layered_option_2_1",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_physical_attack_up_layered",
+            "layers": 9
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_2"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000486",
+        "description": "选择：自己获得速度+60或物攻+90%。",
+        "basis": {
+          "category": "status",
+          "element": "mechanical",
+          "energy": 1,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "先手与速度",
+          "属性与攻防",
+          "随机与选择"
+        ]
+      },
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "自己获得速度+60",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "物攻+90%",
+              "pending": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_cc88c528e0",
+      "name": "沙石阵",
+      "source": "https://wiki.biligame.com/nrc/沙石阵",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "effect_speed_down_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_down_layered",
+            "layers": 2
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "effect_physical_defense_up_layered_option_1_1",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_physical_defense_up_layered",
+            "layers": 9
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_1"
+        },
+        {
+          "key": "effect_magic_defense_up_layered_option_2_1",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_magic_defense_up_layered",
+            "layers": 9
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_2"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000528",
+        "description": "自己获得速度-20，选择：且额外获得物防+90%或魔防+90%。",
+        "basis": {
+          "category": "status",
+          "element": "earth",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "先手与速度",
+          "属性与攻防",
+          "随机与选择"
+        ]
+      },
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "且额外获得物防+90%",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "魔防+90%",
+              "pending": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_2422bbab87",
+      "name": "冰裂",
+      "source": "https://wiki.biligame.com/nrc/冰裂",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "effect_physical_defense_down_layered_option_1_1",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_physical_defense_down_layered",
+            "layers": 3
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_1"
+        },
+        {
+          "key": "effect_speed_down_layered_option_2_1",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_down_layered",
+            "layers": 2
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_2"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000561",
+        "description": "造成物伤，选择：敌方获得物防-30%或敌方获得速度-20。",
+        "basis": {
+          "category": "physical",
+          "element": "ice",
+          "energy": 3,
+          "power": 70,
+          "hits": 1,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "先手与速度",
+          "属性与攻防",
+          "随机与选择"
+        ]
+      },
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "敌方获得物防-30%",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "敌方获得速度-20",
+              "pending": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

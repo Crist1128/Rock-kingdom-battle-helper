@@ -638,13 +638,13 @@ def status_drain(
 
 def drain(
     db: Session, event: BattleEvent, actor: BattleElfState, damage: int | None, hits: int,
-    *, snapshot: list[dict], rain_drain: bool, skill_drain: int = 0,
+    *, snapshot: list[dict], rain_drain: bool, skill_drain: int = 0, dedication_drain: int = 0,
 ) -> list[dict]:
     """按每段实际伤害向下取整，混合总伤害不反推单段。"""
     rate = sum(int(row["layers"]) for row in snapshot
                if row.get("effect_id") == "effect_trait_lifesteal"
                and row.get("owner_side") == actor.side and row.get("owner_elf_id") == actor.elf_id)
-    rate += skill_drain
+    rate += skill_drain + dedication_drain
     if rain_drain and any(row.get("effect_id") == "weather_rain" for row in snapshot):
         rate += 100
     if not rate or actor.is_defeated or actor.current_hp_percent == 0:
@@ -660,7 +660,7 @@ def drain(
         change_type="heal", value=heal, value_type="value",
     )
     return [
-        dict(row, phase="drain", hits=hits, percent=rate)
+        dict(row, phase="drain", hits=hits, percent=rate, dedication_percent=dedication_drain)
         for row in EffectOperationExecutor(db).execute_operations_for_event(event, [op])
     ]
 

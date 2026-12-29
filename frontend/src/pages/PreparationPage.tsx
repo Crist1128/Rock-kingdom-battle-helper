@@ -570,7 +570,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
           </div>
           <MagicSelect label="己方共鸣" value={selfMagic} onChange={setSelfMagic} />
           <MagicSelect label="敌方共鸣" value={enemyMagic} onChange={setEnemyMagic} />
-          <p className="text-xs text-muted-foreground md:col-span-2">每队选一种，开战后锁定。未知共鸣和血脉可留空，在工作台确认。</p>
+          <p className="text-xs text-muted-foreground md:col-span-2">己方默认沿用配置血脉，可在开战前临时调整。未知共鸣和敌方血脉可在工作台确认。</p>
         </CardContent>
       </Card>
 
@@ -581,13 +581,19 @@ function PreparationForm({ battleId }: { battleId: string }) {
             <CardDescription>必须选择己方完整配置，后端会复制面板属性和技能槽。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {selfSlots.map((slot, index) => (
+            {selfSlots.map((slot, index) => {
+              const selectedBuild = builds.data?.find((item) => item.build_id === slot.build_id);
+              return (
               <div key={index} className="rounded-2xl border bg-raised/60 p-3">
                 <div className="mb-2 flex items-center justify-between"><span className="font-medium">槽位 {index + 1}</span>{slot.active ? <Badge>首发</Badge> : null}</div>
                 <Select value={slot.build_id} onChange={(e) => {
                   const build = builds.data?.find((item) => item.build_id === e.target.value);
                   const next = [...selfSlots];
-                  next[index] = { build_id: e.target.value, elf_id: build?.elf_id ?? "", active: Boolean(build) && slot.active };
+                  next[index] = {
+                    build_id: e.target.value,
+                    elf_id: build?.elf_id ?? "",
+                    active: Boolean(build) && slot.active,
+                  };
                   setSelfSlots(next);
                 }}>
                   <option value="">选择己方配置</option>
@@ -596,11 +602,12 @@ function PreparationForm({ battleId }: { battleId: string }) {
                     const elements = parseElementTypes(build.element_types_json);
                     const elementText = elements.length > 0 ? ` · ${elementTypeNames(elements)}` : "";
                     const label = build.build_name ? `${build.build_name} · ${elfName}${elementText}` : `${elfName}${elementText}`;
-                    return <option key={build.build_id} value={build.build_id}>{label}</option>;
+                    return <option key={build.build_id} value={build.build_id}>{label} · {build.bloodline}血脉</option>;
                   })}
                 </Select>
-                <PreparationSelfSelection build={builds.data?.find((item) => item.build_id === slot.build_id)} />
-                {slot.elf_id && <BloodlineSelect value={slot.bloodline}
+                <PreparationSelfSelection build={selectedBuild} />
+                {slot.elf_id && <BloodlineSelect value={slot.bloodline} label="本场血脉"
+                  placeholder={`沿用配置（${selectedBuild?.bloodline ?? "待确认"}）`}
                   onChange={(bloodline) => setSelfSlots(selfSlots.map((item, i) =>
                     i === index ? { ...item, bloodline } : item))} />}
                 <SlotActions
@@ -610,7 +617,8 @@ function PreparationForm({ battleId }: { battleId: string }) {
                   onClear={() => setSelfSlots(selfSlots.map((item, i) => i === index ? { build_id: "", elf_id: "", active: false } : item))}
                 />
               </div>
-            ))}
+              );
+            })}
           </CardContent>
         </Card>
 

@@ -417,6 +417,7 @@ class PlayerElfBuild(TimestampMixin, Base):
         ForeignKey("nature_definition.nature_id"),
         nullable=False,
     )
+    bloodline: Mapped[str | None] = mapped_column(String, nullable=True)
     individual_talent_distribution_json: Mapped[str] = mapped_column(Text, nullable=False)
     final_stats_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

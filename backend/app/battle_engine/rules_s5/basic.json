@@ -1,0 +1,286 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "basic.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "kind": "skill",
+      "id": "rocom_skill_d0625ab0d5",
+      "name": "热身运动",
+      "source": "https://wiki.biligame.com/nrc/热身运动",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "effect_hit_count_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_hit_count_up_layered",
+            "layers": 3
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000325",
+        "description": "自己获得连击数+3。",
+        "basis": {
+          "category": "status",
+          "element": "normal",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "威力与连击"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_2e93b7c29d",
+      "name": "缓一缓",
+      "source": "https://wiki.biligame.com/nrc/缓一缓",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "energy_gain",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "energy_gain",
+          "revision": 1,
+          "params": {
+            "amount": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "heal_percent",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "heal_percent",
+          "revision": 1,
+          "params": {
+            "percent": 10
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "effect_magic_attack_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_magic_attack_up_layered",
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "effect_magic_defense_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_magic_defense_up_layered",
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "effect_speed_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_up_layered",
+            "layers": 1
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000338",
+        "description": "自己回复1能量和10%生命，并获得魔攻魔防+10%，速度+10。",
+        "basis": {
+          "category": "status",
+          "element": "normal",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "先手与速度",
+          "能量与能耗",
+          "生命与击败",
+          "属性与攻防"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_fd4ab606cd",
+      "name": "丰收",
+      "source": "https://wiki.biligame.com/nrc/丰收",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "heal_percent",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "heal_percent",
+          "revision": 1,
+          "params": {
+            "percent": 20
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000373",
+        "description": "造成物伤，自己回复20%生命。",
+        "basis": {
+          "category": "physical",
+          "element": "grass",
+          "energy": 5,
+          "power": 85,
+          "hits": 1,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "生命与击败"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_00be4d8ec9",
+      "name": "魔镜",
+      "source": "https://wiki.biligame.com/nrc/魔镜",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "effect_magic_defense_down_layered",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_magic_defense_down_layered",
+            "layers": 5
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "energy_loss",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "energy_loss",
+          "revision": 1,
+          "params": {
+            "amount": 3
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000759",
+        "description": "敌方获得魔防-50%，且失去3能量。",
+        "basis": {
+          "category": "status",
+          "element": "ghost",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "能量与能耗",
+          "属性与攻防"
+        ]
+      }
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_14f0fc382c",
+      "name": "仰望夜空",
+      "source": "https://wiki.biligame.com/nrc/仰望夜空",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "effect_magic_attack_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_magic_attack_up_layered",
+            "layers": 7
+          },
+          "element": null,
+          "listen": "used_slot"
+        },
+        {
+          "key": "effect_magic_defense_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_magic_defense_up_layered",
+            "layers": 7
+          },
+          "element": null,
+          "listen": "used_slot"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000830",
+        "description": "自己获得魔攻和魔防+70%。",
+        "basis": {
+          "category": "status",
+          "element": "illusion",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false,
+          "dynamic_power_rule": null
+        },
+        "topics": [
+          "属性与攻防"
+        ]
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.battle_engine import tactical
 from app.battle_engine.completed_skill import SUN_GROWTH, next_power
+from app.battle_engine.dedication import FIXED_GAINS, WING_CHOICE
 from app.battle_engine.mark_rules import group_skill
 from app.battle_engine.weather_rules import DREAM, ELECTRIFY, INDUCTION, THUNDER, weather_skill
 from app.calculation.energy import recover_energy
@@ -93,7 +94,8 @@ class EffectOperationExecutor:
             ]
 
         text = (skill.raw_description or "").strip()
-        if (text in tactical.HISTORY or text in (tactical.MIST, ELECTRIFY)
+        if (text in FIXED_GAINS or text == WING_CHOICE
+                or text in tactical.HISTORY or text in (tactical.MIST, ELECTRIFY)
                 or next_power(text) or group_skill(text) or text == SUN_GROWTH
                 or cute_power_reward(text)):
             return []  # 通电与独立伤害录入共用整招完成入口。
@@ -732,7 +734,12 @@ class EffectOperationExecutor:
         operation: dict,
         operation_index: int,
     ) -> dict:
-        """批量调整运行时技能槽字段，目前用于防御技能冷却修正。"""
+        """批量调整运行时技能槽字段。
+
+        冷却调整和已确认的永久费用成长共用同一入口。威力或费用字段只在
+        operation 明确提供对应 delta 时修改，避免把普通冷却操作误写成技能
+        面板变化。
+        """
         target_side = self._resolve_target_side(battle_event, operation.get("target"))
         if target_side is None:
             return self._skipped(operation, operation_index, "target_side_missing")
@@ -751,9 +758,21 @@ class EffectOperationExecutor:
         ).all()
         skill_category = operation.get("skill_category")
         slot_kind = operation.get("slot_kind")
+        requested_slot_id = operation.get("slot_id")
         cooldown_delta = int(operation.get("cooldown_delta") or 0)
+        power_delta = operation.get("power_delta")
+        energy_delta = operation.get("energy_delta")
+        if power_delta is not None and type(power_delta) is not int:
+            return self._skipped(operation, operation_index, "power_delta_invalid")
+        if energy_delta is not None and type(energy_delta) is not int:
+            return self._skipped(operation, operation_index, "energy_delta_invalid")
         changed: list[dict] = []
         for slot in slots:
+            if requested_slot_id is not None and slot.slot_id != str(requested_slot_id):
+                continue
+            if slot.deleted_at or (operation.get("skill_id")
+                                   and slot.skill_id != operation["skill_id"]):
+                continue
             skill = self.db.get(SkillDefinition, slot.skill_id)
             if skill is None or skill.deleted_at is not None:
                 continue
@@ -762,8 +781,20 @@ class EffectOperationExecutor:
             if slot_kind == "defense" and not self._skill_has_defense_rule(skill):
                 continue
             before_cooldown = slot.cooldown_remaining or 0
+            before_power = slot.current_power
+            before_energy = slot.current_energy_cost
             if cooldown_delta:
                 slot.cooldown_remaining = max(before_cooldown + cooldown_delta, 0)
+            if power_delta is not None:
+                base_power = slot.current_power
+                if base_power is None:
+                    base_power = int(skill.base_power or 0)
+                slot.current_power = max(base_power + power_delta, 0)
+            if energy_delta is not None:
+                base_energy = slot.current_energy_cost
+                if base_energy is None:
+                    base_energy = int(skill.base_energy_cost or 0)
+                slot.current_energy_cost = max(base_energy + energy_delta, 0)
             changed.append(
                 {
                     "slot_id": slot.slot_id,
@@ -771,6 +802,10 @@ class EffectOperationExecutor:
                     "skill_name": skill.skill_name,
                     "cooldown_before": before_cooldown,
                     "cooldown_after": slot.cooldown_remaining,
+                    "power_before": before_power,
+                    "power_after": slot.current_power,
+                    "energy_before": before_energy,
+                    "energy_after": slot.current_energy_cost,
                 }
             )
         return {
@@ -2191,9 +2226,9 @@ class EffectOperationExecutor:
         """解析目标阵营。"""
         if target in {"field", "battlefield", "all_field"}:
             return None
-        if target in {"enemy_side", "opponent_side", "defender_side"}:
+        if target in {"enemy_side", "opponent_side", "defender_side", "opponent"}:
             return EffectOperationExecutor._opposite_side(battle_event.actor_side)
-        if target in {"self_side", "actor_side", "source_side"}:
+        if target in {"self_side", "actor_side", "source_side", "actor", "source_skill"}:
             return battle_event.actor_side
         if target in {"target_side", "defender", "target"}:
             return battle_event.target_side

@@ -96,6 +96,39 @@ describe("工作台伤害预览", () => {
     expect(screen.getByLabelText("特性能耗修正").textContent).toContain("冰封 +1 能耗");
   });
 
+  it("奉献区分未确认和已生效，固定连击覆盖增段，刷新时隐藏旧加成", () => {
+    const { rerender } = render(card(false, { ...slot, dedication_bonus: null }));
+    expect(screen.getByLabelText("队伍奉献").textContent).toContain("奉献未确认");
+    const boosted = { ...slot, dedication_bonus: {
+      power_add: 140, hit_count_delta: 7, energy_cost_delta: -2, poison_layers: 2, lifesteal_percent: 10,
+    } };
+    rerender(card(false, boosted));
+    expect(screen.getByLabelText("队伍奉献").textContent).toBe(
+      "奉献 · 威力 +140 · 连击 +7 · 能耗 -2 · 整招结束中毒 +2 层 · 每段吸血 10%",
+    );
+    rerender(card(false, { ...boosted, trait_fixed_hit_count: {
+      status: "resolved", hit_count: 1, items: [],
+    } }));
+    expect(screen.getByLabelText("队伍奉献").textContent).toContain("增段被固定连击覆盖");
+    rerender(card(true, boosted));
+    expect(screen.queryByLabelText("队伍奉献")).toBeNull();
+  });
+
+  it("区分踏雷逐招待确认和雷暴按种继承，展示实际增量及来源", () => {
+    const bonus = {
+      status: "resolved" as const, unique_effect_count: 1, thunder_effect_keys: ["pulse"],
+      power_add: 10, energy_cost_delta: 1, use_count_delta: 1,
+      effects: [{ effect_key: "pulse", label: "双联脉冲" }],
+      step: { mode: "manual" as const, entry_id: "entry", pending: true, effect_keys: [] },
+    };
+    render(card(false, { ...slot, power_preview: { burst_inheritance: bonus } }));
+    expect(screen.getByLabelText("迸发继承").textContent).toBe(
+      "雷暴 1 种 · 踏雷待确认 · 威力 +10 · 能耗 +1 · 使用次数 +1",
+    );
+    fireEvent.click(screen.getByLabelText("技能信息"));
+    expect(screen.getByText("继承来源 · 双联脉冲")).toBeTruthy();
+  });
+
   it("明确展示过滤特性固定连击，冲突时提示伤害段数待确认", () => {
     const { rerender } = render(card(false, {
       ...slot,

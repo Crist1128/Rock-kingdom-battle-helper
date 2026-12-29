@@ -23,6 +23,7 @@ from app.schemas.battle import (
     LineupOut,
     RuntimeFormChangeInput,
     SelfBuildChangeInput,
+    SkillPreviewInput,
     SkillSlotRuntimeUpdateInput,
     StartBattleInput,
     StepChoiceInput,
@@ -241,6 +242,19 @@ def end_turn(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+@router.post("/{battle_id}/skill-preview")
+def preview_skill(
+    battle_id: str, payload: SkillPreviewInput, db: Session = Depends(get_db),
+) -> dict:
+    """只读试算当前上场精灵的额外技能，返回与工作台一致的技能卡。"""
+    try:
+        return BattleService(db).preview_skill(battle_id, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.get("/{battle_id}/state", response_model=BattleStateOut)
 def get_battle_state(battle_id: str, db: Session = Depends(get_db)) -> BattleStateOut:
     """获取战斗完整状态。"""
@@ -332,6 +346,8 @@ def create_skill_use_event(
             event_payload["responded_skill_energy_cost"] = payload.responded_skill_energy_cost
         if payload.manual_flags:
             event_payload["manual_flags"] = payload.manual_flags
+        if payload.choices is not None:
+            event_payload["choices"] = [item.model_dump() for item in payload.choices]
         if payload.skill_completion is not None:
             event_payload["skill_completion"] = payload.skill_completion
         if payload.target_poison_immunity is not None:

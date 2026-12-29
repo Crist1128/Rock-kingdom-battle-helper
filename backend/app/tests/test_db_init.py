@@ -26,6 +26,9 @@ def test_ensure_database_schema_current_creates_empty_sqlite_db(tmp_path) -> Non
             columns = {
                 row[1] for row in connection.execute("PRAGMA table_info(battle_elf_state)")
             }
+            build_columns = {
+                row[1] for row in connection.execute("PRAGMA table_info(player_elf_build)")
+            }
         finally:
             connection.close()
     finally:
@@ -37,7 +40,8 @@ def test_ensure_database_schema_current_creates_empty_sqlite_db(tmp_path) -> Non
     assert "elf_evolution_stage" in tables
     assert "package_module_version" in tables
     assert "lineup_order" in columns
-    assert version == "0014_lineup_order"
+    assert "bloodline" in build_columns
+    assert version == "0015_player_build_bloodline"
 
 
 def test_ensure_database_schema_current_rejects_unversioned_non_empty_db(tmp_path) -> None:

@@ -207,8 +207,14 @@ class Adjustment(Frozen):
     skill_id: Key = Field(description="技能 ID")
     branch: Key | None = Field(default=None, description="操作分支键，基础面板为空")
     field: Key = Field(description="允许调整的数值字段")
-    before: int = Field(strict=True, ge=0, description="基线原值")
-    after: int = Field(strict=True, ge=0, description="调整后整数值")
+    before: int = Field(strict=True, description="基线原值，分支修正可为负数")
+    after: int = Field(strict=True, description="调整后整数值，范围由参数目录限定")
+
+    @model_validator(mode="after")
+    def nonnegative_basis(self) -> Self:
+        if self.branch is None and min(self.before, self.after) < 0:
+            raise ValueError("基础面板不能为负数")
+        return self
 
 
 class Tuning(Frozen):
@@ -720,6 +726,25 @@ class BurstHistory(Frozen):
         return self
 
 
+class StepInheritance(Frozen):
+    """踏雷只冻结本招实际获得的迸发，不把全部候选当作已选。"""
+
+    entry_id: Identifier
+    skill_id: Key
+    mode: Literal["manual", "all"]
+    choice_event_id: Identifier | None = None
+    history: BurstHistory
+
+    @model_validator(mode="after")
+    def validate_selection(self) -> Self:
+        if self.mode == "manual" and self.history.effects:
+            if len(self.history.effects) != 1 or not self.choice_event_id:
+                raise ValueError("踏雷普通继承只能使用一条有局内确认来源的结果")
+        if self.mode == "all" and self.choice_event_id:
+            raise ValueError("踏雷应对成功不接受随机分配")
+        return self
+
+
 class ThreatAssessment(Frozen):
     """局内确认的致命威胁及哨兵本次入场进度，不把热门推荐当作已知招式。"""
 
@@ -821,6 +846,9 @@ class Use(Frozen):
     burst_history: BurstHistory | None = Field(
         default=None, description="本次行动前冻结的同队已触发迸发历史，不读取当前数据库替代"
     )
+    step_inheritance: StepInheritance | None = Field(
+        default=None, description="本次攻击在踏雷返场后获得的已确认迸发及来源"
+    )
     threat_assessment: ThreatAssessment | None = Field(
         default=None, description="预警、先知和哨兵的人工威胁事实与入场内激活状态"
     )
@@ -837,6 +865,10 @@ class Use(Frozen):
         default=None, description="翻垃圾桶的空槽与最近实际敌方出招事实"
     )
     used_slot: Identifier | None = None
+    used_slot_position: int | None = Field(
+        default=None, ge=0, le=4, strict=True,
+        description="出招时真实槽序 1 至 4，0 表示未知，旧快照未提供时沿用原顺序",
+    )
     trigger: Literal[
         "skill",
         "entry",
@@ -1024,8 +1056,16 @@ class Use(Frozen):
                     or (fact.battle_id, fact.owner_id, fact.turn, fact.entry_event_id)
                     != (self.battle_id, self.actor_id, self.history.turn, entry.entry_event_id)):
                 raise ValueError("致命威胁必须绑定当前精灵、本回合及有效入场")
-        if self.burst_history:
-            frozen = self.burst_history
+        step = self.step_inheritance
+        if step and (
+            not self.conditions or self.conditions.attack_skill is not True
+            or not any(s.slot_id == self.used_slot and s.skill_id == step.skill_id
+                       and s.confirmed for s in self.slots)
+        ):
+            raise ValueError("踏雷继承必须绑定本次已确认的攻击技能")
+        for frozen in (self.burst_history, step.history if step else None):
+            if not frozen:
+                continue
             if (self.trigger != "skill" or not self.history
                     or (frozen.battle_id, frozen.side, frozen.action_id,
                         frozen.use_index, frozen.turn)

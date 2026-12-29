@@ -14,6 +14,7 @@ from bs4 import BeautifulSoup, Tag
 from app.battle_engine.catalog import available_bundled_effects, check_references
 from app.battle_engine.compiler import ENGINE_VERSION, Program, compile_rules
 from app.battle_engine.completed_skill import FEARLESS, next_power
+from app.battle_engine.dedication import affected_by_dedication
 from app.battle_engine.entry import entry_attack_bonus
 from app.battle_engine.entry_history import entry_rewards, initial_resource
 from app.battle_engine.mana import entry_gate
@@ -1491,7 +1492,7 @@ def _basis(row, cells, description: str = ""):
         power=int(power) if power.isdigit() else None,
         hits=1 if category in ("physical", "magic") else None,
         reduction=int(reduction[1]) if reduction else None,
-        dedication_affected="本技能会受奉献影响" in text(cells[-1]),
+        dedication_affected=affected_by_dedication(text(cells[-1])),
     )
     if "消耗全部能量" in description and "伤害" in description:
         basis["dynamic_power_rule"] = {

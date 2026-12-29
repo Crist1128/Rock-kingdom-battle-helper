@@ -1,0 +1,59 @@
+{
+  "case": {
+    "candidate": {
+      "branches": [
+        {
+          "element": null,
+          "key": "team_resource",
+          "listen": "used_slot",
+          "operation": "team_resource",
+          "params": {
+            "amount": 3,
+            "group": "bench"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_b646576b20",
+      "kind": "skill",
+      "name": "富养化",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "为场下每个精灵回复3能量。",
+        "source_key": "skill_000367",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/富养化"
+    },
+    "legacy_description": "为场下每个精灵回复3能量。",
+    "legacy_operations": [
+      {
+        "op_type": "resource_change_multi_target",
+        "target": "bench_allies",
+        "resource_type": "energy",
+        "change_type": "gain",
+        "value_type": "value",
+        "value": 3,
+        "max_value": 10,
+        "timing": "on_skill_use",
+        "notes": "Each non-defeated bench ally gains 3 energy, excluding current active elf."
+      }
+    ],
+    "legacy_effect_ids": []
+  }
+}

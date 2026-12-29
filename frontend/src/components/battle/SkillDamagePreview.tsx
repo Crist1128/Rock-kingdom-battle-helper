@@ -3,18 +3,41 @@ import { Check, Info, Swords, WandSparkles, Shield } from "lucide-react";
 import { elementTypeColor } from "@/lib/elementTypeColors";
 import { cn, elementTypeName, skillCategoryName } from "@/lib/utils";
 import { SkillIcon } from "@/components/SkillIcon";
-import type { BattleElfStateDict, BattleSkillSlotDict } from "@/types/api";
+import type { BattleElfStateDict, BattleSkillSlotDict, BurstInheritance } from "@/types/api";
 import { BenchDamagePreview, KnockoutBadge } from "./BenchDamagePreview";
 import { SkillPowerEditor } from "./SkillPowerEditor";
 import { damageBreakdown, damageDisplay, previewFor } from "./damageDisplay";
 
 export interface SkillView {
+  stateUpdatedAt?: number;
+  onPreviewPower?: (power: number | null) => void;
   defender?: BattleElfStateDict;
   bench?: BattleElfStateDict[];
   selectedSkillId?: string | null;
   refreshing: boolean;
   canAct?: boolean;
   onSelect: (skill: Pick<BattleSkillSlotDict, "skill_id" | "skill_name" | "skill_category">) => void;
+}
+
+function BurstSummary({ bonus }: { bonus?: BurstInheritance }) {
+  if (!bonus) return null;
+  const { step, thunder_effect_keys: thunder } = bonus;
+  if (!step && !thunder) return null;
+  const parts = [
+    thunder && `雷暴 ${thunder.length} 种`,
+    step && (step.pending ? "踏雷待确认" : !step.effect_keys.length ? "踏雷暂无可继承效果" : step.mode === "all"
+      ? `踏雷全继承 ${step.effect_keys.length} 种` : "踏雷已确认"),
+    bonus.power_add && `威力 +${bonus.power_add}`,
+    bonus.energy_cost_delta && `能耗 ${bonus.energy_cost_delta > 0 ? "+" : ""}${bonus.energy_cost_delta}`,
+    bonus.use_count_delta && `使用次数 +${bonus.use_count_delta}`,
+    bonus.opponent_cost && `敌方能耗 +${bonus.opponent_cost}`,
+  ];
+  return (
+    <div aria-label="迸发继承" className={cn("border-b border-border/70 px-2 py-1 text-[11px]",
+      step?.pending ? "text-warning" : "text-info")}>
+      {parts.filter(Boolean).join(" · ")}
+    </div>
+  );
 }
 
 export function SkillDamagePreview({ slot, view, children }: {
@@ -37,6 +60,18 @@ export function SkillDamagePreview({ slot, view, children }: {
   const color = elementTypeColor(slot.element_type);
   const category = skillCategoryName(slot.skill_category);
   const bench = passive ? [] : view.bench ?? [];
+  const bonus = slot.dedication_bonus;
+  const charge = slot.charge_preview;
+  const burst = target?.burst_inheritance ?? slot.power_preview?.burst_inheritance;
+  const sources = burst?.effects?.map((item) => item.label || item.effect_name).filter(Boolean);
+  const dedication = bonus && [
+    bonus.power_add && `威力 +${bonus.power_add}`,
+    bonus.hit_count_delta && (slot.trait_fixed_hit_count?.status === "resolved"
+      ? "增段被固定连击覆盖" : `连击 +${bonus.hit_count_delta}`),
+    bonus.energy_cost_delta && `能耗 ${bonus.energy_cost_delta}`,
+    bonus.poison_layers && `整招结束中毒 +${bonus.poison_layers} 层`,
+    bonus.lifesteal_percent && `每段吸血 ${bonus.lifesteal_percent}%`,
+  ].filter(Boolean).join(" · ");
 
   return (
     <article className={cn(
@@ -48,7 +83,8 @@ export function SkillDamagePreview({ slot, view, children }: {
         <button
           type="button"
           aria-pressed={selected}
-          disabled={((recommended || slot.wish_attack) && view.canAct === false) || slot.wish_unavailable}
+          disabled={((recommended || slot.wish_attack || slot.slot_kind === "preview") && view.canAct === false)
+            || slot.wish_unavailable || (!selected && (charge?.phase === "locked" || charge?.phase === "waiting"))}
           aria-label={recommended ? `填入敌方本回合攻击 · ${name}` : `选为本回合行动 · ${name}`}
           className={cn("flex min-h-9 w-full items-center gap-1 px-1.5 py-1 text-left hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary",
             recommended && "after:absolute after:inset-0 disabled:cursor-default",
@@ -67,8 +103,18 @@ export function SkillDamagePreview({ slot, view, children }: {
           {selected && <span className="inline-flex shrink-0 items-center text-[10px] font-medium text-primary"><Check className="h-3 w-3" /><span className="skill-wide">已选</span></span>}
           {!!slot.cooldown_remaining && <span className="text-[10px] text-warning">冷却 {slot.cooldown_remaining}</span>}
         </button>
+        {charge && (
+          <div className="mx-1.5 mb-1 text-[11px] font-medium text-info">
+            {{ prepare: "本回合蓄力", release: "本回合释放 · 0 费", waiting: "下回合释放",
+              locked: "蓄力中，暂不可选", bypass: "免蓄力", cancel: "改选会取消原蓄力" }[charge.phase]}
+            {charge.threshold != null && ` · 已蓄力 ${charge.count}/${charge.threshold}`}
+            {charge.hits != null && ` · 基础 ${charge.hits} 段`}
+          </div>
+        )}
         <div className="mx-1.5 flex min-h-[50px] flex-col justify-center border-y border-border/70 py-1" aria-busy={view.refreshing}>
-          {passive ? (
+          {charge?.pending_power ? (
+            <span className="text-[11px] text-muted-foreground">释放时确认蓄力受击威力</span>
+          ) : passive ? (
             <span className="text-[11px] text-muted-foreground">{category} · 无直接伤害</span>
           ) : view.refreshing ? (
             <span className="animate-pulse text-[11px] text-info">理论伤害刷新中…</span>
@@ -95,6 +141,12 @@ export function SkillDamagePreview({ slot, view, children }: {
           )}
         </div>
       </div>
+      {!view.refreshing && <BurstSummary bonus={burst} />}
+      {!view.refreshing && bonus !== undefined && (
+        <div className="border-b border-border/70 px-2 py-1 text-[11px] text-info" aria-label="队伍奉献">
+          {bonus ? `奉献 · ${dedication}` : "奉献未确认，按无加成试算"}
+        </div>
+      )}
       {!!slot.trait_energy_cost_modifier?.items.length && (
         <div className="border-b border-border/70 px-2 py-1 text-[10px] text-info" aria-label="特性能耗修正">
           {slot.trait_energy_cost_modifier.items.map((item, index) => (
@@ -123,7 +175,7 @@ export function SkillDamagePreview({ slot, view, children }: {
       )}
       <div className="flex items-stretch divide-x whitespace-nowrap text-[11px]">
         {bench.length > 0 && <BenchDamagePreview slot={slot} elves={bench} refreshing={view.refreshing} />}
-        {slot.slot_kind !== "resonance" && <button ref={powerButton} type="button" aria-label="调整技能威力" aria-expanded={panel === "power"}
+        {slot.slot_kind !== "resonance" && (slot.slot_kind !== "preview" || (!passive && view.onPreviewPower)) && <button ref={powerButton} type="button" aria-label="调整技能威力" aria-expanded={panel === "power"}
           title={slot.current_power != null ? "调整技能威力（已手动修改）" : "调整技能威力"}
           className={cn("min-h-7 grow px-0.5 font-medium hover:bg-primary/10 aria-expanded:bg-primary/10",
             slot.current_power != null ? "text-warning" : "text-primary")}
@@ -137,7 +189,7 @@ export function SkillDamagePreview({ slot, view, children }: {
           <span className="skill-wide">技能信息</span>
         </button>
       </div>
-      {panel === "power" && <SkillPowerEditor slot={slot} onClose={() => {
+      {panel === "power" && <SkillPowerEditor slot={slot} onPreviewPower={view.onPreviewPower} onClose={() => {
         setPanel(null);
         powerButton.current?.focus({ preventScroll: true });
       }} />}
@@ -148,6 +200,7 @@ export function SkillDamagePreview({ slot, view, children }: {
               <div>{view.defender?.effective_elf_name ?? target.elf_name ?? target.elf_id} · 最大 HP {target.defender_max_hp ?? "—"}</div>
               <div>{reason}</div>
               <div>{damageBreakdown(target)}</div>
+              {!!sources?.length && <div>继承来源 · {sources.join("、")}</div>}
               {!!slot.trait_hit_delta && <div>特性加成 · 连击 +{slot.trait_hit_delta}</div>}
               {!!slot.trait_power_add && <div>特性加成 · 威力 +{slot.trait_power_add}</div>}
               {!!slot.trait_power_percent && <div>特性加成 · 威力 +{slot.trait_power_percent}%</div>}

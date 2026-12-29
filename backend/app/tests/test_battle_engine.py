@@ -142,6 +142,18 @@ def test_staging_is_explicit_and_does_not_overwrite(reference_db, tmp_path):
     ]
 
 
+def test_fingerprint_named_version_is_replayable_and_immutable(reference_db, tmp_path):
+    path = tmp_path / f"{PROGRAM.fingerprint}.json"
+    path.write_bytes(PILOT)
+    assert load_version(tmp_path, "S5", "pilot.1", PROGRAM.fingerprint).rules == PROGRAM.rules
+    assert stage(PILOT, reference_db, tmp_path, commit=True)["already_staged"]
+    with pytest.raises(ValueError, match="版本或内容"):
+        stage(PILOT.replace(b'"value": 20', b'"value": 25'), reference_db, tmp_path, commit=True)
+    with pytest.raises(ValueError, match="禁止重放"):
+        load_version(tmp_path, "S5", "pilot.2", PROGRAM.fingerprint)
+    assert path.read_bytes() == PILOT and list(tmp_path.glob("*.json")) == [path]
+
+
 def test_missing_references_prevent_staging(reference_db, tmp_path):
     db = sqlite3.connect(reference_db)
     db.executescript("""

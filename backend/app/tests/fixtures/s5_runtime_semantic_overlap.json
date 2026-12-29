@@ -1,0 +1,370 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "timed_cost",
+            "listen": "used_slot",
+            "operation": "timed_cost",
+            "params": {
+              "amount": 2,
+              "group": "attacks",
+              "turns": 3
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_180eb99ab5",
+        "kind": "skill",
+        "name": "聒噪",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "normal",
+            "energy": 3,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得全攻击技能能耗+2，持续3回合。",
+          "source_key": "skill_000275",
+          "topics": [
+            "天气与回合",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/聒噪"
+      },
+      "legacy_description": "敌方获得全攻击技能能耗+2，持续3回合。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_attack_skill_energy_cost_up_3_turns",
+          "target": "enemy_side",
+          "layers": 1,
+          "condition": "always",
+          "timing": "after_damage_or_skill_use"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_attack_skill_energy_cost_up_3_turns"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "next_attack_power",
+            "listen": "used_slot",
+            "operation": "next_attack_power",
+            "params": {
+              "mode": "add",
+              "value": 70
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_6c23bd7435",
+        "kind": "skill",
+        "name": "伺机而动",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "normal",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "下一次攻击时，技能威力+70。",
+          "source_key": "skill_000280",
+          "topics": [
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/伺机而动"
+      },
+      "legacy_description": "下一次攻击时，技能威力+70。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_skill_power_up_layered",
+          "target": "actor_side",
+          "layers": 7,
+          "remaining_uses": 1,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "next attack skill power +70"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_skill_power_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "next_attack_power",
+            "listen": "used_slot",
+            "operation": "next_attack_power",
+            "params": {
+              "mode": "multiply",
+              "response": "status",
+              "value": 2
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_b39bab4117",
+        "kind": "skill",
+        "name": "持续高温",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "fire",
+            "energy": 2,
+            "hits": 1,
+            "power": 70,
+            "reduction": null
+          },
+          "description": "造成魔伤，应对状态：下次攻击技能威力翻倍。",
+          "source_key": "skill_000384",
+          "topics": [
+            "应对与打断",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/持续高温"
+      },
+      "legacy_description": "造成魔伤，应对状态：下次攻击技能威力翻倍。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_next_attack_power_double_once",
+          "target": "actor_side",
+          "layers": 1,
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_next_attack_power_double_once"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "against": "defense",
+              "alternate": 100,
+              "field": "light_power",
+              "metric": null,
+              "unit": "permanent_percent_add",
+              "value": 50
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_e11ed8cd3b",
+        "kind": "skill",
+        "name": "放晴",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "light",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "光系技能威力永久+50%，应对防御：改为永久+100%。",
+          "source_key": "skill_000463",
+          "topics": [
+            "应对与打断",
+            "累计与限次",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/放晴"
+      },
+      "legacy_description": "光系技能威力永久+50%，应对防御：改为永久+100%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_light_skill_power_up_persistent",
+          "target": "actor_side",
+          "layers": 10,
+          "condition": "response_defense_success",
+          "timing": "after_damage_or_skill_use"
+        },
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_light_skill_power_up_persistent",
+          "target": "actor_side",
+          "layers": 5,
+          "condition": "not_response_defense_success",
+          "timing": "after_damage_or_skill_use"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_light_skill_power_up_persistent"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "movement",
+              "metric": null,
+              "unit": "movement_lock_turns",
+              "value": 3
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_76271698cf",
+        "kind": "skill",
+        "name": "石锁",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "earth",
+            "energy": 3,
+            "hits": 1,
+            "power": 50,
+            "reduction": null
+          },
+          "description": "造成物伤，敌方获得3回合禁足。",
+          "source_key": "skill_000502",
+          "topics": [
+            "天气与回合"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/石锁"
+      },
+      "legacy_description": "造成物伤，敌方获得3回合禁足。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "enemy_side",
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "effect_id": "effect_switch_lock",
+          "layers": 1,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps.",
+          "remaining_turns": 3
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_switch_lock"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "uses",
+              "metric": null,
+              "response": "attack",
+              "unit": "next_turn_uses_add",
+              "value": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_effcad40dc",
+        "kind": "skill",
+        "name": "电磁偏转",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "defense",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "electric",
+            "energy": 3,
+            "hits": null,
+            "power": null,
+            "reduction": 70
+          },
+          "description": "减伤70%，应对攻击：下回合所选技能使用次数+1。",
+          "source_key": "skill_000605",
+          "topics": [
+            "应对与打断",
+            "天气与回合"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/电磁偏转"
+      },
+      "legacy_description": "减伤70%，应对攻击：下回合所选技能使用次数+1。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "response_attack_success",
+          "timing": "on_skill_use",
+          "effect_id": "effect_skill_use_count_up_switch_clear",
+          "layers": 1,
+          "remaining_uses": 1,
+          "notes": "应对攻击成功：自己获得技能使用次数+1；该状态挂当前精灵，下次使用任意技能后消耗，切换清除。"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_skill_use_count_up_switch_clear"
+      ]
+    }
+  ]
+}

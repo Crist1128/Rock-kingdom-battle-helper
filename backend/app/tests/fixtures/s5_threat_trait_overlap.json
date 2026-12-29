@@ -1,0 +1,151 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "threat_watch_1",
+            "listen": "actor",
+            "operation": "threat_watch",
+            "params": {
+              "field": "speed",
+              "once_per_entry": false,
+              "value": 50
+            },
+            "phase": "turn_start",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0121_5ad350",
+          "rocom_elf_0122_a6371c"
+        ],
+        "id": "trait_skill_000123",
+        "kind": "trait",
+        "name": "预警",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "若敌方技能足够击败自己，回合开始时自己获得速度+50。",
+          "source_key": "skill_000123",
+          "topics": [
+            "先手与速度",
+            "天气与回合",
+            "生命与击败"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/预警"
+      },
+      "legacy_description": "若敌方技能足够击败自己，回合开始时自己获得速度+50。"
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "threat_watch_1",
+            "listen": "actor",
+            "operation": "threat_watch",
+            "params": {
+              "field": "speed",
+              "once_per_entry": false,
+              "value": 50
+            },
+            "phase": "turn_start",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "threat_watch_2",
+            "listen": "actor",
+            "operation": "threat_watch",
+            "params": {
+              "field": "dual_attack",
+              "value": 50
+            },
+            "phase": "turn_start",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0122_709cc9"
+        ],
+        "id": "trait_skill_000229",
+        "kind": "trait",
+        "name": "先知",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "若敌方技能足够击败自己，回合开始时自己获得速度+50，双攻+50%。",
+          "source_key": "skill_000229",
+          "topics": [
+            "先手与速度",
+            "天气与回合",
+            "生命与击败",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/先知"
+      },
+      "legacy_description": "若敌方技能足够击败自己，回合开始时自己获得速度+50，双攻+50%。"
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "threat_watch_1",
+            "listen": "actor",
+            "operation": "threat_watch",
+            "params": {
+              "field": "speed",
+              "once_per_entry": true,
+              "value": 50
+            },
+            "phase": "turn_start",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "threat_watch_2",
+            "listen": "actor",
+            "operation": "threat_watch",
+            "params": {
+              "field": "departure",
+              "once_per_entry": true,
+              "value": 1
+            },
+            "phase": "reaction",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0270_386494",
+          "rocom_elf_0271_016140"
+        ],
+        "id": "trait_skill_000155",
+        "kind": "trait",
+        "name": "哨兵",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "回合开始时若敌方技能足够击败自己，自己获得速度+50，行动后脱离。",
+          "source_key": "skill_000155",
+          "topics": [
+            "先手与速度",
+            "天气与回合",
+            "生命与击败"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/哨兵"
+      },
+      "legacy_description": "回合开始时若敌方技能足够击败自己，自己获得速度+50，行动后脱离。"
+    }
+  ]
+}

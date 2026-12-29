@@ -1,0 +1,39 @@
+{
+  "case": {
+    "candidate": {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 5
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "core_skill_focus_energy",
+      "kind": "skill",
+      "name": "聚能",
+      "pending": [],
+      "source": "app/seed/core_skills.py"
+    },
+    "legacy_description": null,
+    "legacy_operations": [
+      {
+        "operation": "resource_change",
+        "timing": "on_skill_use",
+        "target": "actor_side",
+        "resource_type": "energy",
+        "change_type": "gain",
+        "value_type": "value",
+        "value": 5
+      }
+    ],
+    "legacy_effect_ids": []
+  }
+}

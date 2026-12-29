@@ -1,0 +1,205 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_magic_attack_up_layered",
+              "layers": 7,
+              "when": {
+                "kind": "opponent_defeated"
+              }
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_8a699d734e",
+        "kind": "skill",
+        "name": "坍缩",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "illusion",
+            "energy": 3,
+            "hits": 1,
+            "power": 85,
+            "reduction": null
+          },
+          "description": "造成魔伤，若击败敌方，自己获得魔攻+70%。",
+          "source_key": "skill_000806",
+          "topics": [
+            "生命与击败",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/坍缩"
+      },
+      "legacy_description": "造成魔伤，若击败敌方，自己获得魔攻+70%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_magic_attack_up_layered",
+          "target": "actor_side",
+          "layers": 7,
+          "condition": "target_defeated",
+          "timing": "after_damage",
+          "notes": "击败敌方后自己获得魔攻+70%。",
+          "standardized_from_effect_id": "effect_magic_attack_up_70"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_magic_attack_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "group_change",
+            "listen": "used_slot",
+            "operation": "group_change",
+            "params": {
+              "amount": 2,
+              "group": "elf_negative",
+              "mode": "double"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_c53df4ea0c",
+        "kind": "skill",
+        "name": "落井下毒",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "poison",
+            "energy": 4,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "使敌方精灵减益的层数翻倍。",
+          "source_key": "skill_000619",
+          "topics": [
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/落井下毒"
+      },
+      "legacy_description": "使敌方精灵减益的层数翻倍。",
+      "legacy_operations": [
+        {
+          "op_type": "multiply_layers_by_polarity",
+          "target": "enemy_side",
+          "polarity": "negative",
+          "multiplier": 2,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_poison"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_starfall_mark",
+              "layers": 3
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent_side"
+          },
+          {
+            "element": null,
+            "key": "scale_layers",
+            "listen": "used_slot",
+            "operation": "scale_layers",
+            "params": {
+              "effect_id": "effect_starfall_mark",
+              "multiplier": 2,
+              "response": "defense"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent_side"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_363cccefa9",
+        "kind": "skill",
+        "name": "二律背反",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "illusion",
+            "energy": 4,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得3层星陨印记，应对防御：额外使敌方星陨印记层数翻倍。",
+          "source_key": "skill_000816",
+          "topics": [
+            "应对与打断",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/二律背反"
+      },
+      "legacy_description": "敌方获得3层星陨印记，应对防御：额外使敌方星陨印记层数翻倍。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_starfall_mark",
+          "target": "enemy_side",
+          "layers": 3,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "敌方获得3层星陨印记。"
+        },
+        {
+          "op_type": "multiply_layers",
+          "effect_id": "effect_starfall_mark",
+          "target": "enemy_side",
+          "multiplier": 2,
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "notes": "应对防御成功时额外使敌方星陨印记层数翻倍；条件未知时不自动执行。"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_starfall_mark"
+      ]
+    }
+  ]
+}

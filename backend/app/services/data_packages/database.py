@@ -22,20 +22,28 @@ def revision(db: sqlite3.Connection) -> str:
     return rows[0][0]
 
 
+# 此处只覆盖按顺序追加私有字段的迁移，未知版本仍需精确匹配。
+_REVISIONS = (
+    "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
+    "0013_resonance", "0014_lineup_order", "0015_player_build_bloodline",
+)
+_ADDED_COLUMNS = {
+    "0012_self_build_source": {"battle_elf_state": ("source_build_id",)},
+    "0013_resonance": {
+        "battle": ("self_resonance", "enemy_resonance"),
+        "battle_elf_state": ("bloodline", "leader_form_id"),
+        "team_preset": ("resonance",), "team_preset_slot": ("bloodline",),
+    },
+    "0014_lineup_order": {"battle_elf_state": ("lineup_order",)},
+    "0015_player_build_bloodline": {"player_elf_build": ("bloodline",)},
+}
+
+
 def compatible(current: str, incoming: str) -> bool:
-    # 后续版本只追加本地私有字段，可将较旧备份按缺失字段补空恢复。
-    predecessors = {
-        "0014_lineup_order": {
-            "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
-            "0013_resonance",
-        },
-        "0013_resonance": {
-            "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
-        },
-        "0011_package_versions": {"0010_elf_source_identity"},
-        "0012_self_build_source": {"0010_elf_source_identity", "0011_package_versions"},
-    }
-    return current == incoming or incoming in predecessors.get(current, set())
+    return current == incoming or (
+        current in _REVISIONS and incoming in _REVISIONS
+        and _REVISIONS.index(incoming) < _REVISIONS.index(current)
+    )
 
 
 def check(db: sqlite3.Connection) -> None:
@@ -84,26 +92,11 @@ def restore(db: sqlite3.Connection, path: Path) -> dict:
             query = f'PRAGMA table_info("{table}")'
             cols = {r[1]: (r[2], r[3], r[5]) for r in db.execute(query)}
             expected_cols = cols.copy()
-            if (
-                current in {
-                    "0012_self_build_source", "0013_resonance", "0014_lineup_order",
-                }
-                and incoming in {"0010_elf_source_identity", "0011_package_versions"}
-                and table == "battle_elf_state"
-            ):
-                expected_cols.pop("source_build_id")
-            if current in {"0013_resonance", "0014_lineup_order"} and incoming in {
-                "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
-            }:
-                for name in {
-                    "battle": ("self_resonance", "enemy_resonance"),
-                    "battle_elf_state": ("bloodline", "leader_form_id"),
-                    "team_preset": ("resonance",), "team_preset_slot": ("bloodline",),
-                }.get(table, ()):
-                    expected_cols.pop(name)
-            if current == "0014_lineup_order" and incoming != current:
-                if table == "battle_elf_state":
-                    expected_cols.pop("lineup_order")
+            if current != incoming:
+                start = _REVISIONS.index(incoming) + 1
+                for version in _REVISIONS[start:_REVISIONS.index(current) + 1]:
+                    for name in _ADDED_COLUMNS.get(version, {}).get(table, ()):
+                        expected_cols.pop(name)
             if table in source_tables and expected_cols != {
                 r[1]: (r[2], r[3], r[5]) for r in source.execute(query)
             }:

@@ -27,16 +27,18 @@ export function MagicSelect({ value, label, onChange }: {
   );
 }
 
-export function BloodlineSelect({ value, onChange }: {
+export function BloodlineSelect({ value, onChange, label = "实际血脉", placeholder = "待确认" }: {
   value?: Bloodline | null;
   onChange: (value?: Bloodline) => void;
+  label?: string;
+  placeholder?: string;
 }) {
   return (
     <label className="mt-1 flex min-w-0 flex-1 items-center gap-2 text-xs">
-      <span className="shrink-0">实际血脉</span>
+      <span className="shrink-0">{label}</span>
       <Select className="h-8 min-w-0 px-1 py-0 text-xs" value={value ?? ""}
         onChange={(e) => onChange((e.target.value || undefined) as Bloodline | undefined)}>
-        <option value="">待确认</option>
+        <option value="">{placeholder}</option>
         {bloodlines.map((name) => <option key={name}>{name}</option>)}
       </Select>
     </label>

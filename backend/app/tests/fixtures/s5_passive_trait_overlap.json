@@ -1,0 +1,280 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "passive_stats",
+            "listen": "actor",
+            "operation": "passive_stats",
+            "params": {
+              "rule": {
+                "amount": 10,
+                "metric": "energy",
+                "threshold": 0
+              }
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0049_1e5df3",
+          "rocom_elf_0050_a4096c",
+          "rocom_elf_0051_a63c9d"
+        ],
+        "id": "trait_skill_000016",
+        "kind": "trait",
+        "name": "囤积",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "每有1能量，获得双防+10%。",
+          "source_key": "skill_000016",
+          "topics": [
+            "能量与能耗",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/囤积"
+      },
+      "legacy_description": "每有1能量，获得双防+10%。",
+      "facts": {
+        "actor_energy": 7
+      }
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "passive_stats",
+            "listen": "actor",
+            "operation": "passive_stats",
+            "params": {
+              "rule": {
+                "amount": 80,
+                "metric": "cost_below",
+                "threshold": 4
+              }
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0036_32bb1c",
+          "rocom_elf_0037_78e057",
+          "rocom_elf_0038_21d17a"
+        ],
+        "id": "trait_skill_000019",
+        "kind": "trait",
+        "name": "保守派",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "总技能能耗小于4时，自己获得双防+80%。",
+          "source_key": "skill_000019",
+          "topics": [
+            "能量与能耗",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/保守派"
+      },
+      "legacy_description": "总技能能耗小于4时，自己获得双防+80%。",
+      "facts": {
+        "actor_skill_costs": [
+          0,
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "passive_stats",
+            "listen": "actor",
+            "operation": "passive_stats",
+            "params": {
+              "rule": {
+                "amount": 30,
+                "metric": "allies_defeated",
+                "threshold": 0
+              }
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0131_0f02bd"
+        ],
+        "id": "trait_skill_000059",
+        "kind": "trait",
+        "name": "悲悯",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "己方队伍中每有1只力竭的精灵，自己获得双攻+30%。",
+          "source_key": "skill_000059",
+          "topics": [
+            "生命与击败",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/悲悯"
+      },
+      "legacy_description": "己方队伍中每有1只力竭的精灵，自己获得双攻+30%。",
+      "facts": {
+        "defeated_allies": 2
+      }
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "passive_stats",
+            "listen": "actor",
+            "operation": "passive_stats",
+            "params": {
+              "rule": {
+                "amount": 30,
+                "metric": "all_defeated",
+                "threshold": 0
+              }
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0131_616991"
+        ],
+        "id": "trait_skill_000232",
+        "kind": "trait",
+        "name": "悼亡",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "双方队伍中每有1只力竭的精灵，自己获得双攻+30%。",
+          "source_key": "skill_000232",
+          "topics": [
+            "生命与击败",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/悼亡"
+      },
+      "legacy_description": "双方队伍中每有1只力竭的精灵，自己获得双攻+30%。",
+      "facts": {
+        "defeated_allies": 1,
+        "defeated_opponents": 2
+      }
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "passive_stats",
+            "listen": "actor",
+            "operation": "passive_stats",
+            "params": {
+              "rule": {
+                "amount": 10,
+                "metric": "starfall",
+                "threshold": 0
+              }
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0463_6d274d"
+        ],
+        "id": "trait_skill_000205",
+        "kind": "trait",
+        "name": "宇宙之眼",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "敌方每有1层星陨印记，自己获得物防+10%。",
+          "source_key": "skill_000205",
+          "topics": [
+            "属性与攻防",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/宇宙之眼"
+      },
+      "legacy_description": "敌方每有1层星陨印记，自己获得物防+10%。",
+      "facts": {
+        "opponent_marks": [
+          {
+            "effect_id": "effect_starfall_mark",
+            "layers": 5
+          }
+        ]
+      }
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "passive_stats",
+            "listen": "actor",
+            "operation": "passive_stats",
+            "params": {
+              "rule": {
+                "amount": 20,
+                "metric": "entry_actions",
+                "threshold": 100
+              }
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0048_c3f4d1",
+          "rocom_elf_0048_d55a1d"
+        ],
+        "id": "trait_skill_000222",
+        "kind": "trait",
+        "name": "全神贯注",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "入场时，获得物攻+100%，每次行动后-20%。",
+          "source_key": "skill_000222",
+          "topics": [
+            "入场与离场",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/全神贯注"
+      },
+      "legacy_description": "入场时，获得物攻+100%，每次行动后-20%。",
+      "legacy_operations": [],
+      "legacy_effect_ids": [],
+      "facts": {
+        "entry_actions": 1
+      }
+    }
+  ]
+}

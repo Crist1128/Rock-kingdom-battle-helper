@@ -1,6 +1,6 @@
 """规则预演与能力发现接口的输入输出结构。"""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -49,3 +49,61 @@ class ChoiceRepeatPreviewOut(BaseModel):
 
     status: Literal["planned"] = "planned"
     steps: tuple[ChoiceRepeatStepOut, ...]
+
+
+class SkillChoiceOptionOut(BaseModel):
+    """规则包中的一个可选项，只读返回给局内录入窗口。"""
+
+    id: str = Field(min_length=1, description="选项 ID")
+    label: str = Field(min_length=1, description="选项展示文本")
+    pending: tuple[str, ...] = Field(default=(), description="仍未接入自动结算的效果键")
+
+
+class SkillChoiceOut(BaseModel):
+    """一个技能选择分支及其两个选项。"""
+
+    id: str = Field(min_length=1, description="选择分支 ID")
+    options: tuple[SkillChoiceOptionOut, SkillChoiceOptionOut]
+
+
+class SkillChoicesOut(BaseModel):
+    """指定规则版本下某技能的选择元数据。"""
+
+    status: Literal["available", "none"]
+    skill_id: str
+    season: str
+    version: str
+    fingerprint: str
+    choices: tuple[SkillChoiceOut, ...] = ()
+
+
+class RuleExecutionIn(BaseModel):
+    """显式执行已保存技能事件的规则版本参数。
+
+    ``commit`` 默认为 false。正式对局接入前，维护工具可以先用同一输入查看
+    blockers 和 operations，只有明确提交时才写入状态与资源事件。
+    """
+
+    event_id: str = Field(min_length=1, description="已保存的技能事件 ID")
+    season: str = Field(min_length=1, max_length=64, description="赛季标识")
+    version: str = Field(min_length=1, max_length=64, description="规则版本标识")
+    fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$", description="规则包 SHA-256 指纹")
+    commit: bool = Field(default=False, description="是否实际写入统一状态和资源事件")
+    applied_keys: tuple[str, ...] = Field(default=(), description="已执行决策键，用于幂等重试")
+
+
+class RuleExecutionOut(BaseModel):
+    """规则桥接报告，不把计划结果伪装成已执行结果。"""
+
+    status: str = Field(
+        description="planned 计划、verified 已核对无须重写、blocked 阻断、executed 已执行",
+    )
+    season: str
+    version: str
+    fingerprint: str
+    event_id: str
+    decisions: tuple[dict[str, Any], ...] = Field(description="规划器决策摘要")
+    operations: tuple[dict[str, Any], ...] = Field(description="执行器操作摘要")
+    applied_keys: tuple[str, ...] = Field(description="已记录的幂等决策键")
+    blockers: tuple[str, ...] = Field(description="阻断执行的原因")
+    dry_run: bool = Field(description="是否为只读预演")

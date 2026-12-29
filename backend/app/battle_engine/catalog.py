@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -67,9 +68,38 @@ def version_file(directory: Path, season: str, version: str) -> Path:
     return directory / (digest(encode([season, version])) + ".json")
 
 
+def stored_version_file(directory: Path, season: str, version: str, fingerprint: str) -> Path:
+    """优先使用标准版本路径。兼容只保留了内容指纹文件名的封存包。"""
+    path = version_file(directory, season, version)
+    if path.exists() or not re.fullmatch(r"[0-9a-f]{64}", fingerprint):
+        return path
+    return directory / f"{fingerprint}.json"
+
+
+def _stage_target(directory: Path, season: str, version: str) -> Path:
+    """旧指纹文件也占用版本号，禁止同版本异内容另写一个标准文件。"""
+    target = version_file(directory, season, version)
+    if not target.exists():
+        for path in directory.glob("*.json"):
+            if not re.fullmatch(r"[0-9a-f]{64}", path.stem):
+                continue
+            try:
+                raw = path.read_bytes()
+                data = json.loads(raw)
+            except ValueError:
+                continue
+            if isinstance(data, dict) and (data.get("season"), data.get("version")) == (
+                season, version,
+            ):
+                if compile_rules(raw).fingerprint == path.stem:
+                    return path
+    return target
+
+
 def load_version(directory: Path, season: str, version: str, fingerprint: str) -> Program:
     """重放必须指定旧摘要。不使用当前默认版本兜底。"""
-    program = compile_rules(version_file(directory, season, version).read_bytes())
+    path = stored_version_file(directory, season, version, fingerprint)
+    program = compile_rules(path.read_bytes())
     if (program.rules.season, program.rules.version, program.fingerprint) != (
         season,
         version,
@@ -86,7 +116,7 @@ def stage(raw: bytes, db_path: Path, directory: Path, *, commit: bool = False) -
     with closing(connect(db_path)) as db:
         db.execute("BEGIN")
         errors = check_references(db, program)
-    target = version_file(directory, rules.season, rules.version)
+    target = _stage_target(directory, rules.season, rules.version)
     created = False
     if not errors and commit and not target.exists():
         directory.mkdir(parents=True, exist_ok=True)
@@ -102,7 +132,7 @@ def stage(raw: bytes, db_path: Path, directory: Path, *, commit: bool = False) -
     if exists:
         try:
             load_version(directory, rules.season, rules.version, program.fingerprint)
-        except ValueError as exc:
+        except (ValueError, FileNotFoundError) as exc:
             raise ValueError(
                 f"{rules.season}/{rules.version} 已存在，版本或内容不符，请使用新版本号"
             ) from exc

@@ -230,7 +230,8 @@ def test_new_optional_facts_do_not_change_old_record_summary():
                 "target_poison_immunity", "opponent_action", "choices", "transmission",
                 "rule_facts", "reaction", "lethal_damage", "trait_profile",
                 "pre_damage_effects", "response_progress", "burst_history", "threat_assessment",
-                "grant_sources", "morphed_slots", "buff_gain", "entry_skill_copy"):
+                "step_inheritance", "grant_sources", "morphed_slots", "buff_gain",
+                "entry_skill_copy", "used_slot_position"):
         before.pop(key)
     assert record.decision_digest == digest(encode(dict(
         before=before, decisions=[asdict(d) for d in result.decisions], pending=result.pending,

@@ -598,6 +598,7 @@ CREATE TABLE player_elf_build (
   elf_id TEXT NOT NULL,
   build_name TEXT,
   nature_id TEXT NOT NULL,
+  bloodline TEXT,
 
   individual_hp INTEGER NOT NULL DEFAULT 0,
   individual_physical_attack INTEGER NOT NULL DEFAULT 0,
@@ -632,6 +633,7 @@ CREATE TABLE player_elf_build (
 | `elf_id` | TEXT | 是 | 用户选择 | 精灵 ID。 |
 | `build_name` | TEXT | 否 | 用户输入 | 配置名称，如“高速物攻版”。 |
 | `nature_id` | TEXT | 是 | 用户选择 | 性格 ID。 |
+| `bloodline` | TEXT | 否 | 用户选择 / 系别默认 | 该配置的血脉。空值由服务按精灵本系解析，战斗快照另行保存最终值。 |
 | `individual_hp` | INTEGER | 是 | 用户输入 | 生命个体资质。不存在则 0。 |
 | `individual_physical_attack` | INTEGER | 是 | 用户输入 | 物攻个体资质。 |
 | `individual_physical_defense` | INTEGER | 是 | 用户输入 | 物防个体资质。 |
@@ -657,6 +659,11 @@ CREATE TABLE player_elf_build (
 ```sql
 CREATE INDEX idx_player_elf_build_elf ON player_elf_build(elf_id);
 ```
+
+迁移 `0015_player_build_bloodline` 为配置表新增可空 `bloodline` 列，并为已有配置按
+精灵图鉴系别顺序回填首个可识别本系，无法识别时回填“普通”。阵容槽位仍可保存
+独立覆盖值；己方槽位未指定覆盖时使用配置血脉。旧个人备份恢复时，缺少此列的
+`player_elf_build` 行会以空值兼容，接口读取时再按精灵系别解析默认值。
 
 ---
 

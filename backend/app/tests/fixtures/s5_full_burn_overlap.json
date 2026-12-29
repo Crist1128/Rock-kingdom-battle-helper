@@ -1,0 +1,54 @@
+{
+  "definition": {
+    "branches": [
+      {
+        "element": null,
+        "key": "scale_layers_1",
+        "listen": "used_slot",
+        "operation": "scale_layers",
+        "params": {
+          "effect_id": "effect_burn",
+          "multiplier": 2
+        },
+        "phase": "after_use",
+        "revision": 1,
+        "target": "opponent"
+      },
+      {
+        "element": null,
+        "key": "settle_status_2",
+        "listen": "used_slot",
+        "operation": "settle_status",
+        "params": {
+          "effect_id": "effect_burn"
+        },
+        "phase": "after_use",
+        "revision": 1,
+        "target": "opponent"
+      }
+    ],
+    "elf_ids": [],
+    "id": "rocom_skill_5196ddfc69",
+    "kind": "skill",
+    "name": "充分燃烧",
+    "pending": [],
+    "provenance": {
+      "basis": {
+        "category": "status",
+        "dedication_affected": false,
+        "dynamic_power_rule": null,
+        "element": "fire",
+        "energy": 3,
+        "hits": null,
+        "power": null,
+        "reduction": null
+      },
+      "description": "使敌方身上的灼烧翻倍，并触发1次灼烧伤害。",
+      "source_key": "skill_000390",
+      "topics": [
+        "状态与印记"
+      ]
+    },
+    "source": "https://wiki.biligame.com/nrc/充分燃烧"
+  }
+}

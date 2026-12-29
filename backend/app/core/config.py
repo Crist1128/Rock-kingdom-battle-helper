@@ -7,6 +7,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -61,6 +62,11 @@ class Settings(BaseSettings):
     app_name: str = "Rock PVP Helper API"  # 应用名称
     app_env: str = "local"  # 应用环境，默认为本地环境
     debug: bool = True  # 调试模式开关，默认开启
+    battle_rule_groups: tuple[
+        Literal["dedication", "support", "choice", "basic", "charge"], ...
+    ] = (
+        "dedication", "support", "choice", "basic", "charge",
+    )
 
     # 数据库配置
     database_url: str = _sqlite_url_from_path(

@@ -40,6 +40,9 @@ dev = [
 where = ["."]
 include = ["app*"]
 
+[tool.setuptools.package-data]
+"app.battle_engine" = ["rules_s5/*.json"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

@@ -35,6 +35,7 @@ from app.schemas.battle import (
     LineupInput,
     RuntimeFormChangeInput,
     SelfBuildChangeInput,
+    SkillPreviewInput,
     SkillSlotRuntimeUpdateInput,
     StepChoiceInput,
     SwitchElfInput,
@@ -994,6 +995,27 @@ def test_battle_state_enriches_carried_skill_slots_with_power_preview(
         assert damage_preview["current_target"]["elf_id"] == "elf_enemy"
         assert damage_preview["current_target"]["damage_value"] == 224
         assert damage_preview["current_target"]["damage_percent"] == 44.8
+
+        # 同一招在对手侧未确认，试算仍应完整应用双方的状态与固定连击。
+        enemy_trial = SkillPreviewInput(side="enemy", elf_id="elf_enemy", skill_id="skill_attack")
+        trial = service.preview_skill(battle.battle_id, enemy_trial)
+        assert trial["slot_kind"] == "preview" and trial["is_virtual"]
+        assert trial["damage_preview"] == recommended_slots[0]["damage_preview"]
+        own_trial = SkillPreviewInput(side="self", elf_id="elf_self", skill_id="skill_attack")
+        trial = service.preview_skill(battle.battle_id, own_trial)
+        assert trial["damage_preview"] == damage_preview
+        assert trial["power_preview"] == first_slot["power_preview"]
+        adjusted = service.preview_skill(
+            battle.battle_id, own_trial.model_copy(update={"power": 90}),
+        )
+        assert adjusted["damage_preview"]["current_target"]["damage_value"] > 224
+        assert len(adjusted["damage_preview"]["targets"]) == 2
+        with pytest.raises(ValueError, match="上场精灵"):
+            service.preview_skill(battle.battle_id, own_trial.model_copy(update={"side": "enemy"}))
+        with pytest.raises(LookupError):
+            service.preview_skill(battle.battle_id, own_trial.model_copy(update={"skill_id": "x"}))
+        assert not session.dirty and not session.new
+        assert service.get_state(battle).skill_slots == state.skill_slots
 
         damage_result = DamageEventService(session).create_damage_event(
             "battle_slot_preview",
@@ -2022,6 +2044,33 @@ def test_entry_turn_replay_and_inherited_burst(session_factory: sessionmaker[Ses
         assert capture_event_use(session, after).conditions.entry == returned.conditions.entry
         assert preview("skill_attack")["power_preview"]["multipliers"]["stat_stage"] == "1"
 
+        # 正式事件可以在换宠后按其冻结的阵营历史核对，执行桥接不再扣能。
+        from app.battle_engine.compiler import compile_rules
+        from app.services.data_packages.archive import encode
+        from app.services.rule_execution_service import RuleExecutionService
+        from app.tests.test_burst_history_and_threat import burst_program
+
+        data = burst_program().rules.payload()
+        data["definitions"][0]["id"] = storm
+        program = compile_rules(encode(data))
+        saved = capture_event_use(session, after, program)
+        assert saved.burst_history.complete
+        assert [f.source_id for f in saved.burst_history.effects] == ["pulse"]
+        bridge = RuleExecutionService(session)
+        assert bridge.preview_saved_skill_event(pulse, program).status == "verified"
+        before = (actor.energy, after.snapshot_id, after.payload_json)
+        assert bridge.preview_saved_skill_event(after, program).status == "verified"
+        assert bridge.execute_saved_skill_event(after, program).status == "verified"
+        assert before == (actor.energy, after.snapshot_id, after.payload_json)
+        partial = compile_rules(encode({**data, "definitions": data["definitions"][1:]}))
+        assert bridge.preview_saved_skill_event(after, partial).status == "blocked"
+        partial = compile_rules(encode({**data, "definitions": data["definitions"][:1]}))
+        assert bridge.preview_saved_skill_event(pulse, partial).status == "blocked"
+        changed = loads_json(after.payload_json, {})
+        changed["skill_runtime"]["burst_inheritance"]["power_add"] += 10
+        after.payload_json = dumps_json(changed)
+        assert bridge.execute_saved_skill_event(after, program).status == "blocked"
+
 
 def test_automatic_returns_and_step_choices(session_factory: sessionmaker[Session]) -> None:
     """重启和过载分别返场。踏雷逐招确认，继承不作为新迸发再入库。"""
@@ -2118,6 +2167,8 @@ def test_automatic_returns_and_step_choices(session_factory: sessionmaker[Sessio
 
         power = "skill:zap:power:20"
         cost = "trait:超负荷:opponent_energy_cost:1"
+        assert bonus["eligible_skill_ids"] == ["light", "entry_power", "zap"]
+        assert slot("light")["power_preview"]["burst_inheritance"]["step"]["pending"]
         assert slot("light")["power_preview"]["effective_display_power"] == 50
         with pytest.raises(ValueError):
             choose("step", power)
@@ -2126,9 +2177,42 @@ def test_automatic_returns_and_step_choices(session_factory: sessionmaker[Sessio
         choose("light", power)
         choose("entry_power", cost)
         assert slot("light")["power_preview"]["effective_display_power"] == 70
+        choice_id = slot("light")["power_preview"]["burst_inheritance"]["step"]["choice_event_id"]
+        from app.services.event_dependency_service import EventDependencies
+
+        deps = EventDependencies.load(session, "cycle")
+        assert choice_id in deps.descendants([bonus["entry_id"]])
         assert slot("entry_power")["power_preview"]["burst_inheritance"]["power_add"] == 0
+        from app.battle_engine.compiler import compile_rules
+        from app.services.data_packages.archive import encode
+        from app.services.rule_execution_service import RuleExecutionService
+        from app.tests.test_supplement_rules import candidate
+
+        data = candidate("造成魔伤。", category="magic").rules.payload()
+        data["definitions"][0]["id"] = "light"
+        for key, text, trait in [
+            ("zap", "造成魔伤，迸发：本次技能威力+20。", False),
+            ("overload_trait", "攻击技能获得迸发：敌方获得全技能能耗+1。", True),
+        ]:
+            row = candidate(text, trait=trait, category="magic").rules.payload()["definitions"][0]
+            row["id"] = key
+            if trait:
+                row.update(name="超负荷", elf_ids=["elf_self"])
+            data["definitions"].append(row)
+        program = compile_rules(encode(data))
+        bridge = RuleExecutionService(session)
+        manual = cast("light")["skill_runtime"]
+        original = session.get(BattleEvent, manual["rule_input"]["action_id"])
         choose("light", None)
         assert slot("light")["power_preview"]["effective_display_power"] == 50
+        frozen = capture_event_use(session, original, program).step_inheritance
+        assert frozen.choice_event_id == choice_id and frozen.history.complete
+        assert [f.value for f in frozen.history.effects] == [20]
+        manual_rules = compile_rules(encode({**data, "definitions": data["definitions"][:2]}))
+        assert bridge.execute_saved_skill_event(original, manual_rules).status == "verified"
+        unconfirmed = cast("light")["skill_runtime"]
+        pending = session.get(BattleEvent, unconfirmed["rule_input"]["action_id"])
+        assert bridge.preview_saved_skill_event(pending, program).status == "blocked"
         assert "burst_trigger_event_id" not in cast("entry_power")
         assert slot("other")["effective_energy_cost"] == 4
         assert not end()
@@ -2136,9 +2220,19 @@ def test_automatic_returns_and_step_choices(session_factory: sessionmaker[Sessio
             choose("entry_power", power)
         cast("step", response_defense_success=True)
         end()
+        extra = service.preview_skill("cycle", SkillPreviewInput(
+            side="self", elf_id="elf_self", skill_id="force",
+        ))
+        assert extra["power_preview"]["effective_display_power"] == 50
+        assert "step" not in extra["power_preview"]["burst_inheritance"]
         assert slot("light")["power_preview"]["effective_display_power"] == 70
         assert slot("zap")["power_preview"]["effective_display_power"] == 70
-        assert cast("light")["skill_runtime"]["effective_energy_cost"] == 2
+        all_used = cast("light")["skill_runtime"]
+        assert all_used["effective_energy_cost"] == 2
+        assert all_used["burst_opponent_cost"] == 1
+        original = session.get(BattleEvent, all_used["rule_input"]["action_id"])
+        inherited = capture_event_use(session, original, program).step_inheritance
+        assert inherited.history.complete and len(inherited.history.effects) == 2
         assert slot("other")["effective_energy_cost"] == 5
         end()
         assert "pending_next_switch_in" not in cast("force", response_status_success=True)

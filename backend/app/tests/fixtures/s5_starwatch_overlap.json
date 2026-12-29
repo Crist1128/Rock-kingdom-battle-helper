@@ -1,0 +1,38 @@
+{
+  "definition": {
+    "branches": [
+      {
+        "element": null,
+        "key": "lifecycle_value_1",
+        "listen": "actor",
+        "operation": "lifecycle_value",
+        "params": {
+          "field": "starfall",
+          "unit": "half_starfall_consumption",
+          "value": 1
+        },
+        "phase": "on_use",
+        "revision": 1,
+        "target": "actor"
+      }
+    ],
+    "elf_ids": [
+      "rocom_elf_0345_c884ee",
+      "rocom_elf_0346_479da9",
+      "rocom_elf_0347_b1b245"
+    ],
+    "id": "trait_skill_000112",
+    "kind": "trait",
+    "name": "守望星",
+    "pending": [],
+    "provenance": {
+      "basis": null,
+      "description": "触发星陨印记时仅消耗一半层数，仍造成满层伤害。",
+      "source_key": "skill_000112",
+      "topics": [
+        "状态与印记"
+      ]
+    },
+    "source": "https://wiki.biligame.com/nrc/守望星"
+  }
+}

@@ -457,6 +457,7 @@ class EventReplayService:
                     changed = True
             return changed
         # 按原执行顺序读取已结算的值。只恢复原技能，避免串到借用或交换后的槽位。
+        changed = False
         groups = []
         if event.event_type == BattleEventType.TURN_END:
             groups.append((payload.get("end_turn_skill_runtime_results"), None, None))
@@ -481,11 +482,27 @@ class EventReplayService:
             ):
                 groups.append((payload.get("confirmed_defeat_growth"), None, None))
             groups.append((payload.get("damage_taken_runtime_listener_results"), None, None))
+            # 奉献成长与显式执行的技能槽变化只按当时结果恢复，不能再次运行规则。
+            for result in [
+                *payload.get("dedication_results", []),
+                *(payload.get("rule_execution") or {}).get("results", []),
+            ]:
+                if result.get("operation") != "modify_skill_slots":
+                    continue
+                for change in result.get("changed", []):
+                    slot = skill_slot_by_id.get(change["slot_id"])
+                    if not slot or slot.skill_id != change["skill_id"]:
+                        continue
+                    for name, field in (("energy", "current_energy_cost"),
+                                        ("power", "current_power"),
+                                        ("cooldown", "cooldown_remaining")):
+                        if change.get(name + "_before") != change.get(name + "_after"):
+                            setattr(slot, field, change[name + "_after"])
+                            changed = True
             groups.append(([
                 item for item in payload.get("post_damage_effect_operation_results") or []
                 if isinstance(item, dict) and item.get("defense_response_event_id")
             ], None, None))
-        changed = False
         for items, source_slot, source_skill in groups:
             if not isinstance(items, list):
                 continue
@@ -876,7 +893,9 @@ class EventReplayService:
     @staticmethod
     def _event_has_runtime_handler(event: BattleEvent) -> bool:
         if (event.event_type == BattleEventType.EFFECT_TRIGGER
-                and loads_json(event.payload_json, {}).get("trigger_type") == "threat_watch"):
+                and loads_json(event.payload_json, {}).get("trigger_type") in {
+                    "threat_watch", "step_choice", "burst",
+                }):
             return True
         return event.event_type in {
             BattleEventType.SWITCH_ELF.value,

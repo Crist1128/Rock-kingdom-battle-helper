@@ -65,6 +65,46 @@ def test_trial_reference_failure_has_no_writes(trial_source):
     assert database.read_bytes() == original
 
 
+def test_trial_rehearses_dedication_without_modifying_source(tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+
+    from app.data_pipeline.effects.importer import import_effect_definitions
+    from app.db.base import Base
+    from app.models.static import SkillDefinition
+    from app.tests.test_core_default_skill import _seed_static_rules
+    from app.tests.test_dedication_service import _effect_row
+
+    database = tmp_path / "source.db"
+    engine = create_engine("sqlite:///" + database.as_posix())
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        _seed_static_rules(session)
+        import_effect_definitions(session, [_effect_row("power")])
+        skill = session.get(SkillDefinition, "skill_attack")
+        skill.raw_description = "造成物伤，己方队伍获得1次奉献：威力+20。"
+        session.commit()
+    engine.dispose()
+    original = database.read_bytes()
+    package = dict(format_version="battle-rules/1", season="T", version="trial.2",
+                   definitions=[dict(
+                       id="skill_attack", name="测试攻击", kind="skill", source="test",
+                       branches=[dict(key="gain", phase="after_use", target="actor_side",
+                                      operation="dedication_gain", revision=1,
+                                      params=dict(kinds=["power"], layers=1))],
+                   )])
+    report = trial(json.dumps(package).encode(), database, mechanisms=True)
+    assert not report["errors"] and not report["activated"]
+    assert report["summary"]["duplicate_risks"] == 0
+    assert report["summary"]["description_differences"] == 0
+    assert report["definitions"][0]["description_matches"] is None
+    assert report["rehearsal"]["rollback_verified"]
+    case, = report["rehearsal"]["cases"]
+    assert case["combined_status"] == "verified" and case["status"] == "matched"
+    assert case["idempotent"] and case["replay_verified"] and case["void_verified"]
+    assert database.read_bytes() == original
+
+
 def test_trial_unknown_power_never_replaces_static_power(trial_source):
     database, package = trial_source
     package["definitions"][0]["provenance"]["basis"].update(power=None, energy=1)

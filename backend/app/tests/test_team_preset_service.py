@@ -46,7 +46,8 @@ def test_create_self_team_preset_with_build_slots(
                 side_usage="self",
                 source_type="custom",
                 slots=[
-                    {"slot_index": 0, "elf_id": "elf_alpha", "build_id": "build_alpha"},
+                    {"slot_index": 0, "elf_id": "elf_alpha", "build_id": "build_alpha",
+                     "bloodline": "火"},
                     {"slot_index": 1, "elf_id": "elf_beta", "build_id": "build_beta"},
                 ],
             )
@@ -57,6 +58,7 @@ def test_create_self_team_preset_with_build_slots(
         assert [slot.slot_index for slot in result.slots] == [0, 1]
         assert result.slots[0].elf_name == "甲"
         assert result.slots[0].build_name == "甲配置"
+        assert result.slots[0].bloodline == "火"
 
 
 def test_create_enemy_popular_team_without_build_id(

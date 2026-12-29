@@ -24,12 +24,18 @@ class EventDependencies:
             # action_event_id 包含人工关联的补录伤害，撤销原行动时也须撤销。
             if event.event_type in {"skill_use", "damage", "combo_damage"}:
                 self._link(event.event_id, data.get("action_event_id"))
+                runtime = data.get("skill_runtime")
+                charge = runtime.get("charge") if isinstance(runtime, dict) else None
+                if isinstance(charge, dict) and charge.get("phase") == "charge_released":
+                    self._link(event.event_id, charge.get("preparation_event_id"))
             for key in ("induction_source", "photosynthesis_source", "trigger_battle_event_id"):
                 self._link(event.event_id, data.get(key))
             if event.event_type == "effect_trigger" and data.get("trigger_type") == "threat_watch":
                 self._link(event.event_id, data.get("entry_source_event_id"))
             if event.event_type == "effect_trigger" and data.get("trigger_type") == "burst":
                 self._link(event.event_id, data.get("source_event_id"))
+            if event.event_type == "effect_trigger" and data.get("trigger_type") == "step_choice":
+                self._link(event.event_id, data.get("entry_id"))
             if event.event_type == "switch_elf" and data.get("turn_end_event_id"):
                 self._link(event.event_id, data["turn_end_event_id"])
                 sources = data.get("return_sources")

@@ -9,6 +9,7 @@ import type {
   BattlePurgePlanOut,
   BattlePurgeResultOut,
   BattleReplayResult,
+  BattleSkillSlotDict,
   BattleStateOut,
   ResonanceInput,
   BattleTimelineTurnOut,
@@ -63,13 +64,16 @@ import type {
   RuleSkillCatalog,
   RuleTuningResult,
   RuleVersion,
+  RulePreviewVersion,
   RuntimeFormChangeInput,
   SelfBuildChangeInput,
   SkillDefinitionOut,
   SkillSlotRuntimeUpdateInput,
+  SkillPreviewInput,
   SkillRuleCapabilityAuditOut,
   SkillRuleManualUpdate,
   SkillRuleReviewOut,
+  SkillChoicesOut,
   SkillUseEventCreate,
   StepChoiceInput,
   ThreatConfirmationInput,
@@ -190,15 +194,23 @@ export const api = {
         body: JSON.stringify({ ...draft, preview_token: previewToken }),
       }),
   },
-  health: () => request<{ status: string }>("/health"),
 
   rulePreview: {
+    liveChoices: () => request<SkillChoicesOut[]>("/rule-preview/live-choices"),
+    versions: () => request<RulePreviewVersion[]>("/rule-preview/versions"),
+    skillChoices: (skillId: string, version: RulePreviewVersion) =>
+      request<SkillChoicesOut>(`/rule-preview/skill-choices/${encodeURIComponent(skillId)}${qs({
+        season: version.season,
+        version: version.version,
+        fingerprint: version.fingerprint,
+      })}`),
     transmission: (payload: TransmissionSnapshot) =>
       request<TransmissionPreviewOut>("/rule-preview/transmission", {
         method: "POST",
         body: JSON.stringify(payload),
       }),
   },
+  health: () => request<{ status: string }>("/health"),
 
   recognition: {
     enemyLineup: (file: File, topK = 2, includeDebug = true, slotBoxes?: RecognitionBoxOut[]) => {
@@ -324,6 +336,10 @@ export const api = {
       request<BattleOut>("/battles", { method: "POST", body: JSON.stringify(payload) }),
     get: (battleId: string) => request<BattleOut>(`/battles/${battleId}`),
     state: (battleId: string) => request<BattleStateOut>(`/battles/${battleId}/state`),
+    previewSkill: (battleId: string, payload: SkillPreviewInput, signal?: AbortSignal) =>
+      request<BattleSkillSlotDict>(`/battles/${battleId}/skill-preview`, {
+        method: "POST", body: JSON.stringify(payload), signal,
+      }),
     setupLineup: (battleId: string, payload: LineupInput) =>
       request<LineupOut>(`/battles/${battleId}/lineup`, { method: "POST", body: JSON.stringify(payload) }),
     start: (battleId: string, payload: StartBattleInput) =>

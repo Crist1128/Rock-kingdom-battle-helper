@@ -118,6 +118,28 @@ def test_tuning_preview_save_replay(setup):
     assert path.read_bytes() == before
 
 
+def test_tune_negative_burst_without_reversing_direction(setup):
+    client, request, path, folder = setup
+    data = _attack("造成魔伤，迸发：本技能能耗-2。").rules.payload()
+    data["version"] = "burst"
+    result = stage(encode(data), path, folder, commit=True)
+    request.update(
+        base_version="burst", base_fingerprint=result["fingerprint"],
+        changes=[dict(skill_id="attack", branch="burst_energy", field="delta",
+                      before=-2, after=-1)],
+    )
+    preview = client.post(ROOT + "/preview", json=request).json()
+    assert preview["differences"][0]["label"] == "迸发 · 能耗修正"
+    saved = client.post(ROOT + "/save", json={
+        **request, "preview_token": preview["preview_token"],
+    }).json()
+    new = load_version(folder, "S6", "patch.1", saved["fingerprint"])
+    assert new.branches[0].mechanism.delta == -1
+    for invalid in (0, 1, -100):
+        request["changes"][0]["after"] = invalid
+        assert client.post(ROOT + "/preview", json=request).status_code == 409
+
+
 def test_tuning_maintenance_is_local(setup):
     client, request, _, _ = setup
     for headers in ({"X-Admin-Token": "wrong"}, {"X-Forwarded-For": "192.0.2.1"}):
@@ -182,6 +204,9 @@ def test_response_replaces_instead_of_adding():
         ("timed_cost", {"amount": 2, "turns": 3}, ["amount", "turns"]),
         ("mark_healing", {"percent": 10}, ["percent"]),
         ("turn_reward", {"layers": 5}, ["layers"]),
+        ("conditional_modifier", {"field": "power", "mode": "subtract", "value": 5}, ["value"]),
+        ("current_attack", {"field": "power", "mode": "set", "value": 140}, ["value"]),
+        ("burst_use_count", {"delta": 1}, ["delta"]),
     ],
 )
 def test_extended_tuning_only_exposes_declared_numeric_fields(operation, params, expected):
@@ -199,4 +224,5 @@ def test_extended_tuning_only_exposes_declared_numeric_fields(operation, params,
     fields = _branch_fields(branch, {})
     assert [item.field for item in fields] == expected
     assert all(item.value == params[item.field] and item.minimum == 1 for item in fields)
+    assert all(item.value <= item.maximum for item in fields)
     assert _branch_fields(branch.model_copy(update={"revision": 2}), {}) == []

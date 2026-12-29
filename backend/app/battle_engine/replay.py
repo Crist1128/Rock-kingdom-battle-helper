@@ -52,9 +52,10 @@ def _summary(result: Plan) -> str:
     if before.get("transmission") is None:
         # 传动快照新增前的预演记录不含 transmission。
         before.pop("transmission", None)
-    for field in ("rule_facts", "reaction", "lethal_damage", "trait_profile", "response_progress",
-                  "burst_history", "threat_assessment", "grant_sources", "buff_gain",
-                  "entry_skill_copy"):
+    for field in ("used_slot_position", "rule_facts", "reaction", "lethal_damage",
+                  "trait_profile", "response_progress",
+                  "burst_history", "step_inheritance", "threat_assessment", "grant_sources",
+                  "buff_gain", "entry_skill_copy"):
         if before.get(field) is None:
             before.pop(field, None)
     if not before.get("morphed_slots"):

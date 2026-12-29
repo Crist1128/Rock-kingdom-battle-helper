@@ -11,7 +11,7 @@ const fieldKey = (id: string, p: Pick<RuleParameter, "branch" | "field">) =>
   [id, p.branch, p.field].join("/");
 const validKey = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/;
 const invalidValue = (p: RuleParameter, value: string) =>
-  !/^\d+$/.test(value) || Number(value) < p.minimum || Number(value) > p.maximum;
+  !/^-?\d+$/.test(value) || Number(value) < p.minimum || Number(value) > p.maximum;
 
 export default function RuleTuningPanel({ adminToken }: { adminToken: string }) {
   const [selected, setSelected] = useState("");

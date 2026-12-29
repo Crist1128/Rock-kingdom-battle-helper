@@ -5,7 +5,11 @@ import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
 import type { BattleSkillSlotDict } from "@/types/api";
 
-export function SkillPowerEditor({ slot, onClose }: { slot: BattleSkillSlotDict; onClose: () => void }) {
+export function SkillPowerEditor({ slot, onClose, onPreviewPower }: {
+  slot: BattleSkillSlotDict;
+  onClose: () => void;
+  onPreviewPower?: (power: number | null) => void;
+}) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(() => String(slot.current_power ?? slot.static_base_power ?? ""));
   const update = useMutation({
@@ -22,6 +26,14 @@ export function SkillPowerEditor({ slot, onClose }: { slot: BattleSkillSlotDict;
       onClose();
     },
   });
+  const apply = (power: number | null) => {
+    if (slot.slot_kind === "preview") {
+      onPreviewPower?.(power);
+      onClose();
+    } else {
+      update.mutate(power);
+    }
+  };
   return (
     <form className="space-y-1 border-t bg-primary/5 p-1.5 motion-safe:animate-fade-in-up"
       noValidate
@@ -32,7 +44,7 @@ export function SkillPowerEditor({ slot, onClose }: { slot: BattleSkillSlotDict;
         event.preventDefault();
         if (update.isPending || !draft.trim()) return;
         const power = Math.trunc(Number(draft));
-        if (Number.isFinite(power)) update.mutate(Math.max(0, Math.min(999, power)));
+        if (Number.isFinite(power)) apply(Math.max(0, Math.min(999, power)));
       }}>
       <Input
         aria-label="技能威力"
@@ -47,10 +59,12 @@ export function SkillPowerEditor({ slot, onClose }: { slot: BattleSkillSlotDict;
         onChange={(event) => setDraft(event.target.value)}
       />
       <div className="grid grid-cols-2 gap-1">
-        <Button type="submit" size="sm" className="h-7 px-0" disabled={update.isPending || !draft.trim()}>保存</Button>
+        <Button type="submit" size="sm" className="h-7 px-0" disabled={update.isPending || !draft.trim()}>
+          {slot.slot_kind === "preview" ? "试算" : "保存"}
+        </Button>
         <Button type="button" size="sm" variant="outline" className="h-7 px-0"
           disabled={update.isPending || slot.current_power == null}
-          onClick={() => update.mutate(null)}>清除</Button>
+          onClick={() => apply(null)}>清除</Button>
       </div>
       {update.error && <div className="text-[11px] text-destructive">保存失败：{update.error.message}</div>}
     </form>

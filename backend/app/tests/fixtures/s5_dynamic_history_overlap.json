@@ -1,0 +1,61 @@
+{
+  "case": {
+    "candidate": {
+      "branches": [
+        {
+          "element": null,
+          "key": "history_layers_1",
+          "listen": "used_slot",
+          "operation": "history_layers",
+          "params": {
+            "base": 2,
+            "effect_id": "effect_starfall_mark",
+            "per_use": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_4935446a57",
+      "kind": "skill",
+      "name": "超新星馈赠",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得2层星陨印记，每使用1次，赋予的星陨印记层数永久+1。",
+        "source_key": "skill_000814",
+        "topics": [
+          "累计与限次",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/超新星馈赠"
+    },
+    "legacy_description": "敌方获得2层星陨印记，每使用1次，赋予的星陨印记层数永久+1。",
+    "legacy_operations": [
+      {
+        "op_type": "apply_effect",
+        "target": "enemy_side",
+        "condition": "always",
+        "timing": "on_skill_use",
+        "effect_id": "effect_starfall_mark",
+        "layers": 2,
+        "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+      }
+    ],
+    "legacy_effect_ids": [
+      "effect_starfall_mark"
+    ]
+  }
+}

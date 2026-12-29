@@ -5,17 +5,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { MagicSelect, BloodlineSelect, magicNames } from "@/components/battle/ResonancePanel";
-import type { Bloodline, ResonanceMagic } from "@/types/api";
+import { NatureModifiers, SelfNaturePicker } from "@/components/battle/SelfNaturePicker";
+import { EMPTY_TALENTS, STAT_KEYS, TalentGrid } from "@/components/battle/TalentGrid";
+import { bloodlines, type Bloodline, type ResonanceMagic } from "@/types/api";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
 import { SkillIcon } from "@/components/SkillIcon";
+import { ElementTypeChip } from "@/components/ElementTypeChip";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
 import { StatGrid } from "@/components/StatGrid";
-import { compactId, elementTypeNames, elfElementTypes, parseElementTypes, safeJsonParse, statName } from "@/lib/utils";
+import { canonicalElementType, compactId, elementTypeNames, elfElementTypes, parseElementTypes, safeJsonParse, statName } from "@/lib/utils";
 import { useConfirm } from "@/components/ui/confirm";
 import type {
-  IndividualTalentInput,
   PlayerElfBuildCreate,
   PlayerElfBuildOut,
   SkillDefinitionOut,
@@ -23,8 +25,22 @@ import type {
   TeamPresetOut,
 } from "@/types/api";
 
-const statKeys = ["hp", "physical_attack", "physical_defense", "magic_attack", "magic_defense", "speed"] as const;
-const emptyTalents: IndividualTalentInput = { hp: 0, physical_attack: 0, physical_defense: 0, magic_attack: 0, magic_defense: 0, speed: 0 };
+const elementBloodlines = new Map(bloodlines
+  .filter((line) => line !== "首领" && line !== "污染")
+  .map((line) => [canonicalElementType(line), line]));
+
+function defaultBloodlineForElf(elementTypesJson?: string | null): Bloodline {
+  for (const name of parseElementTypes(elementTypesJson)) {
+    const line = elementBloodlines.get(canonicalElementType(name.toLowerCase()));
+    if (line) return line;
+  }
+  return "普通";
+}
+
+function BloodlineIcon({ line }: { line: Bloodline }) {
+  return line && line !== "首领" && line !== "污染"
+    ? <ElementTypeChip key={line} type={line} showName={false} /> : null;
+}
 
 export function PlayerBuildsPage() {
   const queryClient = useQueryClient();
@@ -41,7 +57,7 @@ export function PlayerBuildsPage() {
   const [form, setForm] = useState<PlayerElfBuildCreate>({
     elf_id: "",
     nature_id: "",
-    individual_talent_distribution: emptyTalents,
+    individual_talent_distribution: EMPTY_TALENTS,
     skill_ids: [],
     build_name: "",
     is_default: false,
@@ -72,9 +88,14 @@ export function PlayerBuildsPage() {
   const natureMap = useMemo(() => new Map((natures.data ?? []).map((nature) => [nature.nature_id, nature])), [natures.data]);
 
   const selectedElf = selectedElfQuery.data;
+  const nativeLine = defaultBloodlineForElf(selectedElf?.element_types_json);
 
   const mutation = useMutation({
-    mutationFn: () => editingBuildId ? api.playerBuilds.update(editingBuildId, form) : api.playerBuilds.create(form),
+    mutationFn: () => {
+      const payload = { ...form, bloodline: form.bloodline ?? (selectedElf ? nativeLine : null) };
+      return editingBuildId ? api.playerBuilds.update(editingBuildId, payload) : api.playerBuilds.create(payload);
+    },
+    onError: (error) => setValidationError(error.message || "保存配置失败"),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["player-builds"] });
       resetForm();
@@ -101,7 +122,7 @@ export function PlayerBuildsPage() {
     setEditingBuildId(null);
     setDeleteError(null);
     setValidationError(null);
-    setForm({ elf_id: "", nature_id: "", individual_talent_distribution: emptyTalents, skill_ids: [], build_name: "", is_default: false, notes: "" });
+    setForm({ elf_id: "", nature_id: "", bloodline: undefined, individual_talent_distribution: EMPTY_TALENTS, skill_ids: [], build_name: "", is_default: false, notes: "" });
   };
 
   const scrollToSection = (target: RefObject<HTMLDivElement | null>, message: string) => {
@@ -118,7 +139,7 @@ export function PlayerBuildsPage() {
       scrollToSection(natureSectionRef, "请先选择性格。页面已自动定位到性格选择区域。");
       return false;
     }
-    const invalidTalent = statKeys.find((key) => {
+    const invalidTalent = STAT_KEYS.find((key) => {
       const value = form.individual_talent_distribution[key];
       return !Number.isFinite(value) || value < 0 || value > 10;
     });
@@ -209,7 +230,15 @@ export function PlayerBuildsPage() {
                           {build.is_default ? <Badge>默认</Badge> : null}
                         </div>
                         <div className="mt-1 truncate text-sm text-muted-foreground">{elfName}{buildElementTypes.length > 0 ? ` · ${elementTypeNames(buildElementTypes)}` : ""}</div>
-                        <div className="mt-1 text-xs text-muted-foreground">性格：{nature?.nature_name ?? compactId(build.nature_id)}</div>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1">
+                            <BloodlineIcon line={build.bloodline} />{build.bloodline}血脉
+                          </span>
+                          <span className="inline-flex flex-wrap items-center gap-x-2">
+                            {nature?.nature_name ?? compactId(build.nature_id)}
+                            {nature && <NatureModifiers nature={nature} />}
+                          </span>
+                        </div>
                         <div className="mt-1 text-xs text-muted-foreground">{compactId(build.build_id)}</div>
                       </div>
                     </div>
@@ -222,7 +251,11 @@ export function PlayerBuildsPage() {
                         setForm({
                           elf_id: build.elf_id,
                           nature_id: build.nature_id,
-                          individual_talent_distribution: safeJsonParse(build.individual_talent_distribution_json, emptyTalents),
+                          bloodline: build.bloodline,
+                          individual_talent_distribution: {
+                            ...EMPTY_TALENTS,
+                            ...safeJsonParse(build.individual_talent_distribution_json, EMPTY_TALENTS),
+                          },
                           skill_ids: [...build.skill_ids],
                           build_name: build.build_name ?? "",
                           is_default: build.is_default,
@@ -270,46 +303,49 @@ export function PlayerBuildsPage() {
                   resultsMode="focus"
                   value={form.elf_id}
                   onChange={(id) => {
-                    if (id !== form.elf_id) setForm({ ...form, elf_id: id, skill_ids: [] });
+                    if (id !== form.elf_id) setForm({ ...form, elf_id: id, bloodline: undefined, skill_ids: [] });
                   }}
                 />
               </div>
               {selectedElf ? (
                 <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <AvatarImage src={selectedElf.avatar} alt={selectedElf.elf_name} fallback={selectedElf.elf_name} className="h-12 w-12" />
                     <div>
                       <div className="font-semibold text-primary">已选择：{selectedElf.elf_name}</div>
                       <div className="text-xs text-muted-foreground">{elementTypeNames(elfElementTypes(selectedElf))} · 速度种族 {selectedElf.base_speed_talent}</div>
                     </div>
+                    <div className="flex min-w-44 flex-1 items-center gap-2">
+                      <BloodlineIcon line={form.bloodline ?? nativeLine} />
+                      <BloodlineSelect label="血脉" placeholder={`恢复本系（${nativeLine}）`}
+                        value={form.bloodline ?? nativeLine}
+                        onChange={(bloodline) => setForm({ ...form, bloodline })} />
+                    </div>
                   </div>
                 </div>
+              ) : selectedElfQuery.isError ? (
+                <Button type="button" variant="outline" onClick={() => selectedElfQuery.refetch()}>精灵资料读取失败，重试</Button>
               ) : null}
-              <div ref={natureSectionRef}>
-                <label className="text-sm font-medium">性格</label>
-                <Select value={form.nature_id} onChange={(e) => setForm({ ...form, nature_id: e.target.value })}>
-                  <option value="">选择性格</option>
-                  {natures.data?.map((nature) => (
-                    <option key={nature.nature_id} value={nature.nature_id}>{nature.nature_name}</option>
-                  ))}
-                </Select>
+              <div ref={natureSectionRef} className="text-sm font-medium">
+                {natures.isLoading ? "正在加载性格…" : natures.isError ? (
+                  <Button type="button" variant="outline" onClick={() => natures.refetch()}>性格加载失败，重试</Button>
+                ) : natures.data?.length ? (
+                  <SelfNaturePicker key={editingBuildId ?? "new"} natures={natures.data} value={form.nature_id}
+                    onChange={(nature_id) => setForm({ ...form, nature_id })} />
+                ) : <p className="text-muted-foreground">暂无性格数据，请先导入资料包。</p>}
               </div>
               <div ref={talentSectionRef}>
-                <label className="text-sm font-medium">个体资质</label>
-                <div className="mt-2 grid grid-cols-3 gap-2">
-                  {statKeys.map((key) => (
-                    <div key={key}>
-                      <div className="mb-1 text-xs text-muted-foreground">{statName(key)}</div>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={10}
-                        value={form.individual_talent_distribution[key]}
-                        onFocus={(e) => e.currentTarget.select()}
-                        onChange={(e) => setForm({ ...form, individual_talent_distribution: { ...form.individual_talent_distribution, [key]: Number(e.target.value) } })}
-                      />
-                    </div>
-                  ))}
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <span className="text-sm font-medium">个体资质</span>
+                  <span className="text-xs text-muted-foreground">点击切换 0 / 10，点箭头细调</span>
+                </div>
+                <div className="px-1.5">
+                  <TalentGrid values={form.individual_talent_distribution} onChange={(stat, value) =>
+                    setForm((current) => ({
+                      ...current,
+                      individual_talent_distribution: { ...current.individual_talent_distribution, [stat]: value },
+                    }))
+                  } />
                 </div>
               </div>
               <div ref={skillSectionRef} className="space-y-3">
@@ -478,6 +514,7 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3">
               <PresetList
                 title="己方配队"
+                builds={buildMap}
                 presets={selfPresets}
                 onEdit={editPreset}
                 onDelete={requestDeletePreset}
@@ -551,7 +588,9 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
             <div className="grid gap-3">
               {form.slots.map((slot, index) => (
                 <div key={index} className="rounded-2xl border p-3">
-                  <div className="mb-2 text-sm font-medium">槽位 {index + 1}</div>
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+                    <span>槽位 {index + 1}</span>
+                  </div>
                   {form.side_usage === "self" ? (
                     <Select
                       value={slot.build_id}
@@ -566,7 +605,7 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
                       <option value="">选择己方配置</option>
                       {builds.map((build) => (
                         <option key={build.build_id} value={build.build_id}>
-                          {build.build_name || build.elf_name || compactId(build.elf_id)}
+                          {build.build_name || build.elf_name || compactId(build.elf_id)} · {build.bloodline}血脉
                         </option>
                       ))}
                     </Select>
@@ -578,7 +617,9 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
                       onChange={(id) => setSlot(index, { build_id: "", elf_id: id })}
                     />
                   )}
-                  {slot.elf_id && <BloodlineSelect value={slot.bloodline}
+                  {slot.elf_id && <BloodlineSelect label={slot.build_id ? "血脉" : "实际血脉"}
+                    placeholder={slot.build_id ? `沿用配置（${buildMap.get(slot.build_id)?.bloodline ?? "待确认"}）` : "未知可留空"}
+                    value={slot.bloodline}
                     onChange={(bloodline) => setSlot(index, { ...slot, bloodline })} />}
                 </div>
               ))}
@@ -598,11 +639,13 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
 
 function PresetList({
   title,
+  builds,
   presets,
   onEdit,
   onDelete,
 }: {
   title: string;
+  builds?: ReadonlyMap<string, PlayerElfBuildOut>;
   presets: TeamPresetOut[];
   onEdit: (preset: TeamPresetOut) => void;
   onDelete: (preset: TeamPresetOut) => void;
@@ -630,11 +673,15 @@ function PresetList({
               </div>
             </div>
             <div className="mt-2 flex flex-wrap gap-1">
-              {preset.slots.map((slot) => (
+              {preset.slots.map((slot) => {
+                const line = slot.bloodline ?? builds?.get(slot.build_id ?? "")?.bloodline;
+                return (
                 <Badge key={slot.slot_id} variant="secondary">
                   {slot.slot_index + 1}. {slot.build_name || slot.elf_name || compactId(slot.elf_id)}
+                  {line ? ` · ${line}血脉` : " · 血脉待确认"}
                 </Badge>
-              ))}
+                );
+              })}
             </div>
           </div>
         ))}

@@ -96,6 +96,13 @@ class BattleEventOut(ORMBase):
     notes: str | None = None
 
 
+class SkillChoiceSelectionInput(BaseModel):
+    """技能选择窗口提交的一项局内事实。"""
+
+    choice_id: str = Field(min_length=1, max_length=128, description="选择分支 ID")
+    option_id: str = Field(min_length=1, max_length=128, description="选中的选项 ID")
+
+
 class SkillUseEventCreate(BaseModel):
     """专用技能使用事件输入。
 
@@ -124,7 +131,7 @@ class SkillUseEventCreate(BaseModel):
     )
     target_poison_immunity: bool | None = Field(
         default=None,
-        description="目标对中毒的已确认免疫事实；缺失时保持未知",
+        description="中毒免疫以手动确认为先，未填按目标当时形态判断，形态不明保持未知",
     )
     actor_energy_empty_at_turn_end: bool | None = Field(
         default=None,
@@ -179,6 +186,10 @@ class SkillUseEventCreate(BaseModel):
         default=None,
         description="人工标记旗标；保留给后续规则分支读取",
     )
+    choices: list["SkillChoiceSelectionInput"] | None = Field(
+        default=None,
+        description="技能二选一的局内确认结果；缺少时规则预演保持待确认",
+    )
     notes: str | None = Field(default=None, description="备注")
 
     @model_validator(mode="after")
@@ -215,6 +226,10 @@ class SkillUseEventCreate(BaseModel):
         if self.charge_release_outcome is not None and self.charge_release_outcome != "success":
             if self.charge_received_attack_power is not None:
                 raise ValueError("蓄力未成功释放时不能录入释放威力依据")
+        if self.choices is not None:
+            choice_ids = [item.choice_id for item in self.choices]
+            if len(choice_ids) != len(set(choice_ids)):
+                raise ValueError("同一技能事件不能重复提交同一选择分支")
         return self
 
 
@@ -230,6 +245,15 @@ class DamageEventCreate(BaseModel):
     伤害公式尚未完全确认；开启 sync_observation 时只会更新敌方实时面板估计。
     """
 
+    choices: list[SkillChoiceSelectionInput] | None = Field(
+        default=None, description="独立攻击首段的实际技能选择，补录沿用原行动",
+    )
+    charge_received_attack: bool | None = Field(
+        default=None, description="独立录入释放伤害时确认蓄力期间是否受击",
+    )
+    charge_received_attack_power: int | None = Field(
+        default=None, ge=0, strict=True, description="所选受击段计入增减益后的单段威力",
+    )
     action_event_id: str | None = Field(
         default=None, min_length=1, description="本次出招的技能事件或独立伤害首段事件 ID"
     )
@@ -247,7 +271,7 @@ class DamageEventCreate(BaseModel):
     )
     target_poison_immunity: bool | None = Field(
         default=None,
-        description="目标对中毒的已确认免疫事实；缺失时保持未知",
+        description="中毒免疫以手动确认为先，未填按目标当时形态判断，形态不明保持未知",
     )
     actor_energy_empty_at_turn_end: bool | None = Field(
         default=None,
@@ -360,6 +384,9 @@ class DamageEventCreate(BaseModel):
             )
         ):
             raise ValueError("实际减免只能用于单次攻击或已逐段录入的攻击")
+        if (self.charge_received_attack_power is not None
+                and self.charge_received_attack is not True):
+            raise ValueError("填写蓄力受击威力前须先确认受击")
         if self.formula_type == "status" and not self.effect_id:
             raise ValueError("status 公式必须提供 effect_id")
         if self.damage_display_type == DamageDisplayType.SINGLE_DAMAGE:

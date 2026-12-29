@@ -775,6 +775,7 @@ export interface IndividualTalentInput {
 export interface PlayerElfBuildCreate {
   elf_id: string;
   nature_id: string;
+  bloodline?: Bloodline | null;
   individual_talent_distribution: IndividualTalentInput;
   skill_ids: string[];
   build_name?: string | null;
@@ -786,6 +787,7 @@ export interface PlayerElfBuildOut {
   build_id: string;
   build_name?: string | null;
   elf_id: string;
+  bloodline: Bloodline;
   /**
    * 后端为配置列表和准备阶段下拉框冗余返回的中文精灵名。
    * 旧后端可能没有该字段，因此前端仍保留 elf_id 兜底。
@@ -1020,6 +1022,13 @@ export interface BattleEffectInstanceDict {
   [key: string]: unknown;
 }
 
+export interface SkillPreviewInput {
+  side: Side;
+  elf_id: string;
+  skill_id: string;
+  power?: number | null;
+}
+
 export interface BattleSkillSlotDict {
   wish_attack?: boolean;
   wish_unavailable?: boolean;
@@ -1037,7 +1046,7 @@ export interface BattleSkillSlotDict {
   cooldown_remaining?: number | null;
   active_effect_instance_ids_json?: string | null;
   manual_override?: boolean;
-  slot_kind?: "carried" | "extra" | "confirmed_virtual" | "recommended_virtual" | string;
+  slot_kind?: "carried" | "extra" | "confirmed_virtual" | "recommended_virtual" | "preview" | string;
   is_virtual?: boolean;
   recommendation_rank?: number | null;
   recommendation_percent?: number | null;
@@ -1047,8 +1056,23 @@ export interface BattleSkillSlotDict {
   element_type?: string | null;
   skill_category?: string | null;
   static_base_power?: number | null;
+  charge_preview?: {
+    phase: "prepare" | "release" | "waiting" | "locked" | "bypass" | "cancel";
+    count?: number | null;
+    threshold?: number | null;
+    hits?: number | null;
+    pending_power?: boolean;
+  };
   base_energy_cost?: number | null;
   effective_energy_cost?: number | null;
+  /** 未提供表示不受奉献影响，null 表示尚未确认队伍奉献。 */
+  dedication_bonus?: {
+    power_add: number;
+    hit_count_delta: number;
+    energy_cost_delta: number;
+    poison_layers: number;
+    lifesteal_percent: number;
+  } | null;
   trait_energy_cost_modifier?: {
     energy_cost_delta: number;
     items: Array<{
@@ -1071,6 +1095,7 @@ export interface BattleSkillSlotDict {
   effect_operations_json?: string | null;
   skill_slot_effects?: BattleEffectInstanceDict[];
   power_preview?: {
+    burst_inheritance?: BurstInheritance;
     status?: string;
     base_power?: number | null;
     static_base_power?: number | null;
@@ -1087,6 +1112,7 @@ export interface BattleSkillSlotDict {
 }
 
 export interface SkillDamageTargetPreview {
+  burst_inheritance?: BurstInheritance;
   wish_response_damage?: number;
   wish_response_percent?: number;
   status: string;
@@ -1202,9 +1228,29 @@ export interface ThreatConfirmationState {
   dual_attack_bonus: number;
 }
 
+export interface BurstInheritance {
+  status: "resolved" | "not_triggered" | "not_applicable";
+  unique_effect_count: number;
+  thunder_effect_keys?: string[];
+  effects?: ReturnBonus["effects"];
+  step?: {
+    mode: "manual" | "all";
+    entry_id: string;
+    choice_event_id?: string | null;
+    pending: boolean;
+    effect_keys: string[];
+  };
+  power_add: number;
+  use_count_delta: number;
+  energy_cost_delta: number;
+  opponent_cost?: number;
+}
+
 export interface ReturnBonus {
   elf_id: string;
   entry_id?: string;
+  eligible_skill_ids?: string[];
+  choice_event_ids?: Record<string, string>;
   next_use_count: number;
   inherit: "manual" | "all" | null;
   effects: Array<{
@@ -1300,6 +1346,8 @@ export interface EndTurnResult {
 }
 
 export interface DamageEventCreate {
+  charge_received_attack?: boolean | null;
+  charge_received_attack_power?: number | null;
   action_event_id?: string | null;
   new_action?: boolean;
   turn_number?: number | null;
@@ -1311,6 +1359,7 @@ export interface DamageEventCreate {
   skill_confirmed?: boolean;
   skill_completion?: SkillCompletion | null;
   target_poison_immunity?: boolean | null;
+  choices?: SkillChoiceSelectionInput[] | null;
   actor_energy_empty_at_turn_end?: boolean | null;
   hit_index?: number | null;
   hit_result?: HitResult | null;
@@ -1754,7 +1803,33 @@ export interface SkillUseEventCreate {
   combo_count_source?: string | null;
   condition_flags?: Record<string, boolean> | null;
   manual_flags?: Record<string, boolean> | null;
+  choices?: SkillChoiceSelectionInput[] | null;
   notes?: string | null;
+}
+
+export interface SkillChoiceSelectionInput {
+  choice_id: string;
+  option_id: string;
+}
+
+export interface SkillChoiceOptionOut {
+  id: string;
+  label: string;
+  pending: string[];
+}
+
+export interface SkillChoiceOut {
+  id: string;
+  options: [SkillChoiceOptionOut, SkillChoiceOptionOut];
+}
+
+export interface SkillChoicesOut {
+  status: "available" | "none";
+  skill_id: string;
+  season: string;
+  version: string;
+  fingerprint: string;
+  choices: SkillChoiceOut[];
 }
 
 export type SkillCompletion = "completed" | "interrupted" | "unknown";
@@ -2153,6 +2228,12 @@ export interface RuleVersion {
   fingerprint: string;
   skill_count: number;
   note: string | null;
+}
+
+export interface RulePreviewVersion {
+  season: string;
+  version: string;
+  fingerprint: string;
 }
 
 export interface RuleParameter {

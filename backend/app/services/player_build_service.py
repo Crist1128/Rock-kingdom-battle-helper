@@ -5,6 +5,7 @@
 BattleService 会从这里读取确定的面板属性和技能槽，复制到 BattleElfState。
 """
 
+from typing import get_args
 from uuid import uuid4
 
 from sqlalchemy import delete, select
@@ -16,6 +17,7 @@ from app.calculation.stat_calculator import (
     NatureRule,
     StatCalculator,
 )
+from app.core.element_aliases import ELEMENT_ALIASES, canonical_element_type
 from app.core.enums import StatKey
 from app.db.base import utc_now
 from app.models.static import (
@@ -26,7 +28,12 @@ from app.models.static import (
     SkillDefinition,
 )
 from app.schemas.player_build import PlayerElfBuildCreate, PlayerElfBuildOut, PlayerElfBuildUpdate
-from app.utils.json import dumps_json
+from app.schemas.resonance import Bloodline
+from app.utils.json import dumps_json, loads_json
+
+_ELEMENT_BLOODLINES = {
+    ELEMENT_ALIASES[line]: line for line in get_args(Bloodline) if line in ELEMENT_ALIASES
+}
 
 
 class PlayerElfBuildService:
@@ -77,6 +84,7 @@ class PlayerElfBuildService:
             build_name=payload.build_name,
             elf_id=payload.elf_id,
             nature_id=payload.nature_id,
+            bloodline=payload.bloodline or self.default_bloodline(elf),
             individual_talent_distribution_json=dumps_json(individual),
             final_stats_json=dumps_json(final_stats),
             is_default=payload.is_default,
@@ -137,6 +145,7 @@ class PlayerElfBuildService:
 
         build.elf_id = payload.elf_id
         build.nature_id = payload.nature_id
+        build.bloodline = payload.bloodline or self.default_bloodline(elf)
         build.build_name = payload.build_name
         build.individual_talent_distribution_json = dumps_json(individual)
         build.final_stats_json = dumps_json(final_stats)
@@ -262,6 +271,7 @@ class PlayerElfBuildService:
             avatar=elf.avatar if elf is not None else None,
             element_types_json=elf.element_types_json if elf is not None else None,
             nature_id=build.nature_id,
+            bloodline=build.bloodline or self.default_bloodline(elf),
             individual_talent_distribution_json=build.individual_talent_distribution_json,
             final_stats_json=build.final_stats_json,
             skill_ids=[row.skill_id for row in skill_rows],
@@ -280,6 +290,19 @@ class PlayerElfBuildService:
             magic_defense=elf.base_magic_defense_talent,
             speed=elf.base_speed_talent,
         )
+
+    @staticmethod
+    def default_bloodline(elf: ElfDefinition | None) -> Bloodline:
+        """按图鉴顺序取第一个可识别系别，排除首领、污染等特殊血脉。"""
+        elements = loads_json(elf.element_types_json, []) if elf else []
+        if isinstance(elements, list):
+            for element in elements:
+                if not isinstance(element, str):
+                    continue
+                key = canonical_element_type(element.lower())
+                if key in _ELEMENT_BLOODLINES:
+                    return _ELEMENT_BLOODLINES[key]
+        return "普通"
 
     @staticmethod
     def _nature_to_rule(nature: NatureDefinition) -> NatureRule:

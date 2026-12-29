@@ -393,13 +393,14 @@ def _differences(db: sqlite3.Connection, program: Program) -> list[dict]:
                 ),
             ),
             minimum_fact_audit=_minimum_fact_audit(program, definition),
-            description_matches=(current["raw_description"] == text) if current else None,
+            description_matches=(current["raw_description"] == text)
+            if current and provenance else None,
         ))
     return rows
 
 
-def trial(raw: bytes, database: Path) -> dict:
-    """只复制已提交数据。副本中试写基础标量后回滚，机制仅作候选封存验证。"""
+def trial(raw: bytes, database: Path, *, mechanisms: bool = False) -> dict:
+    """副本中试写基础字段后回滚。可选执行对照始终使用隔离的合成对局。"""
     program = compile_rules(raw)
     with TemporaryDirectory(prefix="rock-rule-trial-") as directory:
         root = Path(directory)
@@ -455,20 +456,40 @@ def trial(raw: bytes, database: Path) -> dict:
             row["legacy_mapping"]["requires_event_vector"] for row in definitions
         )
         if event_vector_required:
-            gaps.append(f"仍有 {event_vector_required} 条旧字段/候选关系需要实际事件向量")
+            gaps.append(f"共 {event_vector_required} 条旧字段/候选关系，需结合事件对照清单分组放行")
         audit_runtime_errors = sum(
             row["minimum_fact_audit"]["runtime_error_surfaces"] for row in definitions
         )
         if audit_runtime_errors:
             gaps.append(f"最小事实规划审计发现 {audit_runtime_errors} 个运行错误，必须先修复")
+        errors = []
+        extra = {}
+        if mechanisms:
+            from app.services.rule_rehearsal_service import rehearse
+
+            result = rehearse(copied, root / "candidates", program)
+            extra["rehearsal"] = result
+            risks = sum(bool(case.get("duplicate_risk")) for case in result["cases"])
+            if risks:
+                errors.append(f"已有正式写入时仍有 {risks} 项候选写入计划，需要核对重复风险")
+            if failures := result["counts"].get("error"):
+                errors.append(f"机制副本试运行发现 {failures} 项执行或回放异常")
+            if failures := result["trait_counts"].get("error"):
+                errors.append(f"特性持有者副本实跑发现 {failures} 项异常")
+            if result["counts"].get("different") or result["counts"].get("blocked"):
+                gaps.append("存在未验证或结果不同的技能分支，禁止整包覆盖")
         gaps.append("仍需逐组核对实际结算与候选提案，尚未完成整包接管验证")
         return dict(
             season=program.rules.season, version=program.rules.version,
             fingerprint=program.fingerprint, source_read_only=True, dry_run=True,
-            scope="base_fields_and_candidate_staging", activated=False,
-            errors=[], definitions=definitions,
+            scope="mechanisms" if mechanisms else "base_fields_and_candidate_staging",
+            activated=False, errors=errors, definitions=definitions, **extra,
             summary=dict(
                 definitions=len(definitions),
+                description_differences=sum(
+                    row["description_matches"] is False for row in definitions
+                ),
+                duplicate_risks=risks if mechanisms else None,
                 comparison_status=dict(Counter(row["comparison_status"] for row in definitions)),
                 with_legacy_rules=sum(bool(row["legacy_rule_fields"]) for row in definitions),
                 with_legacy_effect_operations=sum(
@@ -539,17 +560,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--database", type=Path, required=True)
+    parser.add_argument("--mechanisms", action="store_true", help="在副本对照技能执行、重放和作废")
     parser.add_argument("--output", type=Path, help="可选 JSON 报告路径，必须是新文件")
     args = parser.parse_args()
     try:
         if args.output and (args.output.suffix.lower() != ".json" or args.output.exists()):
             raise ValueError("报告须写入新的 .json 文件，不覆盖已有文件")
-        report = trial(args.source.read_bytes(), args.database)
+        report = trial(args.source.read_bytes(), args.database, mechanisms=args.mechanisms)
         if args.output:
             with args.output.open("xb") as handle:
                 handle.write(encode(report))
-        print(json.dumps({key: value for key, value in report.items() if key != "definitions"},
-                         ensure_ascii=False, indent=2))
+        brief = {k: v for k, v in report.items() if k not in ("definitions", "rehearsal")}
+        if "rehearsal" in report:
+            brief["rehearsal_counts"] = report["rehearsal"]["counts"]
+            brief["trait_counts"] = report["rehearsal"]["trait_counts"]
+        print(json.dumps(brief, ensure_ascii=False, indent=2))
         return int(bool(report["errors"]))
     except (ValueError, OSError, sqlite3.Error) as exc:
         print(json.dumps({"errors": [str(exc)]}, ensure_ascii=False))

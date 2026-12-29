@@ -557,11 +557,13 @@ def test_new_optional_fields_preserve_old_record_digest_and_new_facts_affect_dig
         "pre_damage_effects",
         "response_progress",
         "burst_history",
+        "step_inheritance",
         "threat_assessment",
         "grant_sources",
         "morphed_slots",
         "buff_gain",
         "entry_skill_copy",
+        "used_slot_position",
     ):
         before.pop(name)
     expected = digest(
@@ -574,6 +576,9 @@ def test_new_optional_fields_preserve_old_record_digest_and_new_facts_affect_dig
         )
     )
     assert record.decision_digest == expected
+    assert _summary(plan(program, _use().model_copy(
+        update={"used_slot_position": 0},
+    ))) != expected
     changed = plan(program, use_with({"last_used_attack": 0}))
     assert _summary(changed) != record.decision_digest
 

@@ -72,14 +72,14 @@ def damage_origin(
     battle_id: str,
     turn: int,
     payload: DamageEventCreate,
-) -> tuple[BattleEvent | None, list[dict]]:
-    """只有唯一可补录的行动才自动关联。已完结记录不接受重复段。"""
+) -> tuple[BattleEvent | None, list[dict], bool]:
+    """返回唯一原行动、同目标已记录段、本笔是否已从技能页结算吸血。"""
     if not payload.skill_confirmed or not payload.skill_id or payload.formula_type == "status":
-        return None, []
+        return None, [], False
     if payload.new_action:
         if (payload.hit_index or 1) != 1:
             raise ValueError("独立连击请从第 1 段开始记录")
-        return None, []
+        return None, [], False
     rows = db.scalars(
         select(BattleEvent)
         .where(
@@ -96,10 +96,14 @@ def damage_origin(
         .order_by(BattleEvent.created_at)
     ).all()
     origins = {}
+    settled_hits: dict[str, set[int]] = {}
     recorded: dict[str, list[dict]] = {}
     for row in rows:
         data = _data(row)
         if row.event_type == Kind.SKILL_USE:
+            if hit := data.get("dedication_drain_hit"):
+                root = data.get("action_event_id") or row.event_id
+                settled_hits.setdefault(root, set()).add(hit)
             if _cancelled(data) or data.get("action_event_id") not in (None, row.event_id):
                 continue
             origins[row.event_id] = row
@@ -136,11 +140,16 @@ def damage_origin(
         raise ValueError("同回合有多次同名行动，请指定本次伤害对应的出招")
     if available:
         origin = available[0]
+        paid = settled_hits.get(origin.event_id, set())
+        if paid and not payload.hit_index:
+            count = payload.hit_count or _data(origin).get("hit_count") or 1
+            if len(paid) != count or min(paid) != 1 or max(paid) != count:
+                raise ValueError("已有部分段吸血，请逐段补录以免重复治疗")
         return origin, [
             d for d in recorded.get(origin.event_id, [])
             if d.get("defender_side") == payload.defender_side
             and d.get("defender_elf_id") == payload.defender_elf_id
-        ]
+        ], (payload.hit_index or 1) in paid
     if payload.action_event_id or (payload.hit_index and origins):
         raise ValueError("该行动已记录伤害或段数不符，请检查重复段、总段数和录入顺序")
     if payload.hit_index and payload.hit_index != 1:
@@ -148,4 +157,4 @@ def damage_origin(
     # 旧客户端没有关联字段。已有已结算技能时不静默重扣费用。
     if any(row.event_type == Kind.SKILL_USE for row in origins.values()):
         raise ValueError("该技能已记录过伤害，如再次使用请选新行动")
-    return None, []
+    return None, [], False

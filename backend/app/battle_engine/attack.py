@@ -5,6 +5,7 @@ from decimal import Decimal
 from app.battle_engine.adjacent_passive import PassiveGrowthRecord, adjacent_bonus
 from app.battle_engine.charge_defense import resolve_charge_defense, stage_components
 from app.battle_engine.compiler import Program
+from app.battle_engine.dedication import DedicationBonus
 from app.battle_engine.growth import GrowthRecord, effective_basis
 from app.battle_engine.passive_preview import resolve_passive_defense
 from app.battle_engine.planner import Plan, plan
@@ -81,7 +82,8 @@ def preview_attack(
     inherited = {(b.definition.id, b.branch.key) for b in program.branches
                  if b.branch.operation == "burst_inheritance" and b.branch.phase == "on_use"}
     unresolved_burst = [d for d in result.decisions
-                        if (d.definition_id, d.branch) in inherited
+                        if ((d.definition_id, d.branch) in inherited
+                            or d.branch == "step_inherit_unknown")
                         and d.status in ("unknown", "conflict")]
     if unresolved_burst:
         return CalculationPlaceholderResult(
@@ -175,18 +177,20 @@ def preview_attack(
     if power is not None:
         power += adjacent["power"]
     hits = basis.hits
+    dedications = use.dedications if basis.dedication_affected else None
+    bonus = DedicationBonus.from_snapshot(dedications) if dedications else None
     if basis.dedication_affected:
-        if use.dedications is None:
+        if bonus is None:
             unknown.append("己方队伍奉献层数未知")
         else:
-            power = power + use.dedications.layers("power") * 20 if power is not None else None
-            hits = hits + use.dedications.layers("hits") if hits is not None else None
-            if use.dedications.layers("poison"):
+            power = power + bonus.power_add if power is not None else None
+            hits = hits + bonus.hit_count_delta if hits is not None else None
+            if bonus.poison_layers:
                 if use.skill_completion != "completed":
                     unknown.append("奉献·中毒需确认整招完成，未计入伤害预演")
                 elif use.target_poison_immunity is None:
                     unknown.append("奉献·中毒需确认目标免疫，未计入伤害预演")
-            if use.dedications.layers("lifesteal"):
+            if bonus.lifesteal_percent:
                 unknown.append("奉献·吸血只显示理论预测，实际伤害确认后才能记录治疗")
     response_multiplier = context.response_multiplier
     damage_multiplier = Decimal(1)
@@ -320,9 +324,9 @@ def preview_attack(
             "power_after_response": power,
             "hits": hits,
             "dedication_effects": {
-                "poison_layers": use.dedications.layers("poison") if use.dedications else None,
-                "lifesteal_layers": use.dedications.layers("lifesteal")
-                if use.dedications
+                "poison_layers": dedications.layers("poison") if dedications else None,
+                "lifesteal_layers": dedications.layers("lifesteal")
+                if dedications
                 else None,
             },
             "dedications": use.dedications.model_dump(mode="json") if use.dedications else None,
@@ -382,7 +386,7 @@ def preview_attack(
                 requires=[] if healing is not None else ["confirmed_damage_per_hit"],
             ))
     # 奉献副作用只输出提案，不写入状态或治疗事实。中毒在整招结束后一次施加。
-    if use.dedications is not None and (poison_layers := use.dedications.layers("poison")):
+    if bonus and bonus.poison_layers:
         completion = use.skill_completion
         if completion == "interrupted":
             calculated.secondary_events.append(
@@ -390,7 +394,7 @@ def preview_attack(
                     "type": "dedication_poison",
                     "status": "skipped",
                     "trigger_scope": "once_after_skill_completion",
-                    "layers_per_skill": poison_layers * 2,
+                    "layers_per_skill": bonus.poison_layers,
                     "reason": "技能已确认被打断，取消整招后的奉献中毒",
                 }
             )
@@ -400,7 +404,7 @@ def preview_attack(
                     "type": "dedication_poison",
                     "status": "pending_confirmation",
                     "trigger_scope": "once_after_skill_completion",
-                    "layers_per_skill": poison_layers * 2,
+                    "layers_per_skill": bonus.poison_layers,
                     "completion_confirmed": False,
                     "requires": ["confirmed_full_skill_completion"],
                 }
@@ -411,7 +415,7 @@ def preview_attack(
                     "type": "dedication_poison",
                     "status": "pending_confirmation",
                     "trigger_scope": "once_after_skill_completion",
-                    "layers_per_skill": poison_layers * 2,
+                    "layers_per_skill": bonus.poison_layers,
                     "completion_confirmed": True,
                     "requires": ["target_poison_immunity"],
                 }
@@ -422,7 +426,7 @@ def preview_attack(
                     "type": "dedication_poison",
                     "status": "skipped",
                     "trigger_scope": "once_after_skill_completion",
-                    "layers_per_skill": poison_layers * 2,
+                    "layers_per_skill": bonus.poison_layers,
                     "completion_confirmed": True,
                     "reason": "目标已确认免疫中毒",
                 }
@@ -433,13 +437,13 @@ def preview_attack(
                     "type": "dedication_poison",
                     "status": "ready_for_resolution",
                     "trigger_scope": "once_after_skill_completion",
-                    "layers_per_skill": poison_layers * 2,
+                    "layers_per_skill": bonus.poison_layers,
                     "completion_confirmed": True,
                     "requires": [],
                 }
             )
-    if use.dedications is not None and (lifesteal_layers := use.dedications.layers("lifesteal")):
-        rate_percent = lifesteal_layers * 10
+    if bonus and bonus.lifesteal_percent:
+        rate_percent = bonus.lifesteal_percent
         single_damage = calculated.explanation.get("single_damage")
         predicted_healing_per_hit = (
             floor_damage(Decimal(single_damage) * Decimal(rate_percent) / Decimal(100))

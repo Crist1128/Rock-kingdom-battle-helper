@@ -1,0 +1,3274 @@
+{
+  "cases": [
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_hit_count_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_hit_count_up_layered",
+              "layers": 2
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "interrupt_action",
+            "listen": "used_slot",
+            "operation": "interrupt_action",
+            "params": {
+              "response": "defense"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_stun",
+              "layers": 1,
+              "response": "defense"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_ec330cbc11",
+        "kind": "skill",
+        "name": "芳香诱引",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "grass",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得连击数+2，应对防御：额外造成打断，且敌方下回合获得眩晕。",
+          "source_key": "skill_000350",
+          "topics": [
+            "应对与打断",
+            "天气与回合",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/芳香诱引"
+      },
+      "legacy_description": "自己获得连击数+2，应对防御：额外造成打断，且敌方下回合获得眩晕。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_hit_count_up_layered",
+          "layers": 2,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_hit_count_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers_1",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_attack_up_layered",
+              "layers": 6
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "add_layers_2",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_defense_up_layered",
+              "layers": 6
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "group_change_3",
+            "listen": "used_slot",
+            "operation": "group_change",
+            "params": {
+              "amount": 2,
+              "group": "positive",
+              "mode": "double",
+              "response": "defense"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_ba9028c163",
+        "kind": "skill",
+        "name": "泥浆铠甲",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "earth",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得物攻和物防+60%，应对防御：额外使自己的增益翻倍。",
+          "source_key": "skill_000507",
+          "topics": [
+            "应对与打断",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/泥浆铠甲"
+      },
+      "legacy_description": "自己获得物攻和物防+60%，应对防御：额外使自己的增益翻倍。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_physical_attack_up_layered",
+          "target": "actor_side",
+          "layers": 6,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill.",
+          "standardized_from_effect_id": "effect_physical_attack_physical_defense_up_60"
+        },
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_physical_defense_up_layered",
+          "target": "actor_side",
+          "layers": 6,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill.",
+          "standardized_from_effect_id": "effect_physical_attack_physical_defense_up_60"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_physical_attack_up_layered",
+        "effect_physical_defense_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "movement",
+              "metric": null,
+              "unit": "movement_lock_turns",
+              "value": 3
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "add_layers_2",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_dual_defense_down_layered",
+              "layers": 6,
+              "response": "defense"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_7faff01ae4",
+        "kind": "skill",
+        "name": "流沙",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "earth",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得3回合禁足，应对防御：敌方获得双防-60%。",
+          "source_key": "skill_000506",
+          "topics": [
+            "应对与打断",
+            "天气与回合",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/流沙"
+      },
+      "legacy_description": "敌方获得3回合禁足，应对防御：敌方获得双防-60%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_dual_defense_down_layered",
+          "target": "enemy_side",
+          "layers": 6,
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill.",
+          "standardized_from_effect_id": "effect_dual_defense_down_60"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_dual_defense_down_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "priority",
+              "metric": null,
+              "unit": "ordinary_flat_add",
+              "value": -1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "add_layers_2",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_dual_attack_down_layered",
+              "layers": 7,
+              "response": "defense"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_9c8d0165ca",
+        "kind": "skill",
+        "name": "麻痹",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "electric",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方先手-1，应对防御：额外使敌方获得双攻-70%。",
+          "source_key": "skill_000589",
+          "topics": [
+            "应对与打断",
+            "先手与速度",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/麻痹"
+      },
+      "legacy_description": "敌方先手-1，应对防御：额外使敌方获得双攻-70%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "enemy_side",
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "effect_id": "effect_dual_attack_down_layered",
+          "layers": 7,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_dual_attack_down_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers_1",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_freeze",
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "lifecycle_value_2",
+            "listen": "used_slot",
+            "operation": "lifecycle_value",
+            "params": {
+              "completed": true,
+              "field": "energy",
+              "metric": "opponent_freeze_after_gain",
+              "unit": "ordinary_flat_add",
+              "value": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_26ba762705",
+        "kind": "skill",
+        "name": "霜天",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "ice",
+            "energy": 4,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得1层冻结，且每有1层冻结获得全技能能耗+1。",
+          "source_key": "skill_000539",
+          "topics": [
+            "能量与能耗",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/霜天"
+      },
+      "legacy_description": "敌方获得1层冻结，且每有1层冻结获得全技能能耗+1。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "enemy_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_freeze",
+          "layers": 1,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_freeze"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "energy",
+              "metric": "opponent_poison",
+              "unit": "current_cost_add",
+              "value": -1
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "source_slot"
+          },
+          {
+            "element": null,
+            "key": "add_layers_2",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_poison",
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_fd4cffe72b",
+        "kind": "skill",
+        "name": "毒液渗透",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "poison",
+            "energy": 5,
+            "hits": 1,
+            "power": 120,
+            "reduction": null
+          },
+          "description": "造成魔伤，敌方每有1层中毒效果，本技能能耗-1，敌方获得1层中毒。",
+          "source_key": "skill_000613",
+          "topics": [
+            "能量与能耗",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/毒液渗透"
+      },
+      "legacy_description": "造成魔伤，敌方每有1层中毒效果，本技能能耗-1，敌方获得1层中毒。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_poison",
+          "target": "enemy_side",
+          "layers": 1,
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_poison"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_poison",
+              "layers": 2
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "dedication_gain",
+            "listen": "used_slot",
+            "operation": "dedication_gain",
+            "params": {
+              "kinds": [
+                "poison"
+              ],
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor_side"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_a70a3f5ddc",
+        "kind": "skill",
+        "name": "捆缚",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "bug",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得2层中毒，获得1次奉献：敌方获得2层中毒。",
+          "source_key": "skill_000640",
+          "topics": [
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/捆缚"
+      },
+      "legacy_description": "敌方获得2层中毒，获得1次奉献：敌方获得2层中毒。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_poison",
+          "target": "enemy_side",
+          "layers": 2,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "敌方获得2层中毒。"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_poison"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "action_modifier",
+            "listen": "used_slot",
+            "operation": "action_modifier",
+            "params": {
+              "field": "swift",
+              "value": 1
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_skill_power_up_layered",
+              "layers": 2
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_efbdede3a1",
+        "kind": "skill",
+        "name": "羽化加速",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "wing",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得全技能威力+20，迅捷。",
+          "source_key": "skill_000706",
+          "topics": [
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/羽化加速"
+      },
+      "legacy_description": "自己获得全技能威力+20，迅捷。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_skill_power_up_layered",
+          "layers": 2,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_skill_power_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "lifecycle_value_1",
+            "listen": "used_slot",
+            "operation": "lifecycle_value",
+            "params": {
+              "field": "energy",
+              "metric": "response_count_since_skill_use",
+              "unit": "current_cost_add",
+              "value": -3
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "source_slot"
+          },
+          {
+            "element": null,
+            "key": "heal_percent_2",
+            "listen": "used_slot",
+            "operation": "heal_percent",
+            "params": {
+              "percent": 60
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "add_layers_3",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_attack_up_layered",
+              "layers": 13
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "lifecycle_value_4",
+            "listen": "used_slot",
+            "operation": "lifecycle_value",
+            "params": {
+              "completed": true,
+              "field": "response_count_since_skill_use",
+              "unit": "reset_history_counter",
+              "value": 0
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_b8260ebed4",
+        "kind": "skill",
+        "name": "气沉丹田",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "fighting",
+            "energy": 10,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己回复60%生命，获得物攻+130%，每次应对后本技能能耗-3，使用后能耗重置。",
+          "source_key": "skill_000671",
+          "topics": [
+            "应对与打断",
+            "能量与能耗",
+            "生命与击败",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/气沉丹田"
+      },
+      "legacy_description": "自己回复60%生命，获得物攻+130%，每次应对后本技能能耗-3，使用后能耗重置。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "hp",
+          "change_type": "heal",
+          "value_type": "percent",
+          "value": 0.6,
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        },
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_physical_attack_up_layered",
+          "target": "actor_side",
+          "layers": 13,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill.",
+          "standardized_from_effect_id": "effect_physical_attack_up_130"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_physical_attack_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "group_change",
+            "listen": "used_slot",
+            "operation": "group_change",
+            "params": {
+              "amount": 1,
+              "group": "marks",
+              "mode": "add_each"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent_side"
+          },
+          {
+            "element": null,
+            "key": "group_change_1",
+            "listen": "used_slot",
+            "operation": "group_change",
+            "params": {
+              "amount": 1,
+              "group": "marks",
+              "mode": "add_each"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor_side"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_23563191f8",
+        "kind": "skill",
+        "name": "许愿池",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "illusion",
+            "energy": 4,
+            "hits": 1,
+            "power": 55,
+            "reduction": null
+          },
+          "description": "造成魔伤，双方已有的印记层数+1。",
+          "source_key": "skill_000823",
+          "topics": [
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/许愿池"
+      },
+      "legacy_description": "造成魔伤，双方已有的印记层数+1。",
+      "legacy_operations": [],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "group_change",
+            "listen": "used_slot",
+            "operation": "group_change",
+            "params": {
+              "amount": 1,
+              "group": "positive",
+              "mode": "to_poison"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_a6e7c7eb74",
+        "kind": "skill",
+        "name": "毒雾",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "poison",
+            "energy": 7,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "将敌方所有增益，转化为相同层数的中毒。",
+          "source_key": "skill_000616",
+          "topics": [
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/毒雾"
+      },
+      "legacy_description": "将敌方所有增益，转化为相同层数的中毒。",
+      "legacy_operations": [
+        {
+          "op_type": "convert_effects_by_polarity",
+          "target": "enemy_side",
+          "from_polarity": "positive",
+          "to_effect_id": "effect_poison",
+          "timing": "on_skill_use",
+          "notes": "Only enemy current elf owner_scope=elf and polarity=positive effects are removed; total layers become poison layers."
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "power",
+              "gates": [
+                {
+                  "comparison": "ge",
+                  "metric": "opponent_freeze",
+                  "value": 1
+                }
+              ],
+              "metric": null,
+              "unit": "current_add",
+              "value": 60
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "source_slot"
+          },
+          {
+            "element": null,
+            "key": "scale_layers_2",
+            "listen": "used_slot",
+            "operation": "scale_layers",
+            "params": {
+              "effect_id": "effect_freeze",
+              "multiplier": 2,
+              "response": "status"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_379e2e198e",
+        "kind": "skill",
+        "name": "极寒领域",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "ice",
+            "energy": 6,
+            "hits": 1,
+            "power": 105,
+            "reduction": null
+          },
+          "description": "造成魔伤，若敌方有冻结，本次技能威力+60，应对状态：使冻结翻倍。",
+          "source_key": "skill_000534",
+          "topics": [
+            "应对与打断",
+            "状态与印记",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/极寒领域"
+      },
+      "legacy_description": "造成魔伤，若敌方有冻结，本次技能威力+60，应对状态：使冻结翻倍。",
+      "legacy_operations": [
+        {
+          "op_type": "multiply_layers",
+          "effect_id": "effect_freeze",
+          "target": "enemy_side",
+          "multiplier": 2,
+          "condition": "response_status_success",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_freeze"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "group_change",
+            "listen": "used_slot",
+            "operation": "group_change",
+            "params": {
+              "amount": 1,
+              "group": "marks",
+              "mode": "dispel_or_steal"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent_side"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_19af45fdd5",
+        "kind": "skill",
+        "name": "翅刃",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "bug",
+            "energy": 3,
+            "hits": 1,
+            "power": 85,
+            "reduction": null
+          },
+          "description": "造成物伤，驱散敌方所有印记，应对状态：改为偷取印记。",
+          "source_key": "skill_000651",
+          "topics": [
+            "应对与打断",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/翅刃"
+      },
+      "legacy_description": "造成物伤，驱散敌方所有印记，应对状态：改为偷取印记。",
+      "legacy_operations": [
+        {
+          "op_type": "clear_effects",
+          "target": "enemy_side",
+          "categories": [
+            "mark"
+          ],
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "group_change",
+            "listen": "used_slot",
+            "operation": "group_change",
+            "params": {
+              "amount": 1,
+              "group": "positive",
+              "mode": "remove_kind"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "action_modifier",
+            "listen": "used_slot",
+            "operation": "action_modifier",
+            "params": {
+              "field": "swift",
+              "value": 1
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_b311cd1631",
+        "kind": "skill",
+        "name": "飞羽",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "wing",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "迅捷，驱散敌方1种增益。",
+          "source_key": "skill_000704",
+          "topics": [
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/飞羽"
+      },
+      "legacy_description": "迅捷，驱散敌方1种增益。",
+      "legacy_operations": [
+        {
+          "op_type": "clear_effects",
+          "target": "enemy_side",
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps.",
+          "polarity": "positive"
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "exclude_response": "defense",
+              "field": "marks",
+              "metric": null,
+              "unit": "request_dispel_all_marks",
+              "value": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor_side"
+          },
+          {
+            "element": null,
+            "key": "fact_value_2",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "exclude_response": "defense",
+              "field": "marks",
+              "metric": null,
+              "unit": "request_dispel_all_marks",
+              "value": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent_side"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_a74fd51c36",
+        "kind": "skill",
+        "name": "倾泻",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "normal",
+            "energy": 3,
+            "hits": 1,
+            "power": 70,
+            "reduction": null
+          },
+          "description": "造成魔伤，若本次攻击未被防御技能应对，则驱散双方所有印记。",
+          "source_key": "skill_000333",
+          "topics": [
+            "应对与打断",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/倾泻"
+      },
+      "legacy_description": "造成魔伤，若本次攻击未被防御技能应对，则驱散双方所有印记。",
+      "legacy_operations": [
+        {
+          "op_type": "clear_effects",
+          "target": "field",
+          "categories": [
+            "mark"
+          ],
+          "condition": "response_defense_failed",
+          "timing": "on_skill_use",
+          "notes": "clear all marks when not answered by a defense skill"
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "hits",
+              "metric": null,
+              "unit": "hits_percent_add",
+              "value": 100
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_b6ebf82dc0",
+        "kind": "skill",
+        "name": "暴风眼",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "wing",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "获得连击数+100%。",
+          "source_key": "skill_000694",
+          "topics": [
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/暴风眼"
+      },
+      "legacy_description": "获得连击数+100%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_hit_count_percent_up_layered",
+          "target": "actor_side",
+          "layers": 1,
+          "condition": "always",
+          "timing": "after_damage_or_skill_use"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_hit_count_percent_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "attack_energy",
+              "metric": null,
+              "response": "defense",
+              "unit": "ordinary_flat_add",
+              "value": 4
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "self_leave_battlefield_2",
+            "listen": "used_slot",
+            "operation": "self_leave_battlefield",
+            "params": {},
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_3e8f023716",
+        "kind": "skill",
+        "name": "恶意逃离",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "dark",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "脱离，应对防御：额外使敌方攻击技能能耗+4。",
+          "source_key": "skill_000779",
+          "topics": [
+            "应对与打断",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/恶意逃离"
+      },
+      "legacy_description": "脱离，应对防御：额外使敌方攻击技能能耗+4。",
+      "legacy_operations": [
+        {
+          "op_type": "prepare_next_switch_in_effect",
+          "effect_type": "force_switch",
+          "target": "actor_side",
+          "switch_mode": "force_out",
+          "timing": "on_skill_use",
+          "notes": "Self leaves; actual switch still uses switch_elf."
+        },
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_attack_skill_energy_cost_up_layered_switch_clear",
+          "target": "enemy_side",
+          "layers": 4,
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "notes": "Enemy current elf attack-skill energy cost +4 on response-defense success; elf-scope and switch-clear."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_attack_skill_energy_cost_up_layered_switch_clear"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "dual_attack",
+              "metric": "zero_cost_slots",
+              "offset": 50,
+              "unit": "ordinary_percent_add",
+              "value": 50
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_f4f84680a4",
+        "kind": "skill",
+        "name": "贮藏",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "bug",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得双攻+50%，每携带1个0能耗技能，额外+50%。",
+          "source_key": "skill_000644",
+          "topics": [
+            "技能与位置",
+            "能量与能耗",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/贮藏"
+      },
+      "legacy_description": "自己获得双攻+50%，每携带1个0能耗技能，额外+50%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_dual_attack_up_layered",
+          "layers": 5,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_dual_attack_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "heal_percent",
+            "listen": "used_slot",
+            "operation": "heal_percent",
+            "params": {
+              "percent": 15
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "self_leave_battlefield",
+            "listen": "used_slot",
+            "operation": "self_leave_battlefield",
+            "params": {},
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_cfdb31ebc2",
+        "kind": "skill",
+        "name": "移花接木",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "grass",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己回复15%生命，随后脱离。",
+          "source_key": "skill_000352",
+          "topics": [
+            "生命与击败"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/移花接木"
+      },
+      "legacy_description": "自己回复15%生命，随后脱离。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "target": "actor_side",
+          "resource_type": "hp",
+          "change_type": "heal",
+          "value_type": "percent",
+          "value": 0.15,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "heal_percent",
+            "listen": "used_slot",
+            "operation": "heal_percent",
+            "params": {
+              "percent": 20
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_next_charge_free",
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_7561d7be53",
+        "kind": "skill",
+        "name": "架势",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "dragon",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己回复20%生命，下次技能无需蓄力。",
+          "source_key": "skill_000570",
+          "topics": [
+            "生命与击败",
+            "蓄力"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/架势"
+      },
+      "legacy_description": "自己回复20%生命，下次技能无需蓄力。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "hp",
+          "change_type": "heal",
+          "value_type": "percent",
+          "value": 0.2,
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "heal_percent",
+            "listen": "used_slot",
+            "operation": "heal_percent",
+            "params": {
+              "percent": 20
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "dedication_gain",
+            "listen": "used_slot",
+            "operation": "dedication_gain",
+            "params": {
+              "kinds": [
+                "lifesteal"
+              ],
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor_side"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_46c0406983",
+        "kind": "skill",
+        "name": "虫茧",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "bug",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己回复20%生命，己方队伍获得1次奉献：获得10%吸血。",
+          "source_key": "skill_000642",
+          "topics": [
+            "生命与击败"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/虫茧"
+      },
+      "legacy_description": "自己回复20%生命，己方队伍获得1次奉献：获得10%吸血。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "target": "actor_side",
+          "resource_type": "hp",
+          "change_type": "heal",
+          "value_type": "percent",
+          "value": 0.2,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "fact_value_1",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "power",
+              "metric": "missing_hp_steps_5",
+              "unit": "current_add",
+              "value": -10
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "source_slot"
+          },
+          {
+            "element": null,
+            "key": "fact_value_2",
+            "listen": "used_slot",
+            "operation": "fact_value",
+            "params": {
+              "field": "hp",
+              "metric": null,
+              "unit": "requested_current_hp_loss_percent",
+              "value": 100
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_88d45e3a39",
+        "kind": "skill",
+        "name": "彗星",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "normal",
+            "energy": 0,
+            "hits": 1,
+            "power": 240,
+            "reduction": null
+          },
+          "description": "造成魔伤，每失去5%生命，本次技能威力-10，使用后消耗全部生命。",
+          "source_key": "skill_000322",
+          "topics": [
+            "生命与击败",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/彗星"
+      },
+      "legacy_description": "造成魔伤，每失去5%生命，本次技能威力-10，使用后消耗全部生命。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "hp",
+          "change_type": "manual_set",
+          "value_type": "value",
+          "value": 0,
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "after_damage_or_skill_use",
+          "notes": "使用后自己生命归零。"
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "energy_gain",
+            "listen": "used_slot",
+            "operation": "energy_gain",
+            "params": {
+              "amount": 2,
+              "when": {
+                "kind": "skill_completed"
+              }
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "swap_adjacent_slots",
+            "listen": "used_slot",
+            "operation": "swap_adjacent_slots",
+            "params": {},
+            "phase": "after_use",
+            "revision": 1,
+            "target": "source_slot"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_3441677ffc",
+        "kind": "skill",
+        "name": "杠杆置换",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "mechanical",
+            "energy": 0,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己回复2能量，交换两侧技能位置。",
+          "source_key": "skill_000473",
+          "topics": [
+            "技能与位置",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/杠杆置换"
+      },
+      "legacy_description": "自己回复2能量，交换两侧技能位置。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "energy",
+          "change_type": "gain",
+          "value_type": "value",
+          "value": 2,
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "Manual structured operation for this reviewed skill."
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "loss",
+            "listen": "used_slot",
+            "operation": "steal_energy",
+            "params": {
+              "amount": 3,
+              "part": "loss"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "gain",
+            "listen": "used_slot",
+            "operation": "steal_energy",
+            "params": {
+              "amount": 3,
+              "part": "gain"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_541d3b8655",
+        "kind": "skill",
+        "name": "勾魂",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "ghost",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "偷取敌方3能量。",
+          "source_key": "skill_000757",
+          "topics": [
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/勾魂"
+      },
+      "legacy_description": "偷取敌方3能量。",
+      "legacy_operations": [
+        {
+          "op_type": "resource_change",
+          "resource_type": "energy",
+          "change_type": "lose",
+          "value_type": "value",
+          "value": 3,
+          "target": "enemy_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "敌方失去3能量。"
+        },
+        {
+          "op_type": "resource_change",
+          "resource_type": "energy",
+          "change_type": "gain",
+          "value_type": "value",
+          "value": 3,
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "自己获得3能量。"
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "lifecycle_value_1",
+            "listen": "used_slot",
+            "operation": "lifecycle_value",
+            "params": {
+              "completed": true,
+              "field": "hp",
+              "unit": "request_hp_ratio_exchange",
+              "value": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_b54094864b",
+        "kind": "skill",
+        "name": "恶念交换",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "dark",
+            "energy": 4,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "与敌方交换生命比例。",
+          "source_key": "skill_000782",
+          "topics": [
+            "技能与位置",
+            "生命与击败"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/恶念交换"
+      },
+      "legacy_description": "与敌方交换生命比例。",
+      "legacy_operations": [
+        {
+          "op_type": "swap_hp_percent",
+          "target": "enemy_side",
+          "timing": "on_skill_use",
+          "notes": "Swap current HP percentages with enemy current elf; do not directly set either side to 0."
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "lifesteal_from_damage",
+            "listen": "used_slot",
+            "operation": "lifesteal_from_damage",
+            "params": {
+              "percent": 50
+            },
+            "phase": "after_hit",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "current_attack",
+            "listen": "used_slot",
+            "operation": "current_attack",
+            "params": {
+              "field": "power",
+              "mode": "multiply",
+              "response": "status",
+              "value": 2
+            },
+            "phase": "on_use",
+            "revision": 1,
+            "target": "source_slot"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_3dc535afc0",
+        "kind": "skill",
+        "name": "暗突袭",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "dark",
+            "energy": 4,
+            "hits": 1,
+            "power": 70,
+            "reduction": null
+          },
+          "description": "造成物伤，吸血50%，应对状态：本次技能威力翻倍。",
+          "source_key": "skill_000772",
+          "topics": [
+            "应对与打断",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/暗突袭"
+      },
+      "legacy_description": "造成物伤，吸血50%，应对状态：本次技能威力翻倍。",
+      "legacy_operations": [
+        {
+          "op_type": "heal_from_damage_dealt",
+          "target": "actor_side",
+          "ratio": 0.5,
+          "condition": "always",
+          "timing": "after_damage",
+          "notes": "按本次造成伤害的50%向下取整吸血。"
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "lifesteal_from_damage",
+            "listen": "used_slot",
+            "operation": "lifesteal_from_damage",
+            "params": {
+              "percent": 100,
+              "response": "status"
+            },
+            "phase": "after_hit",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_0a80a81c87",
+        "kind": "skill",
+        "name": "撕裂",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "physical",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "dark",
+            "energy": 3,
+            "hits": 1,
+            "power": 85,
+            "reduction": null
+          },
+          "description": "造成物伤，应对状态：本次攻击吸血100%。",
+          "source_key": "skill_000770",
+          "topics": [
+            "应对与打断"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/撕裂"
+      },
+      "legacy_description": "造成物伤，应对状态：本次攻击吸血100%。",
+      "legacy_operations": [
+        {
+          "op_type": "heal_from_damage_dealt",
+          "target": "actor_side",
+          "ratio": 1.0,
+          "condition": "response_status_success",
+          "timing": "after_damage",
+          "notes": "应对状态成功时按本次造成伤害的100%吸血。"
+        }
+      ],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_cute_regression",
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_30385a23b2",
+        "kind": "skill",
+        "name": "退化",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "normal",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得1层萌化。",
+          "source_key": "skill_000286",
+          "topics": [
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/退化"
+      },
+      "legacy_description": "敌方获得1层萌化。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "enemy_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_cute_regression",
+          "layers": 1,
+          "notes": "Confirmed by mechanism response doc."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_cute_regression"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_cute_regression",
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "cute_growth",
+            "listen": "used_slot",
+            "operation": "cute_growth",
+            "params": {
+              "field": "cost",
+              "layers": 2
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_0c6fdde30e",
+        "kind": "skill",
+        "name": "赤子之心",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "cute",
+            "energy": 2,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得萌化：全技能能耗永久-2。",
+          "source_key": "skill_000722",
+          "topics": [
+            "累计与限次",
+            "能量与能耗",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/赤子之心"
+      },
+      "legacy_description": "自己获得萌化：全技能能耗永久-2。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_cute_regression",
+          "layers": 1,
+          "notes": "Confirmed by mechanism response doc."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_cute_regression"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers_1",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_cute_regression",
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "cute_growth_2",
+            "listen": "used_slot",
+            "operation": "cute_growth",
+            "params": {
+              "field": "power",
+              "layers": 1
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_3300b90daa",
+        "kind": "skill",
+        "name": "撒娇",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "magic",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "cute",
+            "energy": 3,
+            "hits": 3,
+            "power": 30,
+            "reduction": null
+          },
+          "description": "造成魔伤，3连击。自己获得萌化：全技能威力永久+10。",
+          "source_key": "skill_000729",
+          "topics": [
+            "累计与限次",
+            "状态与印记",
+            "威力与连击"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/撒娇"
+      },
+      "legacy_description": "造成魔伤，3连击。自己获得萌化：全技能威力永久+10。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_cute_regression",
+          "layers": 1,
+          "notes": "Confirmed by mechanism response doc."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_cute_regression"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_cute_regression",
+              "layers": 1,
+              "response": "attack"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_9d39f6c240",
+        "kind": "skill",
+        "name": "捧杀",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "defense",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "cute",
+            "energy": 4,
+            "hits": null,
+            "power": null,
+            "reduction": 90
+          },
+          "description": "减伤90%，应对攻击：敌方获得1层萌化。",
+          "source_key": "skill_000733",
+          "topics": [
+            "应对与打断",
+            "状态与印记"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/捧杀"
+      },
+      "legacy_description": "减伤90%，应对攻击：敌方获得1层萌化。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "enemy_side",
+          "condition": "response_attack_success",
+          "timing": "on_skill_use",
+          "effect_id": "effect_cute_regression",
+          "layers": 1,
+          "notes": "Confirmed by mechanism response doc."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_cute_regression"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "profile_1",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "power",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "trait_flat_until_exit",
+              "unresolved": [],
+              "values": {
+                "normal": 40
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_2",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "hp",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "requested_max_hp_percent",
+              "unresolved": [],
+              "values": {
+                "grass": 20
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_3",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "effect_burn",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "requested_layers",
+              "unresolved": [],
+              "values": {
+                "fire": 6
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_4",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "energy",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "trait_flat_until_exit",
+              "unresolved": [],
+              "values": {
+                "water": -2
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_5",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "magic_attack",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "trait_percent_until_exit",
+              "unresolved": [],
+              "values": {
+                "light": 80
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_6",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "speed",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "ordinary_flat_until_exit",
+              "unresolved": [],
+              "values": {
+                "earth": -60
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_7",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "hits",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "ordinary_flat_until_exit",
+              "unresolved": [],
+              "values": {
+                "earth": -3
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_8",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "effect_freeze",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "requested_layers",
+              "unresolved": [],
+              "values": {
+                "ice": 2
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_9",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "magic_defense",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "ordinary_percent_until_exit",
+              "unresolved": [],
+              "values": {
+                "dragon": -80
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_10",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "speed",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "trait_flat_until_exit",
+              "unresolved": [],
+              "values": {
+                "electric": 100
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_11",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "effect_poison",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "requested_layers",
+              "unresolved": [],
+              "values": {
+                "poison": 2
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_12",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "physical_defense",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "ordinary_percent_until_exit",
+              "unresolved": [],
+              "values": {
+                "bug": -80
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_13",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "physical_attack",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "trait_percent_until_exit",
+              "unresolved": [],
+              "values": {
+                "fighting": 80
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_14",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "hits",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "trait_flat_until_exit",
+              "unresolved": [],
+              "values": {
+                "wing": 3
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_15",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "physical_attack",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "ordinary_percent_until_exit",
+              "unresolved": [],
+              "values": {
+                "cute": -60
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_16",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "magic_attack",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "ordinary_percent_until_exit",
+              "unresolved": [],
+              "values": {
+                "cute": -60
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_17",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "energy",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "requested_energy_loss",
+              "unresolved": [],
+              "values": {
+                "ghost": 2
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "profile_18",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "lifesteal",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "trait_percent_until_exit",
+              "unresolved": [],
+              "values": {
+                "dark": 50
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_19",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "physical_defense",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "trait_percent_until_exit",
+              "unresolved": [],
+              "values": {
+                "mechanical": 60
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_20",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "magic_defense",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "trait_percent_until_exit",
+              "unresolved": [],
+              "values": {
+                "mechanical": 60
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "profile_21",
+            "listen": "actor",
+            "operation": "profile_effect",
+            "params": {
+              "field": "effect_starfall_mark",
+              "options": [
+                "normal",
+                "grass",
+                "fire",
+                "water",
+                "light",
+                "earth",
+                "ice",
+                "dragon",
+                "electric",
+                "poison",
+                "bug",
+                "fighting",
+                "wing",
+                "cute",
+                "ghost",
+                "dark",
+                "mechanical",
+                "illusion",
+                "leader",
+                "pollution",
+                "off_type"
+              ],
+              "source_digest": "2157372b7fd330de5f1ade8545030dd2ba0b16390eb367c57e487d6e33a5ebf7",
+              "stage": "entry",
+              "trait_id": "trait_skill_000121",
+              "unit": "requested_layers",
+              "unresolved": [],
+              "values": {
+                "illusion": 2
+              }
+            },
+            "phase": "entry",
+            "revision": 1,
+            "target": "opponent_side"
+          }
+        ],
+        "elf_ids": [
+          "rocom_elf_0059_1f7d1c"
+        ],
+        "id": "trait_skill_000121",
+        "kind": "trait",
+        "name": "稀兽花宝",
+        "pending": [],
+        "provenance": {
+          "basis": null,
+          "description": "根据自己的血脉，入场时获得不同效果。",
+          "source_key": "skill_000121",
+          "topics": [
+            "入场与离场"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/稀兽花宝"
+      },
+      "legacy_description": "根据自己的血脉，入场时获得不同效果。",
+      "legacy_operations": [],
+      "legacy_effect_ids": []
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "effect_speed_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_speed_up_layered",
+              "layers": 3
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "effect_physical_attack_up_layered",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_attack_up_layered",
+              "layers": 8
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "slot_positions": [
+              1,
+              3
+            ],
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_b66a7c0532",
+        "kind": "skill",
+        "name": "啮合传递",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "mechanical",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得速度+30，本技能位于1号或3号位时额外获得物攻+80%，传动1。",
+          "source_key": "skill_000484",
+          "topics": [
+            "先手与速度",
+            "技能与位置",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/啮合传递"
+      },
+      "legacy_description": "自己获得速度+30，本技能位于1号或3号位时额外获得物攻+80%，传动1。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_speed_up_layered",
+          "target": "actor_side",
+          "layers": 3,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "自己获得速度+30。",
+          "standardized_from_effect_id": "effect_speed_up_30"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_speed_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "timed_cost",
+            "listen": "used_slot",
+            "operation": "timed_cost",
+            "params": {
+              "amount": 7,
+              "group": "used",
+              "turns": 3
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_e21625c3c1",
+        "kind": "skill",
+        "name": "操控",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "normal",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方本回合使用的技能能耗+7，持续3回合。",
+          "source_key": "skill_000282",
+          "topics": [
+            "天气与回合",
+            "能量与能耗"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/操控"
+      },
+      "legacy_description": "敌方本回合使用的技能能耗+7，持续3回合。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "effect_id": "effect_skill_slot_energy_cost_up_7_3_turns",
+          "target": "enemy_current_turn_used_skill",
+          "layers": 1,
+          "condition": "always",
+          "timing": "on_skill_use",
+          "notes": "敌方本回合已使用技能能耗+7，持续3回合。"
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_skill_slot_energy_cost_up_7_3_turns"
+      ]
+    }
+  ]
+}

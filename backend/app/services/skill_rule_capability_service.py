@@ -161,9 +161,10 @@ def _implemented_capabilities(examples: dict[str, list[str]]) -> list[SkillRuleC
             label="版本化共享迸发继承与威胁特性确认",
             implemented=True,
             tested=True,
-            examples=["雷暴", "预警", "先知", "哨兵"],
+            examples=["雷暴", "踏雷", "预警", "先知", "哨兵"],
             notes=("校验实际触发来源、队伍与规则摘要，重复迸发只计一类，"
-                   "本次直接触发不重复叠加。威胁由玩家通过事件接口确认，"
+                   "踏雷普通返场逐招确认，应对成功继承全部，与雷暴和直接触发去重。"
+                   "威胁由玩家通过事件接口确认，"
                    "预警与先知跨回合按实际确认叠加，哨兵每次入场只加一次并在行动后提示离场。"
                    "属性状态、事件快照、重复确认、撤销与回放接入正式事务，工作台提供双方确认卡。"),
         ),
@@ -375,8 +376,8 @@ def _implemented_capabilities(examples: dict[str, list[str]]) -> list[SkillRuleC
             implemented=True,
             tested=True,
             notes=(
-                "队伍共享层数支持人工确认和只读伤害/能耗/连击提案；随机结果不推断，"
-                "奉献的正式战斗自动结算尚未切换。"
+                "已确认队伍奉献接入工作台伤害、连击和能耗。随机结果须局内确认，"
+                "整招成功后施毒，吸血按各段实际伤害合并比例并向下取整。"
             ),
         ),
         SkillRuleCapabilityItem(
@@ -426,8 +427,8 @@ def _pending_capabilities(
         SkillRuleCapabilityItem(
             key="advanced_charge_branches",
             label="蓄力期间受击改威力及复杂蓄力分支",
-            implemented=False,
-            tested=False,
+            implemented=True,
+            tested=True,
             count=reserved_hook_counts.get("charge_damage_taken_power_formula", 0)
             + reserved_hook_counts.get("usable_while_charging", 0),
             examples=(
@@ -435,8 +436,8 @@ def _pending_capabilities(
                 + examples.get("hook:usable_while_charging", [])
             )[:5],
             notes=(
-                "允许任一携带技能的基础改选和蓄力双防保护已有预演；"
-                "受击次数/伤害转化威力，以及更复杂的蓄力中专属动作仍待定义。"
+                "怨力打击按已确认的一段最终威力乘三，画龙点睛累计本精灵进入蓄力次数。"
+                "仅聚能、允许蓄力改选的技能或特性可取消原招改选。"
             ),
         ),
         SkillRuleCapabilityItem(
@@ -476,7 +477,7 @@ def _pending_capabilities(
         ),
         SkillRuleCapabilityItem(
             key="dedication",
-            label="奉献正式战斗自动结算",
+            label="奉献随机分配与条件分支",
             implemented=False,
             tested=False,
             count=reserved_hook_counts.get("dedication_gain", 0)
@@ -486,8 +487,8 @@ def _pending_capabilities(
                 + examples.get("hook:dedication_interaction", [])
             )[:5],
             notes=(
-                "队伍共享层数录入与影响预演已经实现并单独列在已实现能力；"
-                "随机分配需局内人工确认，技能影响尚未接入正式战斗结算。"
+                "固定奉献、整招中毒和逐段吸血已接入，"
+                "随机分配需局内确认。"
             ),
         ),
     ]

@@ -6,7 +6,11 @@ from types import SimpleNamespace
 import pytest
 
 from app.battle_engine.attack import preview_attack
-from app.battle_engine.burst_history import capture_burst, freeze_burst_history
+from app.battle_engine.burst_history import (
+    bind_recorded_inheritance,
+    capture_burst,
+    freeze_burst_history,
+)
 from app.battle_engine.compiler import compile_rules
 from app.battle_engine.conditions import MissingFact
 from app.battle_engine.cost import preview_cost
@@ -80,6 +84,43 @@ def test_thunder_deduplicates_shared_history_and_inherits_all_four_outputs():
     assert len(facts) == 6  # 五次实际使用共六项直接迸发，最终按来源效果去重。
     _, saved = record_preview(program, use)
     assert saved.before.burst_history == use.burst_history
+
+
+def test_incomplete_return_record_is_not_an_empty_selection():
+    with pytest.raises(ValueError, match="踏雷继承缺少"):
+        bind_recorded_inheritance(burst_program(), burst_use(), {"step": {"mode": "manual"}})
+    with pytest.raises(ValueError, match="来源键"):
+        bind_recorded_inheritance(burst_program(), burst_use(), {"thunder_effect_keys": None})
+
+
+def test_step_and_thunder_share_effects_without_double_rewards():
+    """整组踏雷与雷暴重叠只给一次。普通攻击只拿选中的一种，不享受按种奖励。"""
+    program = burst_program()
+    facts = history_effects(program)
+    thunder = freeze_burst_history(program, burst_use(), facts, complete=True)
+    step = dict(entry_id="return", skill_id="attack", mode="all", history=thunder.burst_history)
+    both = Use.model_validate({**thunder.model_dump(), "step_inheritance": step})
+    assert plan(program, both).proposed == plan(program, thunder).proposed
+    assert record_preview(program, both)[1].decision_digest != record_preview(
+        program, thunder,
+    )[1].decision_digest
+    assert preview_cost(program, both).cost == preview_cost(program, thunder).cost
+
+    ordinary = burst_use("arc")
+    chosen = freeze_burst_history(program, ordinary, (facts[2],), complete=True)
+    step.update(skill_id="arc", mode="manual", choice_event_id="choice",
+                history=chosen.burst_history)
+    selected = Use.model_validate({**ordinary.model_dump(), "step_inheritance": step})
+    assert preview_cost(program, selected).cost == 3
+    assert [d.change.value for d in plan(program, selected).proposed] == [-2, 40]
+    with pytest.raises(ValueError, match="局内确认"):
+        Use.model_validate({**ordinary.model_dump(), "step_inheritance": {
+            **step, "choice_event_id": None,
+        }})
+    step.update(history=freeze_burst_history(program, ordinary, (), complete=False).burst_history)
+    unknown = Use.model_validate({**ordinary.model_dump(), "step_inheritance": step})
+    assert preview_cost(program, unknown).cost is None
+    assert preview_attack(program, unknown, _context()).missing_parts == ["burst_history"]
 
 
 @pytest.mark.parametrize("complete", [True, False])

@@ -812,6 +812,170 @@
           "notes": "应对攻击成功时敌方获得2层星陨印记；条件未知时不自动执行。"
         }
       ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_dual_defense_down_layered",
+              "layers": 7
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          },
+          {
+            "element": null,
+            "key": "add_layers_1",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_attack_up_layered",
+              "layers": 7,
+              "response": "defense"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_e2846c1287",
+        "kind": "skill",
+        "name": "破绽",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "fighting",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "敌方获得双防-70%，应对防御：自己额外获得物攻+70%。",
+          "source_key": "skill_000669",
+          "topics": [
+            "应对与打断",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/破绽"
+      },
+      "legacy_description": "敌方获得双防-70%，应对防御：自己额外获得物攻+70%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "enemy_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_dual_defense_down_layered",
+          "layers": 7,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        },
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "effect_id": "effect_physical_attack_up_layered",
+          "layers": 7,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_dual_defense_down_layered",
+        "effect_physical_attack_up_layered"
+      ]
+    },
+    {
+      "candidate": {
+        "branches": [
+          {
+            "element": null,
+            "key": "add_layers",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_attack_up_layered",
+              "layers": 8
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "actor"
+          },
+          {
+            "element": null,
+            "key": "add_layers_1",
+            "listen": "used_slot",
+            "operation": "add_layers",
+            "params": {
+              "effect_id": "effect_physical_defense_down_layered",
+              "layers": 8,
+              "response": "defense"
+            },
+            "phase": "after_use",
+            "revision": 1,
+            "target": "opponent"
+          }
+        ],
+        "elf_ids": [],
+        "id": "rocom_skill_11304dadfe",
+        "kind": "skill",
+        "name": "预备势",
+        "pending": [],
+        "provenance": {
+          "basis": {
+            "category": "status",
+            "dedication_affected": false,
+            "dynamic_power_rule": null,
+            "element": "fighting",
+            "energy": 1,
+            "hits": null,
+            "power": null,
+            "reduction": null
+          },
+          "description": "自己获得物攻+80%，应对防御：额外使敌方获得物防-80%。",
+          "source_key": "skill_000682",
+          "topics": [
+            "应对与打断",
+            "属性与攻防"
+          ]
+        },
+        "source": "https://wiki.biligame.com/nrc/预备势"
+      },
+      "legacy_description": "自己获得物攻+80%，应对防御：额外使敌方获得物防-80%。",
+      "legacy_operations": [
+        {
+          "op_type": "apply_effect",
+          "target": "actor_side",
+          "condition": "always",
+          "timing": "on_skill_use",
+          "effect_id": "effect_physical_attack_up_layered",
+          "layers": 8,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        },
+        {
+          "op_type": "apply_effect",
+          "target": "enemy_side",
+          "condition": "response_defense_success",
+          "timing": "on_skill_use",
+          "effect_id": "effect_physical_defense_down_layered",
+          "layers": 8,
+          "notes": "Manual review: confirmed executable part is recorded; unsupported or unclear mechanics are preserved in future_hooks and structure_gaps."
+        }
+      ],
+      "legacy_effect_ids": [
+        "effect_physical_attack_up_layered",
+        "effect_physical_defense_down_layered"
+      ]
     }
   ]
 }

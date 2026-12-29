@@ -169,7 +169,9 @@ def _evaluate(
     ):
         return replace(result, status="skipped", reason="技能槽不匹配")
     if branch.slot_positions is not None and slot is not None:
-        slot_position = next(
+        if use.used_slot_position == 0:
+            return replace(result, reason="实际出招槽位未确认")
+        slot_position = use.used_slot_position or next(
             (index + 1 for index, item in enumerate(use.slots) if item.slot_id == slot.slot_id),
             None,
         )
@@ -341,7 +343,7 @@ def _switch_cancels_charge(use: Use) -> Decision | None:
 
 def plan(program: Program, use: Use, applied: frozenset[str] = frozenset()) -> Plan:
     """不猜测同一目标上多个绝对写入的优先级。未实现内容与正常分支分开返回。"""
-    from app.battle_engine.burst_history import validate_burst_history
+    from app.battle_engine.burst_history import step_changes, validate_burst_history
     from app.battle_engine.skill_grants import grant_decisions, grants_for_use, replaces_focus
 
     validate_burst_history(program, use)
@@ -449,6 +451,26 @@ def plan(program: Program, use: Use, applied: frozenset[str] = frozenset()) -> P
             decisions.append(check)
             if not check.change or check.change.unit not in ("charge_released", "charge_bypassed"):
                 return Plan(program.fingerprint, use, tuple(decisions), pending)
+        if step := use.step_inheritance:
+            identity = [use.battle_id, use.action_id, use.use_index, step.entry_id, step.skill_id]
+            try:
+                if not use.confirmed:
+                    raise MissingFact("踏雷继承需要确认出招")
+                for field, change in step_changes(program, use):
+                    enemy = field == "opponent_energy_cost"
+                    key = digest(encode([*identity, "step", field]))
+                    decisions.append(Decision(
+                        key, step.skill_id, "step_inherit_" + field,
+                        "after_use" if enemy else "on_use", use.used_slot,
+                        use.opponent_id if enemy else use.used_slot,
+                        "duplicate" if key in applied else "proposed", "踏雷返场继承",
+                        None if key in applied else change,
+                    ))
+            except MissingFact as exc:
+                decisions.append(Decision(
+                    digest(encode([*identity, "step"])), step.skill_id, "step_inherit_unknown",
+                    "on_use", use.used_slot, use.actor_id, "unknown", str(exc),
+                ))
     for phase in phases:
         for item in program.branches:
             if item.branch.phase != phase:
