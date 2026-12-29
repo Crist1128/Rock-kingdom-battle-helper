@@ -50,6 +50,8 @@ def ensure_database_schema_current() -> None:
         )
 
     alembic_config = Config(str(BACKEND_DIR / "alembic.ini"))
+    # 应用内运行迁移时沿用宿主日志配置，避免 fileConfig 禁用 uvicorn.error。
+    alembic_config.attributes["configure_logger"] = False
     alembic_config.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
     alembic_config.set_main_option("sqlalchemy.url", settings.database_url)
     command.upgrade(alembic_config, "head")

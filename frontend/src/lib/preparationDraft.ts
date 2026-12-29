@@ -17,7 +17,18 @@ interface PreparationDraft {
   enemySlots: EnemySlot[];
 }
 
-const draftKey = (battleId: string) => `rock-pvp-helper.preparation.v1.${battleId}`;
+const draftPrefix = "rock-pvp-helper.preparation.v1.";
+const draftKey = (battleId: string) => draftPrefix + battleId;
+
+export function clearPreparationDrafts() {
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith(draftPrefix)) sessionStorage.removeItem(key);
+    }
+  } catch {
+    // 浏览器可能禁用会话存储。
+  }
+}
 
 export function emptyDraft(): PreparationDraft {
   return {

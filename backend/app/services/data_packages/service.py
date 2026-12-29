@@ -5,6 +5,7 @@ from __future__ import annotations
 import hmac
 import secrets
 from contextlib import closing
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -32,8 +33,10 @@ from app.services.data_packages.catalog import (
 )
 from app.services.data_packages.database import (
     check,
+    clear_snapshot,
     compatible,
     connect,
+    reset_counts,
     restore,
     revision,
     snapshot,
@@ -177,6 +180,8 @@ class PackageService:
         progress: Progress = _quiet,
         *,
         season_mode: str = "merge",
+        reset: bool = False,
+        reset_confirmation: str = "",
         acknowledge_battles: bool = False,
         acknowledge_downgrade: bool = False,
         acknowledge_removal: bool = False,
@@ -184,6 +189,15 @@ class PackageService:
         """无凭据只试跑。确认时锁住写入，重新验证包、库、图片及模块选择。"""
         manifest, parts, pictures, backup = read_archive(path, progress)
         selected = _selection(modules, manifest["modules"])
+        if reset:
+            if manifest["kind"] != "public" or set(selected) != MODULES.keys():
+                raise ValueError("清空并重新开始必须使用完整公共包并选择全部模块")
+            if season_mode != "merge":
+                raise ValueError("重置不能与单独替换预设同时使用")
+            if preview_token and reset_confirmation != "清空并重新开始":
+                raise ValueError("请准确输入「清空并重新开始」后再确认")
+        elif reset_confirmation:
+            raise ValueError("普通导入不接受重置确认文字，请重新预览")
         if season_mode not in ("merge", "replace") or (
             season_mode == "replace" and (backup is not None or "season" not in selected)
         ):
@@ -216,6 +230,7 @@ class PackageService:
                         digest(path.read_bytes()),
                         selected,
                         season_mode,
+                        reset,
                         digest(before),
                         {k: digest(v) for k, v in old.items()},
                     ]
@@ -233,17 +248,34 @@ class PackageService:
                 previous = versions.installed(trial)
                 active = versions.active_battles(trial)
                 trial.execute("BEGIN")
-                diff = (
-                    restore(trial, personal)
-                    if backup is not None
-                    else apply_catalog(trial, current, parts, replace_season=replace_season)
-                )
+                if reset:
+                    removed_counts = clear_snapshot(trial)
+                    apply_catalog(trial, read_catalog(trial), parts)
+                    planned = versions.plan_versions({}, manifest, selected, True)
+                    versions.record_versions(trial, planned)
+                    diff = {
+                        table: {
+                            "removed": removed_counts[table], "added": count,
+                            "updated": 0, "unchanged": 0,
+                        }
+                        for table, count in reset_counts(trial).items()
+                    }
+                elif backup is not None:
+                    diff = restore(trial, personal)
+                else:
+                    diff = apply_catalog(trial, current, parts, replace_season=replace_season)
                 check(trial)
                 trial.commit()
                 after = read_catalog(trial)
                 if backup is None:
                     validate_catalog(after)
-                    planned = versions.plan_versions(previous, manifest, selected, replace_season)
+                    if reset:
+                        if any(len(after[k]) != len(rows) for k, rows in parts.items()):
+                            raise ValueError("重建后的数据条数与公共包不符，已阻止清空")
+                    else:
+                        planned = versions.plan_versions(
+                            previous, manifest, selected, replace_season
+                        )
                 else:
                     # 全库恢复也保留历史或待修复的旧规则，不能以公共包标准阻止回滚。
                     planned = versions.installed(trial)
@@ -259,14 +291,15 @@ class PackageService:
             quarantined = list(manifest.get("quarantine", {}).values())
             # 隔离的原件仅留在备份里。恢复不使用坏文件覆盖已经修复的同名资源。
             remove = (
-                old.keys() - pictures.keys() - set(quarantined) if backup is not None else set()
+                old.keys() - pictures.keys() - set(quarantined)
+                if backup is not None or reset else set()
             )
             for module in FOLDERS:
                 if module in selected:
                     orig = {k: v for k, v in old.items() if image_module(k) == module}
                     new = {k: v for k, v in pictures.items() if image_module(k) == module}
                     diff[module] = difference(orig, new, remove & orig.keys())
-            details, removed = versions.change_details(current, after, parts)
+            details, removed = ([], []) if reset else versions.change_details(current, after, parts)
             transitions = versions.version_changes(previous, planned, selected)
             impact = any(
                 d["added"] + d["updated"] + d["removed"]
@@ -281,11 +314,14 @@ class PackageService:
                 list(MODULES),
                 damaged_images(retained, lambda p, s: progress(48 + p // 10, s)),
             )
+            if reset and coverage["issues"]:
+                raise ValueError("公共包资源不完整，已阻止清空：" + "、".join(coverage["issues"]))
             if quarantined:
                 coverage["warnings"].append(
                     f"备份中有 {len(quarantined)} 张损坏图片已隔离，恢复时保留本地同名文件。"
                 )
             result = {
+                "reset": reset,
                 "season_mode": season_mode,
                 "removed_presets": removed,
                 "details": details,
@@ -311,9 +347,9 @@ class PackageService:
             progress(58, "创建写入前个人备份")
             auto = build_archive(
                 self.directory,
-                "auto",
+                "personal" if reset else "auto",
                 list(MODULES),
-                "",
+                datetime.now(UTC).strftime("重置前备份-%Y%m%d.%H%M%S") if reset else "",
                 "",
                 current,
                 old,
@@ -321,15 +357,31 @@ class PackageService:
                 lambda p, s: progress(58 + p // 5, "自动备份 · " + s),
                 before,
             )
+            if reset:
+                progress(78, "回读并校验重置前个人备份")
+                saved, _, assets, db_bytes = read_archive(
+                    self.history_file(auto["package_id"]), _quiet
+                )
+                if (
+                    saved["kind"] != "personal" or db_bytes != before
+                    or any(old.get(k) != v for k, v in assets.items())
+                    or set(assets) | set(saved["quarantine"].values()) != old.keys()
+                ):
+                    raise ValueError("重置前备份回读不一致，已阻止清空")
+                del assets, db_bytes
             progress(79, "写入数据库")
-            if backup is not None:
+            if reset:
+                # 仅回填隔离库中已验证的记录，旧库与图片仍共用下方的回滚路径。
+                restore(live, local)
+            elif backup is not None:
                 restore(live, personal)
             else:
                 apply_catalog(live, current, parts, replace_season=replace_season)
                 versions.record_versions(live, planned)
             check(live)
-            changes = {k: v for k, v in pictures.items() if old.get(k) != v}
-            changes.update(dict.fromkeys(remove))
+            # 先移除旧路径，避免只变更文件名大小写时在 Windows 上误删新图片。
+            changes: dict[str, bytes | None] = dict.fromkeys(remove)
+            changes.update({k: v for k, v in pictures.items() if old.get(k) != v})
             written = []
             try:
                 for i, (name, raw) in enumerate(changes.items()):
@@ -354,7 +406,8 @@ class PackageService:
                     f"自动备份已隔离保留 {len(auto['quarantine'])} 张损坏图片原件。"
                 )
             try:
-                result["warnings"].extend(storage.trim(self.directory, auto["package_id"]))
+                if not reset:
+                    result["warnings"].extend(storage.trim(self.directory, auto["package_id"]))
             except OSError:
                 result["warnings"].append("写入成功，自动清理未完成，请到历史中检查。")
             return {**result, "committed": True, "backup_id": auto["package_id"]}

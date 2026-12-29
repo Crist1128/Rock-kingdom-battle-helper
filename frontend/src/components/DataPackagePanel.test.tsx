@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
+import { useAppStore } from "@/store/useAppStore";
 import type { DataPackageInfo, DataPackageResult, ModuleVersion } from "@/types/api";
 import { ConfirmProvider } from "./ui/confirm";
 import { DataPackagePanel } from "./DataPackagePanel";
@@ -41,6 +42,69 @@ function mount(...responses: DataPackageResult[]) {
 }
 const button = (name: string) => screen.findByRole("button", { name });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it("默认合并时优先展示有变化的资料，区分新增和覆盖更新", async () => {
+  const user = mount({
+    package: { ...bundle, modules: ["elves", "skills", "effects", "season"] },
+    season_mode: "merge", changed: true, preview_token: "preview", warnings: [],
+    diff: {
+      elves: { added: 0, updated: 0, removed: 0, unchanged: 674 },
+      skills: { added: 0, updated: 18, removed: 0, unchanged: 591 },
+      effects: { added: 9, updated: 0, removed: 0, unchanged: 58 },
+    },
+  });
+  await user.click(await button("个人备份与历史"));
+  await user.click(await button("预览导入"));
+  await screen.findByText("新增 9 项 · 覆盖更新 18 项 · 移除 0 项");
+  expect((screen.getByLabelText("增量合并") as HTMLInputElement).checked).toBe(true);
+  expect(screen.getAllByRole("row").slice(1).map(row => row.firstElementChild?.textContent))
+    .toEqual(["技能", "状态", "精灵"]);
+});
+
+it("清空必须单独预览、输入确认文字并确认未结束对局，成功后可预览恢复", async () => {
+  const base = { package: bundle, selected: bundle.modules, season_mode: "merge" as const,
+    changed: true, diff: {}, warnings: [] };
+  const reset = { ...base, reset: true,
+    active_battles: [{ battle_id: "b", battle_name: "对战", phase: "battle", turn_number: 1 }],
+    diff: { battle: { added: 0, updated: 0, removed: 3, unchanged: 0 } } };
+  const user = mount(
+    { ...base, preview_token: "normal" },
+    { ...reset, preview_token: "reset" },
+    { ...reset, committed: true, backup_id: "undo" },
+    { package: { ...bundle, kind: "personal" }, preview_token: "restore", warnings: [],
+      diff: {}, changed: true },
+  );
+  useAppStore.getState().addRecentBattle({ battle_id: "b" });
+  sessionStorage.setItem("rock-pvp-helper.preparation.v1.b", "{}");
+  await user.click(await button("个人备份与历史"));
+  await user.click(await button("预览导入"));
+  await user.click(await screen.findByLabelText("清空并重新开始"));
+  expect(screen.queryByText("导入所选数据")).toBeNull();
+  await user.click(await button("预览清空范围"));
+  expect(api.dataPackages.load).toHaveBeenLastCalledWith("pkg", "", bundle.modules, undefined,
+    { reset: true, season_mode: "merge" });
+  const apply = await button("备份并清空旧数据");
+  expect(screen.getByText(/3 场对局/)).toBeTruthy();
+  const input = screen.getByLabelText("重置确认文字");
+  await user.type(input, "清空");
+  expect(apply.hasAttribute("disabled")).toBe(true);
+  await user.type(input, "并重新开始");
+  expect(apply.hasAttribute("disabled")).toBe(true);
+  await user.click(screen.getByLabelText(/我确认清空上述/));
+  await user.click(apply);
+  expect(api.dataPackages.load).toHaveBeenCalledTimes(2);
+  await user.click(await button("确认清空并导入"));
+  const undo = await button("预览恢复重置前备份");
+  expect(api.dataPackages.load).toHaveBeenLastCalledWith("pkg", "", bundle.modules, "reset",
+    { reset: true, season_mode: "merge", reset_confirmation: "清空并重新开始", acknowledge_battles: true });
+  expect(useAppStore.getState().currentBattleId).toBeNull();
+  expect(useAppStore.getState().recentBattles).toEqual([]);
+  expect(sessionStorage.getItem("rock-pvp-helper.preparation.v1.b")).toBeNull();
+  await user.click(undo);
+  await button("恢复个人备份");
+  expect(api.dataPackages.load).toHaveBeenLastCalledWith("undo", "");
+  expect(screen.queryByLabelText("清空并重新开始")).toBeNull();
+});
 
 it("完整替换会废弃旧预览，三项风险需逐项确认", async () => {
   const base = { package: bundle, selected: ["season"], diff: {}, warnings: [] };

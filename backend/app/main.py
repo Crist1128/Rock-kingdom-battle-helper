@@ -69,9 +69,9 @@ def create_app() -> FastAPI:
         except Exception:
             elapsed_ms = (perf_counter() - start_time) * 1000
             if path.startswith("/api/"):
-                message = f"API {request.method} {path_with_query} -> 500 {elapsed_ms:.1f}ms"
-                print(message, flush=True)
-                request_logger.exception(message)
+                request_logger.exception(
+                    "API %s %s -> 500 %.1fms", request.method, path, elapsed_ms,
+                )
             raise
         elapsed_ms = (perf_counter() - start_time) * 1000
         if path.startswith("/api/"):
@@ -79,7 +79,6 @@ def create_app() -> FastAPI:
                 f"API {request.method} {path_with_query} -> "
                 f"{response.status_code} {elapsed_ms:.1f}ms"
             )
-            print(message, flush=True)
             request_logger.info(message)
         return response
 

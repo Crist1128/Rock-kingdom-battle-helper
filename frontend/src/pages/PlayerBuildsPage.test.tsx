@@ -5,7 +5,8 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import { api } from "@/lib/api";
 import { PlayerBuildsPage } from "./PlayerBuildsPage";
 
-vi.mock("@/lib/api", () => ({
+vi.mock("@/lib/api", async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import("@/lib/api")>()).ApiError,
   api: {
     elves: { get: async (id: string) => ({
       elf_id: id, elf_name: id, element_types_json: id === "甲" ? '["未知","earth","wing"]' : '["幽系"]',
@@ -64,6 +65,10 @@ it("单只配置选宠即显示本系，换宠清除上次选择，恢复本系�
   choose("速度资质数值", "9");
   expect(api.playerBuilds.create).not.toHaveBeenCalled();
   for (let i = 1; i <= 4; i++) fireEvent.click(screen.getByText(`技能槽 ${i}`));
+  vi.mocked(api.playerBuilds.create).mockRejectedValueOnce(new Error("[SQLITE_READONLY] 请检查读写权限"));
+  fireEvent.click(screen.getByText("保存配置"));
+  expect((await screen.findByRole("alert")).textContent).toContain("SQLITE_READONLY");
+  expect(speed.value).toBe("9");
   fireEvent.click(screen.getByText("保存配置"));
   await waitFor(() => expect(api.playerBuilds.create).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -74,4 +79,5 @@ it("单只配置选宠即显示本系，换宠清除上次选择，恢复本系�
     }),
   ));
   await waitFor(() => expect(speed.value).toBe("0"));
+  expect(screen.queryByRole("alert")).toBeNull();
 });

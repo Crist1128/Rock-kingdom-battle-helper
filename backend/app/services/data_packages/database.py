@@ -4,7 +4,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from app.services.data_packages.catalog import difference
+from app.services.data_packages.catalog import PARTS, difference
 
 
 def connect(path: Path, mode: str = "ro") -> sqlite3.Connection:
@@ -71,6 +71,34 @@ def _tables(db: sqlite3.Connection) -> set[str]:
             raise ValueError("不支持视图、触发器或虚拟表")
         tables.add(name)
     return tables
+
+
+_RESET_TABLES = {part.table for part in PARTS.values()} | {
+    "package_module_version", "player_elf_build", "player_elf_build_skill",
+    "team_preset", "team_preset_slot", "battle", "battle_elf_state", "battle_skill_slot",
+    "battle_effect_instance", "battle_effect_snapshot", "battle_event", "damage_event",
+    "effect_change_event", "resource_change_event", "enemy_panel_estimate",
+    "enemy_panel_estimate_evidence",
+}
+
+
+def reset_counts(db: sqlite3.Connection) -> dict[str, int]:
+    """只允许重建已知业务表。包含软删除和归档记录，排除迁移元数据。"""
+    if _tables(db) != _RESET_TABLES | {"alembic_version"}:
+        raise ValueError("数据库表与重置范围不符，已阻止清空，请检查程序版本和额外表")
+    return {
+        name: db.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
+        for name in sorted(_RESET_TABLES)
+    }
+
+
+def clear_snapshot(db: sqlite3.Connection) -> dict[str, int]:
+    """只在隔离副本中清空数据，保留本机迁移结构。"""
+    counts = reset_counts(db)
+    db.execute("PRAGMA defer_foreign_keys=ON")
+    for name in counts:
+        db.execute(f'DELETE FROM "{name}"')
+    return counts
 
 
 def restore(db: sqlite3.Connection, path: Path) -> dict:

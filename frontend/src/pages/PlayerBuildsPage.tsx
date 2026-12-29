@@ -49,6 +49,7 @@ export function PlayerBuildsPage() {
   const [buildSearch, setBuildSearch] = useState("");
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const elfSectionRef = useRef<HTMLDivElement | null>(null);
   const natureSectionRef = useRef<HTMLDivElement | null>(null);
   const talentSectionRef = useRef<HTMLDivElement | null>(null);
@@ -95,7 +96,12 @@ export function PlayerBuildsPage() {
       const payload = { ...form, bloodline: form.bloodline ?? (selectedElf ? nativeLine : null) };
       return editingBuildId ? api.playerBuilds.update(editingBuildId, payload) : api.playerBuilds.create(payload);
     },
-    onError: (error) => setValidationError(error.message || "保存配置失败"),
+    onError: (error) => {
+      const detail = error.message === "Internal Server Error" || !error.message
+        ? "请查看后端窗口中对应的 player-builds 错误信息。"
+        : error.message;
+      setSaveError(`保存配置失败${error instanceof ApiError ? `（HTTP ${error.status}）` : ""}。${detail}`);
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["player-builds"] });
       resetForm();
@@ -120,6 +126,7 @@ export function PlayerBuildsPage() {
 
   const resetForm = () => {
     setEditingBuildId(null);
+    setSaveError(null);
     setDeleteError(null);
     setValidationError(null);
     setForm({ elf_id: "", nature_id: "", bloodline: undefined, individual_talent_distribution: EMPTY_TALENTS, skill_ids: [], build_name: "", is_default: false, notes: "" });
@@ -162,6 +169,7 @@ export function PlayerBuildsPage() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setSaveError(null);
     if (!validateBeforeSubmit()) return;
     mutation.mutate();
   };
@@ -245,6 +253,7 @@ export function PlayerBuildsPage() {
                     <div className="flex shrink-0 gap-2">
                       <Button variant="outline" size="sm" onClick={() => {
                         setEditingBuildId(build.build_id);
+                        setSaveError(null);
                         showEditor();
                         setDeleteError(null);
                         setValidationError(null);
@@ -281,7 +290,10 @@ export function PlayerBuildsPage() {
                 </div>
               );
             })}
-            {builds.isError ? <Button variant="outline" onClick={() => builds.refetch()}>配置读取失败，重试</Button>
+            {builds.isError ? <div className="space-y-2">
+              <p role="alert" className="text-sm text-destructive">{builds.error.message}</p>
+              <Button variant="outline" onClick={() => builds.refetch()}>配置读取失败，重试</Button>
+            </div>
               : !builds.isLoading && !filteredBuilds.length && (
                 <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
                   {keyword ? "没有匹配的配置" : "暂无己方配置"}
@@ -369,6 +381,11 @@ export function PlayerBuildsPage() {
                 <input type="checkbox" checked={Boolean(form.is_default)} onChange={(e) => setForm({ ...form, is_default: e.target.checked })} />
                 设为该精灵默认配置
               </label>
+              {saveError && (
+                <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive">
+                  {saveError}
+                </div>
+              )}
               <div className="flex gap-2">
                 <Button className="flex-1" type="submit" disabled={mutation.isPending}>{mutation.isPending ? "保存中..." : "保存配置"}</Button>
                 <Button variant="outline" type="button" onClick={resetForm}>重置</Button>

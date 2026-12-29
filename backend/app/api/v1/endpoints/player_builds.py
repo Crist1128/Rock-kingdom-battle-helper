@@ -5,7 +5,12 @@
 创建的 build_id。
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+import logging
+import sqlite3
+from collections.abc import Iterator
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -17,7 +22,43 @@ from app.schemas.player_build import (
 )
 from app.services.player_build_service import PlayerElfBuildService
 
-router = APIRouter()
+logger = logging.getLogger("uvicorn.error")
+
+
+def _sqlite_failure(error: sqlite3.Error) -> tuple[int, str, str]:
+    """只向页面返回可操作的分类，不回传 SQL、参数或用户目录。"""
+    code = getattr(error, "sqlite_errorname", "SQLITE_UNKNOWN")
+    detail = str(error).lower()
+    if code.startswith(("SQLITE_BUSY", "SQLITE_LOCKED")):
+        return 503, code, "数据库正忙，请等导入或备份结束后重试。"
+    if code.startswith(("SQLITE_READONLY", "SQLITE_PERM", "SQLITE_CANTOPEN")):
+        return 503, code, "无法读写数据库，请检查 data 目录和 app.db 的读写权限。"
+    if code == "SQLITE_FULL":
+        return 507, code, "数据库所在磁盘或临时目录空间不足，请检查剩余空间。"
+    if "no such column" in detail or "has no column" in detail or "no such table" in detail:
+        reason = "BUILD_BLOODLINE" if "bloodline" in detail else "BUILD_SCHEMA"
+        return 503, reason, "数据库缺少表或字段，请更新完整项目并重启后端执行迁移。请勿删库。"
+    if code.startswith("SQLITE_CONSTRAINT"):
+        return 409, code, "配置数据冲突，请刷新后核对精灵、性格和四个技能。"
+    return 500, code, "数据库操作失败，请保留此错误码和后端窗口中的错误信息。"
+
+
+def _handle_build_errors(request: Request) -> Iterator[None]:
+    """统一处理配置接口的 SQLite 故障，由 get_db 关闭会话并回滚未提交写入。"""
+    try:
+        yield
+    except DBAPIError as exc:
+        if not isinstance(exc.orig, sqlite3.Error):
+            raise
+        status, code, message = _sqlite_failure(exc.orig)
+        logger.error(
+            "API %s %s -> %s [%s] %s: %s",
+            request.method, request.url.path, status, code, type(exc.orig).__name__, exc.orig,
+        )
+        raise HTTPException(status_code=status, detail=f"[{code}] {message}") from exc
+
+
+router = APIRouter(dependencies=[Depends(_handle_build_errors)])
 
 
 @router.post("", response_model=PlayerElfBuildOut, status_code=201)

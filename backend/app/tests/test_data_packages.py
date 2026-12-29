@@ -16,6 +16,7 @@ from app.db.init_db import ensure_database_schema_current
 from app.services.data_packages import service, storage
 from app.services.data_packages.archive import image_module
 from app.services.data_packages.database import connect, restore, snapshot
+from app.services.data_packages.integrity import ATTRIBUTES
 from app.services.data_packages.service import PackageService
 
 
@@ -222,6 +223,143 @@ def add_battles(catalog: PackageService) -> None:
                 VALUES (?, ?, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
             [(k, k) for k in ("battle", "preparation", "finished")],
         )
+
+
+@pytest.fixture()
+def complete_public(catalog: PackageService) -> Path:
+    """独立构造九模块最小公共包，避免测试依赖开发者的数据库或发布附件。"""
+    with closing(connect(catalog.db_path, "rw")) as db, db:
+        db.executescript("""
+            INSERT INTO nature_definition(nature_id,nature_name,positive_stat,positive_multiplier,
+                negative_stat,negative_multiplier,neutral_multiplier,created_at,updated_at)
+            VALUES ('n','测试','hp',1,'speed',1,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+            INSERT INTO type_effectiveness_rule(attack_element_type,defense_element_type,
+                multiplier,created_at,updated_at)
+            VALUES ('水','火',2,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+            INSERT INTO skill_definition(skill_id,skill_name,element_type,skill_category,
+                base_energy_cost,priority_modifier,created_at,updated_at)
+            VALUES ('core_skill_focus_energy','聚能','普通','status',0,0,
+                    CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+            INSERT INTO elf_learnable_skill(elf_id,skill_id) VALUES ('a','core_skill_focus_energy');
+            INSERT INTO effect_definition(effect_id,effect_name,category,polarity,display_group,
+                display_priority,owner_scope,target_scope,attach_target_type,is_visible_icon,
+                is_recognizable_by_icon,default_layers,stack_rule,duration_type,clear_on_switch,
+                clear_by_abnormal_cleanse,clear_by_stat_clear,clear_by_mark_clear,
+                clear_by_weather_replace,clear_by_skill_specific,can_be_transferred,
+                can_be_converted,can_be_inherited,can_be_stolen,can_be_doubled,created_at,updated_at)
+            VALUES ('e','测试','status','positive','test',1,'elf','elf','elf',0,0,1,'add',
+                    'permanent',0,0,0,0,0,0,0,0,0,0,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+        """)
+    icon = Image.new("RGB", (4, 4), "green")
+    directory = catalog.root / "raw/images/attributes"
+    directory.mkdir(parents=True)
+    for name in ATTRIBUTES:
+        icon.save(directory / f"{name}.png")
+    for name in service.FOLDERS["recognition"]:
+        (catalog.root / name).mkdir(parents=True)
+        icon.save(catalog.root / name / "a.png")
+    return catalog.history_file(catalog.export()["package"]["package_id"])
+
+
+def test_reset_form_requires_matching_preview_and_phrase(
+    catalog: PackageService, complete_public: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(settings, "admin_update_token", "test")
+    app = FastAPI()
+    app.include_router(api_router, prefix="/api")
+    client = TestClient(app, headers={"X-Admin-Token": "test"})
+
+    def submit(**options):
+        response = client.post(
+            "/api/v1/admin/data-packages/import",
+            data={"history_id": complete_public.stem, "reset": "true", **options},
+        )
+        assert response.status_code == 202
+        job_id = response.json()["job_id"]
+        return client.get(f"/api/v1/admin/data-updates/rocom/jobs/{job_id}").json()
+
+    preview = submit()["result"]
+    assert preview["reset"] and not preview["committed"]
+    proof = {"preview_token": preview["preview_token"], "confirm": "true"}
+    assert submit(**proof, reset_confirmation="清空")["status"] == "failed"
+    with closing(connect(catalog.db_path)) as db:
+        assert db.execute("SELECT 1 FROM team_preset").fetchone()
+    result = submit(**proof, reset_confirmation="清空并重新开始")["result"]
+    assert result["committed"] and catalog.history_file(result["backup_id"]).exists()
+
+
+def test_reset_requires_independent_confirmation_and_recovers_history(
+    catalog: PackageService, complete_public: Path,
+) -> None:
+    add_battles(catalog)
+    extra = catalog.root / "raw/images/nrc_avatars/old.png"
+    Image.new("RGB", (4, 4), "blue").save(extra)
+    with pytest.raises(ValueError, match="完整公共包"):
+        catalog.process(complete_public, ["elves"], reset=True)
+    with pytest.raises(ValueError, match="完整公共包"):
+        catalog.process(catalog.history_file(catalog.export("personal")["package"]["package_id"]),
+                        reset=True)
+    preview = catalog.process(complete_public, reset=True)
+    assert preview["reset"] and preview["diff"]["battle"]["removed"] == 3
+    assert preview["diff"]["team_preset"]["removed"] == 1
+    assert len(preview["active_battles"]) == 2 and extra.exists()
+    proof = preview["preview_token"]
+    assert proof != catalog.process(complete_public)["preview_token"]
+    with pytest.raises(ValueError, match="重新预览"):
+        catalog.process(complete_public, preview_token=proof)
+    with pytest.raises(ValueError, match="准确输入"):
+        catalog.process(complete_public, reset=True, preview_token=proof)
+    options = dict(reset=True, reset_confirmation="清空并重新开始", preview_token=proof)
+    with pytest.raises(ValueError, match="对战斗的影响"):
+        catalog.process(complete_public, **options)
+    applied = catalog.process(complete_public, acknowledge_battles=True, **options)
+    assert not extra.exists() and (catalog.root / "debug/secret.png").read_bytes() == b"private"
+    assert catalog.status()["history"][0]["kind"] == "personal"
+    assert len(catalog.status()["versions"]) == len(service.MODULES)
+    with closing(connect(catalog.db_path)) as db:
+        assert not db.execute("SELECT 1 FROM team_preset").fetchone()
+        assert not db.execute("SELECT 1 FROM battle").fetchone()
+        assert db.execute("SELECT count(*) FROM elf_evolution_chain").fetchone()[0] == 1
+    undo = catalog.history_file(applied["backup_id"])
+    catalog.process(undo, preview_token=catalog.process(undo)["preview_token"])
+    assert extra.exists()
+    with closing(connect(catalog.db_path)) as db:
+        assert db.execute("SELECT count(*) FROM battle").fetchone()[0] == 3
+        assert db.execute("SELECT preset_name FROM team_preset").fetchone()[0] == "私人队伍"
+
+
+@pytest.mark.parametrize("failure", ["backup", "image"])
+def test_failed_reset_keeps_old_data(
+    catalog: PackageService, complete_public: Path, monkeypatch: pytest.MonkeyPatch, failure: str,
+) -> None:
+    folder = catalog.root / "raw/images/nrc_avatars"
+    extra = folder / "old.png"
+    extra.write_bytes((folder / "b.png").read_bytes())
+    (folder / "a.png").unlink()
+    proof = catalog.process(complete_public, reset=True)["preview_token"]
+    put, read = service._put, service.read_archive
+
+    def fail_image(root, name, raw):
+        if name.endswith("nrc_avatars/a.png"):
+            raise OSError("模拟写入失败")
+        put(root, name, raw)
+
+    def fail_backup(path, progress):
+        if path != complete_public:
+            raise OSError("模拟备份校验失败")
+        return read(path, progress)
+
+    if failure == "backup":
+        monkeypatch.setattr(service, "read_archive", fail_backup)
+    else:
+        monkeypatch.setattr(service, "_put", fail_image)
+    with pytest.raises(OSError, match="模拟"):
+        catalog.process(complete_public, reset=True, preview_token=proof,
+                        reset_confirmation="清空并重新开始")
+    assert extra.exists() and not (folder / "a.png").exists()
+    with closing(connect(catalog.db_path)) as db:
+        assert db.execute("SELECT preset_name FROM team_preset").fetchone()[0] == "私人队伍"
+        assert not db.execute("SELECT 1 FROM package_module_version").fetchone()
 
 
 def test_recognition_template_coverage(catalog: PackageService) -> None:

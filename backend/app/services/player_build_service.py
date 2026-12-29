@@ -102,9 +102,14 @@ class PlayerElfBuildService:
                 )
             )
 
-        self.db.commit()
-        return self.get_build(build.build_id)
+        return self._save_and_read(build)
 
+    def _save_and_read(self, build: PlayerElfBuild) -> PlayerElfBuildOut:
+        """同一事务内确认配置和技能槽可读，避免提交后再次查询失败导致误报和重复保存。"""
+        self.db.flush()
+        output = self._to_out(build)
+        self.db.commit()
+        return output
 
     def update_build(self, build_id: str, payload: PlayerElfBuildUpdate) -> PlayerElfBuildOut:
         """
@@ -153,8 +158,7 @@ class PlayerElfBuildService:
         build.notes = payload.notes
 
         self._replace_skill_rows(build_id, payload.skill_ids)
-        self.db.commit()
-        return self.get_build(build_id)
+        return self._save_and_read(build)
 
 
     def sync_training(
@@ -325,5 +329,4 @@ class PlayerElfBuildService:
             raise LookupError(f"己方配置不存在：{build_id}")
         self._validate_skill_ids(skill_ids)
         self._replace_skill_rows(build_id, skill_ids)
-        self.db.commit()
-        return self.get_build(build_id)
+        return self._save_and_read(build)

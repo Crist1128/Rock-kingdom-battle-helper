@@ -2145,6 +2145,8 @@ export interface ArchiveCleanup {
 }
 
 export interface PackageImportOptions {
+  reset?: boolean;
+  reset_confirmation?: string;
   season_mode?: "merge" | "replace";
   acknowledge_battles?: boolean;
   acknowledge_downgrade?: boolean;
@@ -2169,6 +2171,7 @@ export interface DataPackageExport {
 }
 
 export interface DataPackageResult {
+  reset?: boolean;
   issues?: Record<string, string[]>;
   version_changes?: { module: string; before: ModuleVersion | null; after: ModuleVersion | null; older: boolean }[];
   details?: { module: string; name: string; field: string; before: string; after: string }[];

@@ -1,18 +1,22 @@
 """数据库启动初始化测试。"""
 
+import logging
 import sqlite3
 
 from app.core.config import settings
 from app.db.init_db import ensure_database_schema_current
 
 
-def test_ensure_database_schema_current_creates_empty_sqlite_db(tmp_path) -> None:
+def test_ensure_database_schema_current_creates_empty_sqlite_db(tmp_path, monkeypatch) -> None:
     """空 SQLite 库应能在后端启动前自动执行 Alembic 建表。"""
     original_database_url = settings.database_url
+    logger = logging.getLogger("uvicorn.error")
+    monkeypatch.setattr(logger, "disabled", False)
     db_path = tmp_path / "empty_app.db"
     settings.database_url = f"sqlite:///{db_path.as_posix()}"
     try:
         ensure_database_schema_current()
+        assert not logger.disabled
 
         connection = sqlite3.connect(db_path)
         try:

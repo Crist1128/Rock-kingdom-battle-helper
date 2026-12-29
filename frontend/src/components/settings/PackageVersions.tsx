@@ -52,10 +52,11 @@ export function PackageIssues({ result }: { result: DataPackageResult }) {
   </div>;
 }
 
-type Risk = Exclude<keyof PackageImportOptions, "season_mode">;
+type Risk = Exclude<keyof PackageImportOptions, "season_mode" | "reset" | "reset_confirmation">;
 export function risks(result: DataPackageResult): [Risk, string][] {
   const items: [Risk, string][] = [];
-  if (result.active_battles?.length) items.push(["acknowledge_battles", result.package?.kind === "public"
+  if (result.active_battles?.length) items.push(["acknowledge_battles", result.reset
+    ? "我确认清空上述未结束的对局及全部历史记录" : result.package?.kind === "public"
     ? "我知道现有对局后续计算会使用更新后的数据" : "我知道整库恢复将覆盖当前对局进度"]);
   if (result.version_changes?.some(v => v.older)) items.push(["acknowledge_downgrade", "我确认使用较旧的版本、赛季或更早制作的数据包"]);
   if (result.removed_presets?.length) items.push(["acknowledge_removal", "我确认清空名单中精灵的培养预设"]);
@@ -95,7 +96,7 @@ export function PackageDetails({ result, modules, options, setOptions }: {
       <div className="max-h-40 overflow-auto break-all">{result.removed_presets.map(r => r.elf_name).join("、")}</div>
     </div>}
     {!result.committed && !!result.active_battles?.length && <div className="space-y-1">
-      <strong className="text-warning">影响 {result.active_battles.length} 场未结束的对局 · 建议先结束战斗</strong>
+      <strong className="text-warning">{result.reset ? "将删除" : "影响"} {result.active_battles.length} 场未结束的对局 · 建议先结束战斗</strong>
       <ul className="max-h-32 overflow-auto">{result.active_battles.map(b => <li className="break-all" key={b.battle_id}>
         {b.battle_name || b.battle_id} · {b.phase === "preparation" ? "准备中" : "第 " + b.turn_number + " 回合"}
       </li>)}</ul>

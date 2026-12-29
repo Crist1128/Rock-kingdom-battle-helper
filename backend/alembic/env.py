@@ -30,7 +30,7 @@ if settings.sqlite_file_path is not None:
     Path(settings.sqlite_file_path).parent.mkdir(parents=True, exist_ok=True)
 
 # 如果有配置文件，加载日志配置
-if config.config_file_name is not None:
+if config.config_file_name is not None and config.attributes.get("configure_logger", True):
     fileConfig(config.config_file_name)
 
 # 设置目标元数据，用于 Alembic 检测模型变化

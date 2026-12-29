@@ -2,7 +2,7 @@
 
 把助手和游戏并排打开，手动记录对局。战斗工作台会根据双方配置和当前状态，比较速度、估算技能伤害，并提示哪些技能可能击倒对手。
 
-[快速开始](#快速开始) · [下载公共数据包（40.1 MiB）](https://github.com/Crist1128/Rock-kingdom-battle-helper/releases/download/data-20261223/RockPVP_Public_20261222_674.zip) · [全部版本](https://github.com/Crist1128/Rock-kingdom-battle-helper/releases) · [项目进度](PROJECT_STATUS.md)
+[快速开始](#快速开始) · [下载公共数据包](https://github.com/Crist1128/Rock-kingdom-battle-helper/releases) · [项目进度](PROJECT_STATUS.md)
 
 ![战斗工作台实机截图，烈火战神对阵圣光迪莫，左右两侧分别显示队伍血量和敌方配置](docs/screenshots/workbench.png)
 
@@ -25,6 +25,10 @@ npm.cmd --prefix frontend install
 1. **导入资料**　从 [GitHub Releases](https://github.com/Crist1128/Rock-kingdom-battle-helper/releases) 下载 `RockPVP_Public_*.zip`，跳过 `Source code`。打开「设置 → 离线数据包 → 导入数据」，拖入原始 ZIP，保留全部模块，核对预览后点击「导入所选数据」。无需解压或运行爬虫。
 2. **建立队伍**　在「己方配置」选择精灵，血脉默认取本系，可在精灵头像旁改选。设置性格、资质和携带技能后保存配置。
 3. **开始对战**　在「战斗」页创建战斗，录入双方阵容并确认首发。进入工作台后，调整敌方性格或资质即可查看伤害变化。
+
+**更新资料**　先更新程序并重启，再按第 1 步导入新版公共包。确认后自动备份并覆盖同 ID 资料，保留个人配置、队伍和战斗记录。建议先打完当前对局，避免中途切换数据版本。
+
+**从零开始**　仅在确实要删除全部配置、队伍和对局时，导入完整公共包并勾选[清空并重新开始](docs/02_系统设计/离线数据包.md#清空并重新开始)。系统会先创建并校验一份本地个人备份。
 
 只想试算时，导入资料后直接打开「工具包」，无需创建战斗。伤害计算器能根据实战伤害反推攻防配置，星陨计算器会分别列出技能伤害和印记伤害。
 
