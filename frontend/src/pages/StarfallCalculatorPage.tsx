@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Calculator, Crosshair, Shield, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
+import { CalculatorToolbar } from "@/components/CalculatorToolbar";
 import { AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { CalculatorTraining, defaultTalentsForNature, hasAnyPositiveTalent } from "@/components/CalculatorTraining";
+import { EMPTY_TALENTS as emptyTalents, STAT_KEYS as statKeys } from "@/components/battle/TalentGrid";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
 import { ElementTypeChip } from "@/components/ElementTypeChip";
 import { SkillIcon } from "@/components/SkillIcon";
@@ -35,7 +37,6 @@ import {
   statName,
 } from "@/lib/utils";
 
-const statKeys = ["hp", "physical_attack", "physical_defense", "magic_attack", "magic_defense", "speed"] as const;
 type StatKey = (typeof statKeys)[number];
 type SideKey = "attacker" | "defender";
 type ModifierKey = keyof ModifierForm;
@@ -77,15 +78,6 @@ interface ModifierForm {
   skill_power_up_layers: string;
   skill_power_down_layers: string;
 }
-
-const emptyTalents: DamageCalculatorTalentInput = {
-  hp: 0,
-  physical_attack: 0,
-  physical_defense: 0,
-  magic_attack: 0,
-  magic_defense: 0,
-  speed: 0,
-};
 
 const defaultPanel: DamageCalculatorPanelInput = {
   hp: 500,
@@ -163,68 +155,6 @@ function parseReductionList(value: string): number[] {
       return parsed > 1 ? parsed / 100 : parsed;
     })
     .filter(Number.isFinite);
-}
-
-function hasAnyPositiveTalent(talents: DamageCalculatorTalentInput): boolean {
-  return statKeys.some((key) => Number(talents[key] ?? 0) > 0);
-}
-
-function mainAttackStat(elf?: ElfDefinitionOut | null, negativeStat?: string | null): StatKey {
-  const physical = elf?.base_physical_attack_talent ?? 0;
-  const magic = elf?.base_magic_attack_talent ?? 0;
-  if (negativeStat === "physical_attack") return "magic_attack";
-  if (negativeStat === "magic_attack") return "physical_attack";
-  return physical >= magic ? "physical_attack" : "magic_attack";
-}
-
-function strongerDefenseStat(elf?: ElfDefinitionOut | null, negativeStat?: string | null): StatKey {
-  const physical = elf?.base_physical_defense_talent ?? 0;
-  const magic = elf?.base_magic_defense_talent ?? 0;
-  if (negativeStat === "physical_defense") return "magic_defense";
-  if (negativeStat === "magic_defense") return "physical_defense";
-  return physical >= magic ? "physical_defense" : "magic_defense";
-}
-
-function defaultTalentsForNature(
-  nature: { positive_stat: string; negative_stat: string },
-  elf?: ElfDefinitionOut | null,
-): DamageCalculatorTalentInput {
-  const talents: DamageCalculatorTalentInput = { ...emptyTalents, hp: 10 };
-  const add = (key: StatKey) => {
-    if (key !== nature.negative_stat) talents[key] = 10;
-  };
-  const mainAttack = mainAttackStat(elf, nature.negative_stat);
-  const defense = strongerDefenseStat(elf, nature.negative_stat);
-
-  if (nature.positive_stat === "hp") {
-    if (nature.negative_stat === "physical_attack" || nature.negative_stat === "magic_attack") {
-      add("physical_defense");
-      add("magic_defense");
-    } else if (nature.negative_stat === "physical_defense") {
-      add("magic_defense");
-      add(mainAttack);
-    } else if (nature.negative_stat === "magic_defense") {
-      add("physical_defense");
-      add(mainAttack);
-    } else {
-      add(mainAttack);
-      add(defense);
-    }
-  } else if (nature.positive_stat === "speed") {
-    add("speed");
-    add(mainAttack);
-  } else if (nature.positive_stat === "physical_attack" || nature.positive_stat === "magic_attack") {
-    add(nature.positive_stat as StatKey);
-    add((elf?.base_speed_talent ?? 0) >= 110 ? "speed" : defense);
-  } else if (nature.positive_stat === "physical_defense" || nature.positive_stat === "magic_defense") {
-    add(nature.positive_stat as StatKey);
-    add(mainAttack);
-  } else {
-    add(mainAttack);
-    add((elf?.base_speed_talent ?? 0) >= 110 ? "speed" : defense);
-  }
-
-  return talents;
 }
 
 function computedStatStageMultiplier(form: ModifierForm, skillCategory?: string | null): number | null {
@@ -500,38 +430,44 @@ export function StarfallCalculatorPage() {
 
   return (
     <div className="space-y-6">
-      <section className="relative overflow-hidden rounded-2xl border border-primary/20 bg-card/80 p-6 shadow-glow-sm">
-        <div className="absolute -left-12 top-10 h-32 w-32 rounded-full bg-info/15 blur-3xl" />
-        <div className="absolute -right-16 -top-16 h-44 w-44 rounded-full bg-primary/15 blur-3xl" />
-        <div className="relative flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="mb-2 flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              <Badge variant="outline">工具包 / 星陨伤害计算器</Badge>
+      <CalculatorToolbar className="min-h-28">
+        {compact => <section className={cn(
+          "pointer-events-auto relative overflow-hidden rounded-xl border border-primary/20 bg-card",
+          compact ? "px-3 py-1.5 shadow-md" : "p-6 shadow-glow-sm",
+        )}>
+          <div className="absolute -left-12 top-10 h-32 w-32 rounded-full bg-info/15 blur-3xl" />
+          <div className="absolute -right-16 -top-16 h-44 w-44 rounded-full bg-primary/15 blur-3xl" />
+          <div className="relative flex flex-wrap items-center justify-between gap-2">
+            <div>
+              {!compact && <div className="mb-2 flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary" />
+                <Badge variant="outline">工具包 / 星陨伤害计算器</Badge>
+              </div>}
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className={cn("font-semibold tracking-tight", compact ? "hidden text-sm sm:block" : "text-2xl")}>星陨伤害计算器</h1>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={autoCalculate ? "secondary" : "outline"}
+                  aria-pressed={autoCalculate}
+                  onClick={() => setAutoCalculate((value) => !value)}
+                >
+                  自动计算：{autoCalculate ? "开" : "关"}
+                </Button>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight">星陨伤害计算器</h1>
-              <Button
-                type="button"
-                size="sm"
-                variant={autoCalculate ? "secondary" : "outline"}
-                onClick={() => setAutoCalculate((value) => !value)}
-              >
-                自动计算：{autoCalculate ? "开" : "关"}
+            <div className="flex flex-col items-end gap-2">
+              <Button type="button" size={compact ? "sm" : "md"} onClick={calculateNow} disabled={mutation.isPending}>
+                <Calculator className="h-4 w-4" />
+                {mutation.isPending ? "计算中..." : "立即计算"}
               </Button>
+              {!compact && <span className="text-xs text-muted-foreground">
+                {payload ? (autoCalculate ? "拖动层数会自动刷新" : "自动计算已关闭") : validationError ?? "等待输入"}
+              </span>}
             </div>
           </div>
-          <div className="flex flex-col items-end gap-2">
-            <Button type="button" onClick={calculateNow} disabled={mutation.isPending}>
-              <Calculator className="h-4 w-4" />
-              {mutation.isPending ? "计算中..." : "立即计算"}
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              {payload ? (autoCalculate ? "拖动层数会自动刷新" : "自动计算已关闭") : validationError ?? "等待输入"}
-            </span>
-          </div>
-        </div>
-      </section>
+        </section>}
+      </CalculatorToolbar>
 
       {latestBattle ? (
         <Card>
@@ -705,7 +641,6 @@ function ParticipantPanel({
   const sideClass = side === "self" ? "border-self/30" : "border-enemy/30";
   const glowClass = side === "self" ? "bg-self/10" : "bg-enemy/10";
   const elementTypes = participant.element_types.length > 0 ? participant.element_types : parseElementTypes(elfDetail?.element_types_json);
-  const selectedNature = natureOptions.find((nature) => nature.nature_id === participant.nature_id);
   return (
     <Card className={cn("overflow-hidden", sideClass)}>
       <CardHeader className="p-4 pb-2">
@@ -738,34 +673,15 @@ function ParticipantPanel({
           </label>
           {participant.imported_nature_id || participant.imported_talents ? (
             <div className="mt-2 text-xs text-muted-foreground">
-              已导入：{participant.imported_nature_id || "未知性格"} · {participant.imported_talents ? talentSummary(participant.imported_talents) : "无资质"}
+              已导入：{natureOptions.find(n => n.nature_id === participant.imported_nature_id)?.nature_name || participant.imported_nature_id || "未知性格"} · {participant.imported_talents ? talentSummary(participant.imported_talents) : "无资质"}
             </div>
           ) : null}
         </div>
 
         {!participant.use_panel_stats ? (
           <div className="space-y-3 rounded-2xl border border-border/70 bg-raised/40 p-3">
-            <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-              <span>性格</span>
-              <Select value={participant.nature_id} onChange={(event) => onNatureChange(event.target.value)}>
-                <option value="">请选择性格</option>
-                {natureOptions.map((nature) => (
-                  <option key={nature.nature_id} value={nature.nature_id}>
-                    {nature.nature_name}（{statName(nature.positive_stat)}+ / {statName(nature.negative_stat)}-）
-                  </option>
-                ))}
-              </Select>
-            </label>
-            {selectedNature ? (
-              <div className="rounded-xl border border-primary/15 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
-                当前性格：{selectedNature.nature_name}，{statName(selectedNature.positive_stat)} × {selectedNature.positive_multiplier}，{statName(selectedNature.negative_stat)} × {selectedNature.negative_multiplier}
-              </div>
-            ) : null}
-            <div className="grid grid-cols-2 gap-3 2xl:grid-cols-3">
-              {statKeys.map((key) => (
-                <TalentSelect key={key} label={`${statName(key)}资质`} value={Number(participant.talents[key] ?? 0)} onChange={(value) => onTalentChange(key, Math.max(0, Math.min(10, Number(value) || 0)))} />
-              ))}
-            </div>
+            <CalculatorTraining natures={natureOptions} natureId={participant.nature_id}
+              talents={participant.talents} onNatureChange={onNatureChange} onTalentChange={onTalentChange} />
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 rounded-2xl border border-border/70 bg-raised/40 p-3 2xl:grid-cols-3">
@@ -929,18 +845,6 @@ function LabeledInput({
     <label className={cn("space-y-1.5 text-xs font-medium text-muted-foreground", className)}>
       <span>{label}</span>
       <Input value={value} onChange={(event) => onChange(event.target.value)} {...props} />
-    </label>
-  );
-}
-
-function TalentSelect({ label, value, onChange }: { label: string; value: number; onChange: (value: string) => void }) {
-  return (
-    <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-      <span>{label}</span>
-      <Select value={String(value)} onChange={(event) => onChange(event.target.value)}>
-        <option value="0">不点</option>
-        {[7, 8, 9, 10].map((item) => <option key={item} value={item}>{item}</option>)}
-      </Select>
     </label>
   );
 }

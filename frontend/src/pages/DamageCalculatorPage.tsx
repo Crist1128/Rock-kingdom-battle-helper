@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { CalculatorToolbar } from "@/components/CalculatorToolbar";
+import { CalculatorTraining, defaultTalentsForNature, hasAnyPositiveTalent } from "@/components/CalculatorTraining";
+import { EMPTY_TALENTS as emptyTalents, STAT_KEYS as statKeys } from "@/components/battle/TalentGrid";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
@@ -26,9 +29,7 @@ import type {
   NatureDefinitionOut,
   SkillDefinitionOut,
 } from "@/types/api";
-import { canonicalElementType, compactId, elementTypeMatches, elementTypeNames, parseElementTypes, skillCategoryName, statName } from "@/lib/utils";
-
-const statKeys = ["hp", "physical_attack", "physical_defense", "magic_attack", "magic_defense", "speed"] as const;
+import { canonicalElementType, cn, compactId, elementTypeMatches, elementTypeNames, parseElementTypes, skillCategoryName, statName } from "@/lib/utils";
 
 type StatKey = (typeof statKeys)[number];
 type CalculatorMode = "calculate" | "infer_defender" | "infer_attacker";
@@ -65,15 +66,6 @@ interface ModifierForm {
   skill_power_up_layers: string;
   skill_power_down_layers: string;
 }
-
-const emptyTalents: DamageCalculatorTalentInput = {
-  hp: 0,
-  physical_attack: 0,
-  physical_defense: 0,
-  magic_attack: 0,
-  magic_defense: 0,
-  speed: 0,
-};
 
 const emptyParticipant = (): ParticipantForm => ({
   elf_id: "",
@@ -114,9 +106,6 @@ function optionalNumber(value: string): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function hasAnyPositiveTalent(talents: DamageCalculatorTalentInput): boolean {
-  return statKeys.some((key) => Number(talents[key] ?? 0) > 0);
-}
 
 function formatValidationErrors(errors: string[]): string | null {
   if (errors.length === 0) return null;
@@ -231,64 +220,6 @@ function safeParseRecord(value?: string | null): Record<string, unknown> {
   } catch {
     return {};
   }
-}
-
-function mainAttackStat(elf?: ElfDefinitionOut | null, negativeStat?: string | null): StatKey {
-  const physical = elf?.base_physical_attack_talent ?? 0;
-  const magic = elf?.base_magic_attack_talent ?? 0;
-  if (negativeStat === "physical_attack") return "magic_attack";
-  if (negativeStat === "magic_attack") return "physical_attack";
-  return physical >= magic ? "physical_attack" : "magic_attack";
-}
-
-function strongerDefenseStat(elf?: ElfDefinitionOut | null, negativeStat?: string | null): StatKey {
-  const physical = elf?.base_physical_defense_talent ?? 0;
-  const magic = elf?.base_magic_defense_talent ?? 0;
-  if (negativeStat === "physical_defense") return "magic_defense";
-  if (negativeStat === "magic_defense") return "physical_defense";
-  return physical >= magic ? "physical_defense" : "magic_defense";
-}
-
-function defaultTalentsForNature(
-  nature: { positive_stat: string; negative_stat: string },
-  elf?: ElfDefinitionOut | null,
-): DamageCalculatorTalentInput {
-  const talents: DamageCalculatorTalentInput = { ...emptyTalents, hp: 10 };
-  const add = (key: StatKey) => {
-    if (key !== nature.negative_stat) talents[key] = 10;
-  };
-  const mainAttack = mainAttackStat(elf, nature.negative_stat);
-  const defense = strongerDefenseStat(elf, nature.negative_stat);
-
-  if (nature.positive_stat === "hp") {
-    if (nature.negative_stat === "physical_attack" || nature.negative_stat === "magic_attack") {
-      add("physical_defense");
-      add("magic_defense");
-    } else if (nature.negative_stat === "physical_defense") {
-      add("magic_defense");
-      add(mainAttack);
-    } else if (nature.negative_stat === "magic_defense") {
-      add("physical_defense");
-      add(mainAttack);
-    } else {
-      add(mainAttack);
-      add(defense);
-    }
-  } else if (nature.positive_stat === "speed") {
-    add("speed");
-    add(mainAttack);
-  } else if (nature.positive_stat === "physical_attack" || nature.positive_stat === "magic_attack") {
-    add(nature.positive_stat as StatKey);
-    add((elf?.base_speed_talent ?? 0) >= 110 ? "speed" : defense);
-  } else if (nature.positive_stat === "physical_defense" || nature.positive_stat === "magic_defense") {
-    add(nature.positive_stat as StatKey);
-    add(mainAttack);
-  } else {
-    add(mainAttack);
-    add((elf?.base_speed_talent ?? 0) >= 110 ? "speed" : defense);
-  }
-
-  return talents;
 }
 
 function combineTypeMultipliers(values: number[]): number {
@@ -695,39 +626,10 @@ export function DamageCalculatorPage() {
         </Button>
       </div>
 
-      <Card>
-        <CardContent className="p-2">
-          <div className="grid gap-2 rounded-2xl bg-raised p-1 md:grid-cols-3">
-            <ModeTabButton
-              active={mode === "calculate"}
-              title="单纯计算伤害"
-              description="双方配置已知时正向计算"
-              onClick={() => {
-                setMode("calculate");
-                setFormError(null);
-              }}
-            />
-            <ModeTabButton
-              active={mode === "infer_defender"}
-              title="反推防御方"
-              description="已知攻击方、伤害和血量变化"
-              onClick={() => {
-                setMode("infer_defender");
-                setFormError(null);
-              }}
-            />
-            <ModeTabButton
-              active={mode === "infer_attacker"}
-              title="反推攻击方"
-              description="已知己方防御配置和受击伤害"
-              onClick={() => {
-                setMode("infer_attacker");
-                setFormError(null);
-              }}
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <CalculatorModes mode={mode} onChange={(next) => {
+        setMode(next);
+        setFormError(null);
+      }} />
 
       <Card>
         <CardHeader>
@@ -809,7 +711,7 @@ export function DamageCalculatorPage() {
         </CardContent>
       </Card>
 
-      <form className="grid gap-6 xl:grid-cols-[1fr_420px]" onSubmit={submit}>
+      <form className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(320px,31%)]" onSubmit={submit}>
         <div className="space-y-6">
           <div className="relative grid gap-6 lg:grid-cols-2">
             <span className="font-num pointer-events-none absolute left-1/2 top-1/2 z-10 hidden h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-[11px] font-bold tracking-widest text-muted-foreground shadow-lg lg:flex">
@@ -918,7 +820,7 @@ export function DamageCalculatorPage() {
         </div>
 
         <div className="space-y-6">
-          <Card className="sticky top-6">
+          <Card className="xl:sticky xl:top-28">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Calculator className="h-5 w-5" />
@@ -1020,30 +922,37 @@ function ValidationAlert({ message, compact = false }: { message: string; compac
   );
 }
 
-function ModeTabButton({
-  active,
-  title,
-  description,
-  onClick,
-}: {
-  active: boolean;
-  title: string;
-  description: string;
-  onClick: () => void;
+const modes = [
+  { id: "calculate", title: "单纯计算伤害", description: "双方配置已知时正向计算" },
+  { id: "infer_defender", title: "反推防御方", description: "已知攻击方、伤害和血量变化" },
+  { id: "infer_attacker", title: "反推攻击方", description: "已知己方防御配置和受击伤害" },
+] as const;
+
+function CalculatorModes({ mode, onChange }: {
+  mode: CalculatorMode;
+  onChange: (next: CalculatorMode) => void;
 }) {
   return (
-    <button
-      type="button"
-      className={`rounded-xl px-4 py-3 text-left transition-all duration-300 ${
-        active
-          ? "bg-raised/60 text-primary shadow-sm ring-1 ring-primary/10"
-          : "text-muted-foreground hover:bg-raised/60/70"
-      }`}
-      onClick={onClick}
-    >
-      <span className="block text-sm font-semibold">{title}</span>
-      <span className="mt-1 block text-xs">{description}</span>
-    </button>
+    <CalculatorToolbar className="min-h-12 md:min-h-[5.5rem]">
+      {compact => <div role="group" aria-label="伤害计算模式" className={cn(
+        "pointer-events-auto grid grid-cols-3 gap-1 rounded-xl border bg-card p-1",
+        compact ? "shadow-md" : "md:gap-2 md:p-2",
+      )}>
+        {modes.map(({ id, title, description }) => (
+          <button key={id} type="button" aria-pressed={mode === id} title={description}
+            className={cn(
+              "min-w-0 rounded-lg px-1 py-2 text-xs font-semibold transition-colors sm:text-sm",
+              !compact && "md:px-4 md:py-3 md:text-left",
+              mode === id ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/40"
+                : "text-muted-foreground hover:bg-raised hover:text-foreground",
+            )}
+            onClick={() => onChange(id)}>
+            {title}
+            {!compact && <span className="mt-1 hidden truncate text-xs font-normal md:block">{description}</span>}
+          </button>
+        ))}
+      </div>}
+    </CalculatorToolbar>
   );
 }
 
@@ -1105,7 +1014,7 @@ function ParticipantCard({
   title: string;
   form: ParticipantForm;
   setForm: Dispatch<SetStateAction<ParticipantForm>>;
-  natureOptions: Array<{ nature_id: string; nature_name: string; positive_stat: string; negative_stat: string }>;
+  natureOptions: NatureDefinitionOut[];
   onTalentChange: (key: StatKey, value: number) => void;
 }) {
   const selectedElf = useQuery({
@@ -1181,37 +1090,10 @@ function ParticipantCard({
             </span>
           </label>
         ) : null}
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium">性格</span>
-          <Select value={form.nature_id} onChange={(event) => applyNaturePreset(event.target.value)} disabled={form.use_panel_stats}>
-            <option value="">请选择性格</option>
-            {natureOptions.map((nature) => (
-              <option key={nature.nature_id} value={nature.nature_id}>
-                {nature.nature_name}（+{statName(nature.positive_stat)} / -{statName(nature.negative_stat)}）
-              </option>
-            ))}
-          </Select>
-        </label>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={form.use_panel_stats || !form.nature_id}
-          onClick={() => applyNaturePreset(form.nature_id)}
-        >
-          按当前性格重置资质
-        </Button>
-        <div className="grid grid-cols-2 gap-3">
-          {statKeys.map((key) => (
-            <TalentSelect
-              key={key}
-              label={statName(key)}
-              value={Number(form.talents[key] ?? 0)}
-              disabled={form.use_panel_stats}
-              onChange={(value) => onTalentChange(key, Math.max(0, Math.min(10, Number(value) || 0)))}
-            />
-          ))}
-        </div>
+        {!form.use_panel_stats && (
+          <CalculatorTraining natures={natureOptions} natureId={form.nature_id} talents={form.talents}
+            onNatureChange={applyNaturePreset} onTalentChange={onTalentChange} />
+        )}
       </CardContent>
     </Card>
   );
@@ -1234,30 +1116,6 @@ function NumberField({
     <label className="block space-y-1 text-sm">
       <span className="font-medium">{label}</span>
       <Input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} disabled={disabled} />
-    </label>
-  );
-}
-
-function TalentSelect({
-  label,
-  value,
-  onChange,
-  disabled = false,
-}: {
-  label: string;
-  value: number;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <label className="block space-y-1 text-sm">
-      <span className="font-medium">{label}</span>
-      <Select value={String(value)} onChange={(event) => onChange(event.target.value)} disabled={disabled}>
-        <option value="0">不点</option>
-        {[7, 8, 9, 10].map((item) => (
-          <option key={item} value={item}>{item}</option>
-        ))}
-      </Select>
     </label>
   );
 }
