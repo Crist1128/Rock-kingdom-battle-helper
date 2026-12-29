@@ -18,7 +18,6 @@ from urllib.parse import quote, urljoin
 import requests
 from bs4 import BeautifulSoup
 
-from app.data_pipeline.nrc_pet_usage.crypto_client import PetUsageClient
 from app.data_pipeline.rocom.nrc_avatar_source import fetch_nrc_avatar_list
 
 BASE_URL = "https://wiki.biligame.com"
@@ -144,6 +143,16 @@ def scrape_nrc_pet_usage(
     *, limit: int = 0, delay: float = 0.25, output: Path = DEFAULT_RAW, retries: int = 3
 ) -> dict[str, Any]:
     """抓取列表中的详情页、培养接口和进化链，输出原始 JSON。"""
+    # 离线解析和公共包导入不依赖在线采集的可选客户端。
+    try:
+        from app.data_pipeline.nrc_pet_usage.crypto_client import PetUsageClient
+    except ModuleNotFoundError as exc:
+        if exc.name != "cryptography":
+            raise
+        raise RuntimeError(
+            '在线采集需在 backend 目录执行 python -m pip install -e ".[crawler]"'
+        ) from exc
+
     try:
         records = fetch_nrc_avatar_list(limit=limit)
         list_source = "live_nrc_list"

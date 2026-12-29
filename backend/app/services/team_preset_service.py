@@ -19,6 +19,7 @@ from app.schemas.team_preset import (
     TeamPresetSlotOut,
     TeamPresetUpdate,
 )
+from app.services.player_build_service import PlayerElfBuildService
 
 
 class TeamPresetService:
@@ -47,7 +48,7 @@ class TeamPresetService:
     def update_preset(self, preset_id: str, payload: TeamPresetUpdate) -> TeamPresetOut:
         """整单更新配队预设和槽位。"""
         preset = self._require_preset(preset_id)
-        self._validate_payload(payload)
+        self._validate_payload(payload, preset_id)
         preset.preset_name = payload.preset_name
         preset.resonance = payload.resonance
         preset.side_usage = payload.side_usage
@@ -102,7 +103,26 @@ class TeamPresetService:
                 )
             )
 
-    def _validate_payload(self, payload: TeamPresetCreate | TeamPresetUpdate) -> None:
+    def references_build(self, preset_id: str | None, elf_id: str, build_id: str) -> bool:
+        """只允许原己方配队继续使用已软删除的配置，槽位顺序可以调整。"""
+        if not preset_id:
+            return False
+        return self.db.scalar(
+            select(TeamPresetSlot.slot_id)
+            .join(TeamPreset, TeamPreset.preset_id == TeamPresetSlot.preset_id)
+            .where(
+                TeamPreset.preset_id == preset_id,
+                TeamPreset.deleted_at.is_(None),
+                TeamPreset.side_usage.in_(("self", "both")),
+                TeamPresetSlot.elf_id == elf_id,
+                TeamPresetSlot.build_id == build_id,
+            )
+            .limit(1)
+        ) is not None
+
+    def _validate_payload(
+        self, payload: TeamPresetCreate | TeamPresetUpdate, preset_id: str | None = None
+    ) -> None:
         """校验槽位中的精灵和配置引用。"""
         if payload.side_usage == "self" and any(slot.build_id is None for slot in payload.slots):
             raise ValueError("己方配队槽位必须选择 build_id")
@@ -124,10 +144,7 @@ class TeamPresetService:
         builds = {
             build.build_id: build
             for build in self.db.scalars(
-                select(PlayerElfBuild).where(
-                    PlayerElfBuild.build_id.in_(build_ids),
-                    PlayerElfBuild.deleted_at.is_(None),
-                )
+                select(PlayerElfBuild).where(PlayerElfBuild.build_id.in_(build_ids))
             ).all()
         }
         missing_build_ids = sorted(build_id for build_id in build_ids if build_id not in builds)
@@ -138,6 +155,11 @@ class TeamPresetService:
             if not slot.build_id:
                 continue
             build = builds[slot.build_id]
+            if build.deleted_at is not None and (
+                payload.side_usage == "enemy"
+                or not self.references_build(preset_id, slot.elf_id, slot.build_id)
+            ):
+                raise ValueError(f"己方配置不存在：{slot.build_id}")
             if build.elf_id != slot.elf_id:
                 raise ValueError(f"槽位 {slot.slot_index + 1} 的 build_id 与 elf_id 不一致")
 
@@ -171,6 +193,8 @@ class TeamPresetService:
         """转换单个槽位输出。"""
         elf = self.db.get(ElfDefinition, slot.elf_id)
         build = self.db.get(PlayerElfBuild, slot.build_id) if slot.build_id else None
+        if build and (elf is None or build.elf_id != slot.elf_id):
+            build = None
         return TeamPresetSlotOut(
             slot_id=slot.slot_id,
             bloodline=slot.bloodline,
@@ -182,5 +206,9 @@ class TeamPresetService:
             element_types_json=elf.element_types_json if elf is not None else None,
             build_id=slot.build_id,
             build_name=build.build_name if build is not None else None,
+            build_retained=build is not None and build.deleted_at is not None,
+            build_bloodline=(
+                build.bloodline or PlayerElfBuildService.default_bloodline(elf) if build else None
+            ),
             notes=slot.notes,
         )

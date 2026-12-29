@@ -3,8 +3,17 @@
 import logging
 import sqlite3
 
-from app.core.config import settings
+from app.core.config import BACKEND_DIR, Settings, settings
 from app.db.init_db import ensure_database_schema_current
+
+
+def test_startup_accepts_example_and_json_cors(monkeypatch) -> None:
+    """示例文件直接复制即可用，已有 JSON 配置仍可正常读取。"""
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    config = Settings(_env_file=BACKEND_DIR / ".env.example")
+    assert config.cors_origins == ["http://localhost:5173", "http://127.0.0.1:5173"]
+    monkeypatch.setenv("CORS_ORIGINS", '["http://localhost:5174"]')
+    assert Settings(_env_file=None).cors_origins == ["http://localhost:5174"]
 
 
 def test_ensure_database_schema_current_creates_empty_sqlite_db(tmp_path, monkeypatch) -> None:

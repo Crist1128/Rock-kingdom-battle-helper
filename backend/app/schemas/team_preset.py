@@ -76,6 +76,8 @@ class TeamPresetSlotOut(BaseModel):
     element_types_json: str | None = None
     build_id: str | None = None
     build_name: str | None = None
+    build_retained: bool = Field(default=False, description="原配队仍可使用已软删除的配置")
+    build_bloodline: Bloodline | None = Field(default=None, description="配置自身的血脉")
     notes: str | None = None
 
 

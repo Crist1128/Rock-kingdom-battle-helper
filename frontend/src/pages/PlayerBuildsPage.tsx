@@ -104,6 +104,7 @@ export function PlayerBuildsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["player-builds"] });
+      queryClient.invalidateQueries({ queryKey: ["team-presets"] });
       resetForm();
     },
   });
@@ -113,6 +114,7 @@ export function PlayerBuildsPage() {
     onMutate: () => setDeleteError(null),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["player-builds"] });
+      queryClient.invalidateQueries({ queryKey: ["team-presets"] });
       if (editingBuildId) resetForm();
     },
     onError: (error) => {
@@ -189,7 +191,7 @@ export function PlayerBuildsPage() {
   const requestDelete = async (buildId: string, name: string) => {
     const confirmed = await confirm({
       title: "删除配置",
-      description: `确认删除配置「${name}」？`,
+      description: `确认删除配置「${name}」？已使用它的配队可继续出战，删除后不能再为新队选择此配置。`,
       confirmText: "删除",
       danger: true,
     });
@@ -516,6 +518,7 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
   };
 
   const selfPresets = (teamPresets.data ?? []).filter((preset) => preset.side_usage !== "enemy");
+  const originalSlots = selfPresets.find((preset) => preset.preset_id === editingPresetId)?.slots;
   const enemyPresets = (teamPresets.data ?? []).filter((preset) => preset.side_usage !== "self");
 
   return (
@@ -603,14 +606,19 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
               placeholder="备注"
             />
             <div className="grid gap-3">
-              {form.slots.map((slot, index) => (
+              {form.slots.map((slot, index) => {
+                const retained = originalSlots?.find((item) => item.build_retained &&
+                  item.build_id === slot.build_id && item.elf_id === slot.elf_id);
+                const build = buildMap.get(slot.build_id);
+                const unavailable = slot.elf_id && !retained && build?.elf_id !== slot.elf_id;
+                return (
                 <div key={index} className="rounded-2xl border p-3">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
                     <span>槽位 {index + 1}</span>
                   </div>
                   {form.side_usage === "self" ? (
                     <Select
-                      value={slot.build_id}
+                      value={unavailable ? "unavailable" : slot.build_id}
                       onChange={(event) => {
                         const build = buildMap.get(event.target.value);
                         setSlot(index, {
@@ -620,6 +628,10 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
                       }}
                     >
                       <option value="">选择己方配置</option>
+                      {unavailable && <option disabled value="unavailable">原配置不可用，请重选或清空</option>}
+                      {retained && !build && <option value={slot.build_id}>
+                        {retained.build_name || retained.elf_name} · 配队保留
+                      </option>}
                       {builds.map((build) => (
                         <option key={build.build_id} value={build.build_id}>
                           {build.build_name || build.elf_name || compactId(build.elf_id)} · {build.bloodline}血脉
@@ -635,11 +647,12 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
                     />
                   )}
                   {slot.elf_id && <BloodlineSelect label={slot.build_id ? "血脉" : "实际血脉"}
-                    placeholder={slot.build_id ? `沿用配置（${buildMap.get(slot.build_id)?.bloodline ?? "待确认"}）` : "未知可留空"}
+                    placeholder={slot.build_id ? `沿用配置（${retained?.build_bloodline ?? build?.bloodline ?? "待确认"}）` : "未知可留空"}
                     value={slot.bloodline}
                     onChange={(bloodline) => setSlot(index, { ...slot, bloodline })} />}
                 </div>
-              ))}
+                );
+              })}
             </div>
             <div className="flex gap-2">
               <Button className="flex-1" type="submit" disabled={saveMutation.isPending || !form.preset_name.trim()}>
@@ -691,10 +704,11 @@ function PresetList({
             </div>
             <div className="mt-2 flex flex-wrap gap-1">
               {preset.slots.map((slot) => {
-                const line = slot.bloodline ?? builds?.get(slot.build_id ?? "")?.bloodline;
+                const line = slot.bloodline ?? slot.build_bloodline ?? builds?.get(slot.build_id ?? "")?.bloodline;
                 return (
                 <Badge key={slot.slot_id} variant="secondary">
                   {slot.slot_index + 1}. {slot.build_name || slot.elf_name || compactId(slot.elf_id)}
+                  {builds && slot.build_retained && " · 配队保留"}
                   {line ? ` · ${line}血脉` : " · 血脉待确认"}
                 </Badge>
                 );

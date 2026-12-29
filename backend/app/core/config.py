@@ -5,12 +5,13 @@
 支持从环境变量文件（.env）加载配置，提供类型安全的配置访问。
 """
 
+import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # 路径基准：config.py -> core -> app -> backend -> 项目根目录。
 # 用代码位置而不是当前工作目录解析，避免从 backend 或项目根目录启动时路径漂移。
@@ -87,7 +88,7 @@ class Settings(BaseSettings):
     deepseek_timeout_seconds: float = 8.0
 
     # CORS 配置，默认允许前端开发服务器访问
-    cors_origins: list[str] = Field(
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "http://localhost:5173",  # Vite 默认开发服务器地址
             "http://127.0.0.1:5173",  # 本地回环地址
@@ -118,7 +119,9 @@ class Settings(BaseSettings):
             list[str]: 解析后的 URL 列表
         """
         if isinstance(value, str):
-            # 如果是字符串，按逗号分割并去除空白
+            # .env 示例是逗号分隔，已部署环境也可能使用 JSON 数组。
+            if value.lstrip().startswith("["):
+                return json.loads(value)
             return [item.strip() for item in value.split(",") if item.strip()]
         return value
 

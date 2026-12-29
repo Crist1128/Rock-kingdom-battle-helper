@@ -7,6 +7,7 @@ export interface EnemySlot {
 }
 
 export interface SelfSlot extends EnemySlot {
+  source_preset_id?: string;
   build_id: string;
 }
 
@@ -41,6 +42,7 @@ function validTeam(slots: unknown, self: boolean): boolean {
   return Array.isArray(slots) && slots.length === 6 && slots.every((slot) =>
     slot && typeof slot.elf_id === "string" && typeof slot.active === "boolean"
     && (!slot.active || slot.elf_id)
+    && (slot.source_preset_id === undefined || typeof slot.source_preset_id === "string")
     && (!self || (typeof slot.build_id === "string" && Boolean(slot.build_id) === Boolean(slot.elf_id))),
   );
 }

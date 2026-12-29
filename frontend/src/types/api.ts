@@ -917,6 +917,8 @@ export interface TeamPresetCreate {
 }
 
 export interface TeamPresetSlotOut {
+  build_retained?: boolean;
+  build_bloodline?: Bloodline | null;
   bloodline?: Bloodline | null;
   slot_id: string;
   preset_id: string;
@@ -1279,6 +1281,7 @@ export interface BattleStateOut {
 }
 
 export interface LineupElfInput {
+  source_preset_id?: string | null;
   bloodline?: Bloodline | null;
   side: Side;
   elf_id: string;

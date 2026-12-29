@@ -8,17 +8,9 @@
 from app.main import create_app
 
 
-def _has_route(path: str, method: str) -> bool:
-    app = create_app()
-    for route in app.routes:
-        methods = getattr(route, "methods", set()) or set()
-        if route.path == path and method in methods:
-            return True
-    return False
-
-
 def test_admin_battle_purge_routes_are_registered() -> None:
-    """确认单场和批量物理删除接口都已注册到应用路由表。"""
-    assert _has_route("/api/v1/admin/battles/{battle_id}/purge", "DELETE")
-    assert _has_route("/api/v1/admin/battles/{battle_id}/purge-plan", "GET")
-    assert _has_route("/api/v1/admin/battles/purge-archived", "DELETE")
+    """通过公开接口清单检查路径和方法，兼容嵌套注册的路由。"""
+    paths = create_app().openapi()["paths"]
+    assert "delete" in paths["/api/v1/admin/battles/{battle_id}/purge"]
+    assert "get" in paths["/api/v1/admin/battles/{battle_id}/purge-plan"]
+    assert "delete" in paths["/api/v1/admin/battles/purge-archived"]

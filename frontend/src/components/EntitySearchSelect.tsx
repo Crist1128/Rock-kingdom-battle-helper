@@ -1,9 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { api } from "@/lib/api";
 import { buildEffectLayerSummary } from "@/lib/effectLayerSummary";
-import type { EffectDefinitionOut, ElfDefinitionOut, SkillDefinitionOut } from "@/types/api";
+import type { EffectDefinitionOut, ElfDefinitionOut, PlayerElfBuildOut, SkillDefinitionOut } from "@/types/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,10 @@ import { AvatarImage } from "@/components/ui/avatar";
 import { ElementTypeChip } from "@/components/ElementTypeChip";
 import { SkillIcon } from "@/components/SkillIcon";
 import { effectIconUrl } from "@/lib/effectIcon";
-import { canonicalElementType, cn, effectCategoryName, elementTypeName, elementTypeNames, elfElementTypes, filterDevElves, ownerScopeName, skillCategoryName } from "@/lib/utils";
+import {
+  canonicalElementType, cn, compactId, effectCategoryName, elementTypeName, elementTypeNames,
+  elfElementTypes, filterDevElves, ownerScopeName, parseElementTypes, skillCategoryName,
+} from "@/lib/utils";
 
 const ELEMENT_FILTERS = [
   "normal", "grass", "fire", "water", "light", "earth", "ice", "dragon", "electric",
@@ -77,6 +80,40 @@ export function ElfSearchSelect(props: BaseProps<ElfDefinitionOut>) {
           <span className="truncate">{elf.elf_name}</span>
         </span>
       )}
+    />
+  );
+}
+
+export function BuildSearchSelect({ builds, ...props }: BaseProps<PlayerElfBuildOut> & {
+  builds: PlayerElfBuildOut[];
+}) {
+  return (
+    <SearchSelect<PlayerElfBuildOut>
+      {...props}
+      placeholder="搜索精灵、配置名或血脉"
+      listKey={["player-builds"]}
+      detailKey="player-build"
+      getDetail={api.playerBuilds.get}
+      localItems={builds}
+      filterItems={(items, _, query) => !query ? items : items.filter((build) =>
+        [build.elf_name, build.build_name, build.bloodline, build.elf_id]
+          .some((text) => text?.toLowerCase().includes(query.toLowerCase())))}
+      getId={(build) => build.build_id}
+      getName={(build) => build.build_name || build.elf_name || compactId(build.elf_id)}
+      emptyText={builds.length ? "没有匹配配置" : "请先在己方配置页新建配置"}
+      renderItem={(build) => {
+        const name = build.elf_name || compactId(build.elf_id);
+        return <>
+          <AvatarImage src={build.avatar} alt="" fallback={name} className="h-10 w-10 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium">{name} {build.build_name && `· ${build.build_name}`}</span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {elementTypeNames(parseElementTypes(build.element_types_json))} · {build.bloodline}血脉
+            </span>
+          </span>
+          {build.is_default && <Badge variant="outline">默认</Badge>}
+        </>;
+      }}
     />
   );
 }
@@ -179,7 +216,8 @@ export function EffectSearchSelect(props: BaseProps<EffectDefinitionOut>) {
 interface SearchProps<T> extends BaseProps<T> {
   listKey: (string | null)[];
   detailKey: string;
-  search: (query: string) => Promise<T[]>;
+  search?: (query: string) => Promise<T[]>;
+  localItems?: T[];
   getDetail: (id: string) => Promise<T>;
   getId: (item: T) => string;
   getName: (item: T) => string;
@@ -187,12 +225,13 @@ interface SearchProps<T> extends BaseProps<T> {
   renderItem: (item: T) => React.ReactNode;
   renderSelected?: (item: T) => React.ReactNode;
   filterOptions?: { value: string; label: string }[];
-  filterItems?: (items: T[], selectedFilter: string) => T[];
+  filterItems?: (items: T[], selectedFilter: string, query: string) => T[];
 }
 
 function SearchSelect<T>({
   label, value, onChange, placeholder, resultsMode = "always",
   listKey, detailKey, search, getDetail, getId, getName, emptyText, renderItem, renderSelected,
+  localItems,
   filterOptions,
   filterItems,
 }: SearchProps<T>) {
@@ -215,14 +254,14 @@ function SearchSelect<T>({
 
   const results = useQuery({
     queryKey: [...listKey, "search", query],
-    queryFn: () => search(query),
-    enabled: visible && !waiting,
+    queryFn: search ? () => search(query) : skipToken,
+    enabled: Boolean(search) && visible && !waiting,
     retry: false,
   });
-  const items = waiting || results.isError ? [] : results.data ?? [];
+  const items = waiting || results.isError ? [] : localItems ?? results.data ?? [];
   const visibleItems = useMemo(
-    () => filterItems ? filterItems(items, selectedFilter) : items,
-    [filterItems, items, selectedFilter],
+    () => !visible ? [] : filterItems ? filterItems(items, selectedFilter, query) : items,
+    [visible, filterItems, items, selectedFilter, query],
   );
   const match = items.find((item) => getId(item) === value);
   const detail = useQuery({

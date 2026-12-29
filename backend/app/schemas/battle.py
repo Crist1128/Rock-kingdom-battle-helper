@@ -139,6 +139,7 @@ class LineupElfInput(BaseModel):
     side: str = Field(..., description="所属阵营")
     elf_id: str = Field(..., description="精灵 ID")
     build_id: str | None = Field(default=None, description="配置 ID（己方）")
+    source_preset_id: str | None = Field(default=None, description="使用保留配置时的原己方配队 ID")
     is_active_elf: bool = Field(default=False, description="是否首发")
 
 

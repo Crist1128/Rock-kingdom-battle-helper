@@ -18,7 +18,7 @@ import {
   Sun,
   Sword,
 } from "lucide-react";
-import { api } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
 import { cn, compactId, phaseName } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 import { FormulaUnavailableBanner } from "./FormulaUnavailableBanner";
@@ -293,7 +293,7 @@ export function Layout() {
 /** 顶栏战斗状态 HUD：有当前战斗时展示战斗名、回合数与阶段，并在战斗中轮询最新状态。 */
 function BattleHud() {
   const { pathname } = useLocation();
-  const { currentBattleId } = useAppStore();
+  const { currentBattleId, removeRecentBattle, setCurrentBattleId } = useAppStore();
   const battleQuery = useQuery({
     queryKey: ["battle", currentBattleId],
     queryFn: () => api.battles.get(currentBattleId!),
@@ -309,6 +309,18 @@ function BattleHud() {
     refetchInterval: pathname === "/battle" ? false : 15_000,
     retry: false,
   });
+
+  // 切换数据库后浏览器可能保留旧战斗。只在后端明确指出该 ID 不存在时停止轮询。
+  useEffect(() => {
+    if (!currentBattleId || useAppStore.getState().currentBattleId !== currentBattleId) return;
+    const missing = [battleQuery.error, stateQuery.error].some(error =>
+      error instanceof ApiError && error.status === 404 && error.message === `战斗不存在：${currentBattleId}`,
+    );
+    if (missing) {
+      setCurrentBattleId(null);
+      removeRecentBattle(currentBattleId);
+    }
+  }, [currentBattleId, battleQuery.error, stateQuery.error, removeRecentBattle, setCurrentBattleId]);
 
   const battleName =
     battleQuery.data?.battle_name ??

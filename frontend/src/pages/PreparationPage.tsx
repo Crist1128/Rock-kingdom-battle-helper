@@ -11,7 +11,7 @@ import { BloodlineSelect, MagicSelect } from "@/components/battle/ResonancePanel
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
-import { ElfSearchSelect } from "@/components/EntitySearchSelect";
+import { BuildSearchSelect, ElfSearchSelect } from "@/components/EntitySearchSelect";
 import { compactId, elementTypeNames, parseElementTypes, phaseName } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import type {
@@ -54,6 +54,28 @@ function leadText(slots: EnemySlot[], name?: string | null) {
 
 const isSelfSlotComplete = (slot: SelfSlot) => Boolean(slot.build_id && slot.elf_id);
 const isEnemySlotComplete = (slot: EnemySlot) => Boolean(slot.elf_id);
+
+// 保留预设与识别结果的原始位置，只开放一个空位。
+function visibleSlots<T extends EnemySlot>(slots: T[]) {
+  const empty = slots.findIndex((slot) => !slot.elf_id);
+  return slots.map((slot, index) => ({ slot, index })).filter(({ slot, index }) =>
+    slot.elf_id || index === empty);
+}
+
+function replaceSlot<T extends EnemySlot>(slots: T[], index: number, replacement: T) {
+  const next = [...slots];
+  next[index] = replacement;
+  if (!next.some((slot) => slot.active)) {
+    const first = next.findIndex((slot) => slot.elf_id);
+    if (first >= 0) next[first] = { ...next[first], active: true };
+  }
+  return next;
+}
+
+type BuildSummary = Pick<PlayerElfBuildOut, "elf_id" | "elf_name" | "avatar" | "element_types_json" | "build_name"> & {
+  bloodline?: PlayerElfBuildOut["bloodline"] | null;
+  retained?: boolean;
+};
 
 function duplicateIssues(team: string, slots: EnemySlot[]) {
   const positions = new Map<string, number[]>();
@@ -134,6 +156,10 @@ function PreparationForm({ battleId }: { battleId: string }) {
   const [enemySlots, setEnemySlots] = useState<EnemySlot[]>(initial.enemySlots);
   const [selfMagic, setSelfMagic] = useState(initial.selfMagic);
   const [enemyMagic, setEnemyMagic] = useState(initial.enemyMagic);
+  const [selfPreset, setSelfPreset] = useState("");
+  const [enemyPreset, setEnemyPreset] = useState("");
+  const [editingSelf, setEditingSelf] = useState<number | null>(null);
+  const [editingEnemy, setEditingEnemy] = useState<number | null>(null);
   const [canSaveDraft, setCanSaveDraft] = useState(true);
   useEffect(() => {
     setCanSaveDraft(saveDraft(battleId, { selfSlots, enemySlots, selfMagic, enemyMagic }));
@@ -170,6 +196,14 @@ function PreparationForm({ battleId }: { battleId: string }) {
     onSuccess: (result) => setRecognitionResult(result),
   });
 
+  const resolveBuild = (slot: SelfSlot): BuildSummary | undefined => {
+    const build = builds.data?.find((item) => item.build_id === slot.build_id && item.elf_id === slot.elf_id);
+    if (build || !slot.source_preset_id) return build;
+    const retained = selfTeamPresets.data?.find((team) => team.preset_id === slot.source_preset_id)
+      ?.slots.find((item) => item.build_retained && item.build_id === slot.build_id && item.elf_id === slot.elf_id);
+    if (retained) return { ...retained, bloodline: retained.build_bloodline, retained: true };
+  };
+
   const validatePreparation = (): PreparationValidationResult => {
     const issues: string[] = [];
     const completeSelfSlots = selfSlots
@@ -187,8 +221,8 @@ function PreparationForm({ battleId }: { battleId: string }) {
     if (builds.isError) issues.push("己方配置加载失败，请重新读取。");
     if (builds.data) {
       for (const { slot, index } of completeSelfSlots) {
-        if (!builds.data.some((build) => build.build_id === slot.build_id && build.elf_id === slot.elf_id)) {
-          issues.push(`己方槽位 ${index + 1} 的配置已删除或更换了精灵，请重新选择。`);
+        if (!resolveBuild(slot)) {
+          issues.push(`己方槽位 ${index + 1} 的配置不可用，请重新选择或清空。`);
         }
       }
     }
@@ -233,6 +267,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
         bloodline: slot.bloodline,
         elf_id: slot.elf_id,
         build_id: slot.build_id,
+        source_preset_id: slot.source_preset_id,
         is_active_elf: slot.active,
       })),
       ...completeEnemySlots.map(({ slot }) => ({
@@ -295,10 +330,17 @@ function PreparationForm({ battleId }: { battleId: string }) {
   };
 
   const applySelfTeamPreset = (preset: TeamPresetOut) => {
+    if (!preset.slots.length || preset.slots.some((slot) => !slot.build_id)) {
+      toast("这支配队没有完整的己方配置，请先编辑配队。当前阵容已保留。", "error");
+      return;
+    }
+    setEditingSelf(null);
+    setSelfPreset(preset.preset_id);
     const next = Array.from({ length: 6 }, (_, index) => {
       const slot = preset.slots.find((item) => item.slot_index === index);
       return {
         build_id: slot?.build_id ?? "",
+        source_preset_id: slot ? preset.preset_id : undefined,
         elf_id: slot?.elf_id ?? "",
         bloodline: slot?.bloodline,
         active: index === 0 && Boolean(slot?.build_id),
@@ -313,6 +355,12 @@ function PreparationForm({ battleId }: { battleId: string }) {
   };
 
   const applyEnemyTeamPreset = (preset: TeamPresetOut) => {
+    if (!preset.slots.length) {
+      toast("这支配队没有精灵，当前阵容已保留。", "error");
+      return;
+    }
+    setEditingEnemy(null);
+    setEnemyPreset(preset.preset_id);
     const next = Array.from({ length: 6 }, (_, index) => {
       const slot = preset.slots.find((item) => item.slot_index === index);
       return {
@@ -330,6 +378,8 @@ function PreparationForm({ battleId }: { battleId: string }) {
   };
 
   const applyRecognizedEnemy = (slotIndex: number, elf: EnemyAvatarMatchedElfOut) => {
+    setEnemyPreset("");
+    setEditingEnemy(null);
     setEnemySlots((current) =>
       current.map((slot, index) =>
         index === slotIndex
@@ -346,6 +396,8 @@ function PreparationForm({ battleId }: { battleId: string }) {
 
   const applyTopRecognitionCandidates = () => {
     if (!recognitionResult) return;
+    setEnemyPreset("");
+    setEditingEnemy(null);
     const next = [...enemySlots];
     recognitionResult.slots.forEach((slot) => {
       const matched = slot.candidates[0]?.matched_elves[0];
@@ -489,6 +541,10 @@ function PreparationForm({ battleId }: { battleId: string }) {
     setSelfMagic(undefined);
     setEnemyMagic(undefined);
     setSelfSlots(empty.selfSlots);
+    setSelfPreset("");
+    setEnemyPreset("");
+    setEditingSelf(null);
+    setEditingEnemy(null);
     setEnemySlots(empty.enemySlots);
     setShowIssues(false);
     submitAndStartBattle.reset();
@@ -496,8 +552,8 @@ function PreparationForm({ battleId }: { battleId: string }) {
   const preparationIssues = showIssues ? validatePreparation().issues : [];
   const selfCount = selfSlots.filter(isSelfSlotComplete).length;
   const enemyCount = enemySlots.filter(isEnemySlotComplete).length;
-  const selfLeadId = selfSlots.find((slot) => slot.active)?.build_id;
-  const selfLeadName = builds.data?.find((build) => build.build_id === selfLeadId)?.elf_name;
+  const selfLead = selfSlots.find((slot) => slot.active);
+  const selfLeadName = selfLead && resolveBuild(selfLead)?.elf_name;
   const enemyLeadId = enemySlots.find((slot) => slot.active)?.elf_id;
   const enemyLead = useQuery({
     queryKey: ["elf", enemyLeadId],
@@ -521,7 +577,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
           </div>
           <div className={canSaveDraft ? "mt-1 text-xs text-muted-foreground" : "mt-1 text-xs text-warning"}>
             {!canSaveDraft ? "无法暂存阵容，请勿刷新或离开页面。" : selfCount + enemyCount ?
-              "本标签页已暂存阵容，开战后清除。请核对双方首发。" : "双方各选至少 1 只精灵，并各设 1 个首发。"}
+              "本标签页已暂存阵容，开战后清除。请核对双方首发。" : "双方各选至少 1 只精灵，第一只自动设为首发，可随时更改。"}
           </div>
         </div>
         <Button variant="ghost" size="sm" disabled={!selfCount && !enemyCount && !selfMagic && !enemyMagic} onClick={clearDraft}>清空阵容</Button>
@@ -531,106 +587,109 @@ function PreparationForm({ battleId }: { battleId: string }) {
       <Card>
         <CardHeader>
           <CardTitle>配队快速填充</CardTitle>
-          <CardDescription>选择已保存的己方配队或敌方热门阵容，自动填入下面 6 个槽位。</CardDescription>
+          <CardDescription>选择配队可一次填入整队，也可以在下方逐只添加。标有“配队保留”的成员沿用删除前的配置。</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="text-sm font-medium">己方配队</label>
             <Select
-              value=""
+              aria-label="己方配队"
+              value={selfPreset}
               onChange={(event) => {
                 const preset = selfTeamPresets.data?.find((item) => item.preset_id === event.target.value);
                 if (preset) applySelfTeamPreset(preset);
               }}
             >
-              <option value="">选择后填充己方阵容</option>
+              <option disabled value="">{selfTeamPresets.isLoading ? "读取中…" : selfTeamPresets.data?.length ? "选择后填充己方阵容" : "暂无己方配队"}</option>
               {selfTeamPresets.data?.map((preset) => (
                 <option key={preset.preset_id} value={preset.preset_id}>
                   {preset.preset_name} · {preset.slots.length} 只
                 </option>
               ))}
             </Select>
+            {selfTeamPresets.isError && <Button variant="ghost" onClick={() => selfTeamPresets.refetch()}>己方配队读取失败，点击重试</Button>}
           </div>
           <div>
             <label className="text-sm font-medium">敌方热门阵容</label>
             <Select
-              value=""
+              aria-label="敌方热门阵容"
+              value={enemyPreset}
               onChange={(event) => {
                 const preset = enemyTeamPresets.data?.find((item) => item.preset_id === event.target.value);
                 if (preset) applyEnemyTeamPreset(preset);
               }}
             >
-              <option value="">选择后填充敌方阵容</option>
+              <option disabled value="">{enemyTeamPresets.isLoading ? "读取中…" : enemyTeamPresets.data?.length ? "选择后填充敌方阵容" : "暂无敌方配队"}</option>
               {enemyTeamPresets.data?.map((preset) => (
                 <option key={preset.preset_id} value={preset.preset_id}>
                   {preset.preset_name} · {preset.slots.length} 只
                 </option>
               ))}
             </Select>
+            {enemyTeamPresets.isError && <Button variant="ghost" onClick={() => enemyTeamPresets.refetch()}>敌方配队读取失败，点击重试</Button>}
           </div>
-          <MagicSelect label="己方共鸣" value={selfMagic} onChange={setSelfMagic} />
-          <MagicSelect label="敌方共鸣" value={enemyMagic} onChange={setEnemyMagic} />
+          <MagicSelect label="己方共鸣" value={selfMagic} onChange={(value) => { setSelfMagic(value); setSelfPreset(""); }} />
+          <MagicSelect label="敌方共鸣" value={enemyMagic} onChange={(value) => { setEnemyMagic(value); setEnemyPreset(""); }} />
           <p className="text-xs text-muted-foreground md:col-span-2">己方默认沿用配置血脉，可在开战前临时调整。未知共鸣和敌方血脉可在工作台确认。</p>
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-2 gap-6">
-        <Card>
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+        <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>我方阵容</CardTitle>
-            <CardDescription>必须选择己方完整配置，后端会复制面板属性和技能槽。</CardDescription>
+            <CardTitle>我方阵容 · {selfCount}/6</CardTitle>
+            <CardDescription>选择已保存的配置，进入战斗时沿用培养和技能。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {selfSlots.map((slot, index) => {
-              const selectedBuild = builds.data?.find((item) => item.build_id === slot.build_id);
+            {visibleSlots(selfSlots).map(({ slot, index }) => {
+              const selectedBuild = resolveBuild(slot);
+              const filled = isSelfSlotComplete(slot);
+              const editing = editingSelf === index;
+              const change = (replacement: SelfSlot) => {
+                setSelfSlots(replaceSlot(selfSlots, index, replacement));
+                setSelfPreset("");
+                setEditingSelf(null);
+              };
               return (
-              <div key={index} className="rounded-2xl border bg-raised/60 p-3">
-                <div className="mb-2 flex items-center justify-between"><span className="font-medium">槽位 {index + 1}</span>{slot.active ? <Badge>首发</Badge> : null}</div>
-                <Select value={slot.build_id} onChange={(e) => {
-                  const build = builds.data?.find((item) => item.build_id === e.target.value);
-                  const next = [...selfSlots];
-                  next[index] = {
-                    build_id: e.target.value,
-                    elf_id: build?.elf_id ?? "",
-                    active: Boolean(build) && slot.active,
-                  };
-                  setSelfSlots(next);
-                }}>
-                  <option value="">选择己方配置</option>
-                  {builds.data?.map((build) => {
-                    const elfName = build.elf_name ?? compactId(build.elf_id);
-                    const elements = parseElementTypes(build.element_types_json);
-                    const elementText = elements.length > 0 ? ` · ${elementTypeNames(elements)}` : "";
-                    const label = build.build_name ? `${build.build_name} · ${elfName}${elementText}` : `${elfName}${elementText}`;
-                    return <option key={build.build_id} value={build.build_id}>{label} · {build.bloodline}血脉</option>;
-                  })}
-                </Select>
-                <PreparationSelfSelection build={selectedBuild} />
-                {slot.elf_id && <BloodlineSelect value={slot.bloodline} label="本场血脉"
-                  placeholder={`沿用配置（${selectedBuild?.bloodline ?? "待确认"}）`}
-                  onChange={(bloodline) => setSelfSlots(selfSlots.map((item, i) =>
-                    i === index ? { ...item, bloodline } : item))} />}
-                <SlotActions
-                  filled={isSelfSlotComplete(slot)}
-                  active={slot.active}
-                  onLead={() => setSelfSlots(selfSlots.map((item, i) => ({ ...item, active: i === index })))}
-                  onClear={() => setSelfSlots(selfSlots.map((item, i) => i === index ? { build_id: "", elf_id: "", active: false } : item))}
-                />
-              </div>
+                <div key={index} className="space-y-2 rounded-xl border bg-raised/60 p-3 motion-safe:animate-fade-in-up">
+                  {filled && <>
+                    <SlotActions index={index} active={slot.active} editing={editing}
+                      onEdit={() => setEditingSelf(editing ? null : index)}
+                      onLead={() => {
+                        setSelfPreset("");
+                        setSelfSlots(selfSlots.map((item, i) => ({ ...item, active: i === index })));
+                      }}
+                      onClear={() => change({ build_id: "", elf_id: "", active: false })}
+                    />
+                    {selectedBuild ? <PreparationSelfSelection build={selectedBuild} /> :
+                      builds.isLoading || selfTeamPresets.isLoading ? <p>读取配置中…</p> :
+                        <p role="alert" className="text-sm text-warning">原配置不可用，请更换配置或清空此槽。</p>}
+                  </>}
+                  {(!filled || editing) && !builds.isError && (builds.isLoading ? <p>正在读取己方配置…</p> :
+                    builds.data?.length ? <BuildSearchSelect builds={builds.data}
+                      label={filled ? "更换己方配置" : `己方第 ${index + 1} 位`} resultsMode="focus"
+                      onChange={(id, build) => change({
+                        build_id: id, elf_id: build.elf_id, active: slot.active,
+                        bloodline: slot.build_id === id ? slot.bloodline : undefined,
+                      })} /> : <p className="text-sm text-muted-foreground">暂无可选配置，请先在己方配置页新建。</p>)}
+                  {selectedBuild && <BloodlineSelect value={slot.bloodline} label="本场血脉"
+                    placeholder={`沿用配置（${selectedBuild.bloodline ?? "待确认"}）`}
+                    onChange={(bloodline) => change({ ...slot, bloodline })} />}
+                </div>
               );
             })}
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>敌方阵容</CardTitle>
-            <CardDescription>敌方只确认精灵种类，不输入性格、个体资质和技能组。</CardDescription>
+            <CardTitle>敌方阵容 · {enemyCount}/6</CardTitle>
+            <CardDescription>按名称或系别查找精灵，未知血脉可留空。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="rounded-2xl border border-dashed bg-raised/60 p-3">
-              <div className="mb-2">
-                <div className="text-sm font-semibold">截图识别敌方阵容（候选确认）</div>
+            <details className="rounded-xl border border-dashed bg-raised/60 p-3">
+              <summary className="cursor-pointer text-sm font-semibold">截图识别敌方阵容</summary>
+              <div className="my-2">
                 <div className="text-xs text-muted-foreground">
                   可上传图片，也可调用浏览器截屏。识别只生成每个槽位的 Top 候选；需要手动点击候选才会写入下方阵容。
                 </div>
@@ -863,31 +922,39 @@ function PreparationForm({ battleId }: { battleId: string }) {
                   </div>
                 </div>
               ) : null}
-            </div>
-            {enemySlots.map((slot, index) => (
-              <div key={index} className="rounded-2xl border bg-raised/60 p-3">
-                <div className="mb-2 flex items-center justify-between"><span className="font-medium">槽位 {index + 1}</span>{slot.active ? <Badge>首发</Badge> : null}</div>
-                <PreparationEnemySelection slot={slot} />
-                <ElfSearchSelect label="敌方精灵" value={slot.elf_id} resultsMode="focus" onChange={(id) => {
-                  const next = [...enemySlots];
-                  next[index] = {
-                    ...next[index],
-                    elf_id: id,
-                    bloodline: slot.elf_id === id ? slot.bloodline : undefined,
-                  };
-                  setEnemySlots(next);
-                }} />
-                {slot.elf_id && <BloodlineSelect value={slot.bloodline}
-                  onChange={(bloodline) => setEnemySlots(enemySlots.map((item, i) =>
-                    i === index ? { ...item, bloodline } : item))} />}
-                <SlotActions
-                  filled={isEnemySlotComplete(slot)}
-                  active={slot.active}
-                  onLead={() => setEnemySlots(enemySlots.map((item, i) => ({ ...item, active: i === index })))}
-                  onClear={() => setEnemySlots(enemySlots.map((item, i) => i === index ? { elf_id: "", active: false } : item))}
-                />
-              </div>
-            ))}
+            </details>
+            {visibleSlots(enemySlots).map(({ slot, index }) => {
+              const filled = isEnemySlotComplete(slot);
+              const editing = editingEnemy === index;
+              const change = (replacement: EnemySlot) => {
+                setEnemySlots(replaceSlot(enemySlots, index, replacement));
+                setEnemyPreset("");
+                setEditingEnemy(null);
+              };
+              return (
+                <div key={index} className="space-y-2 rounded-xl border bg-raised/60 p-3 motion-safe:animate-fade-in-up">
+                  {filled && <>
+                    <SlotActions index={index} active={slot.active} editing={editing}
+                      onEdit={() => setEditingEnemy(editing ? null : index)}
+                      onLead={() => {
+                        setEnemyPreset("");
+                        setEnemySlots(enemySlots.map((item, i) => ({ ...item, active: i === index })));
+                      }}
+                      onClear={() => change({ elf_id: "", active: false })}
+                    />
+                    <PreparationEnemySelection slot={slot} />
+                  </>}
+                  {(!filled || editing) && <ElfSearchSelect
+                    label={filled ? "更换敌方精灵" : `敌方第 ${index + 1} 位`} resultsMode="focus"
+                    onChange={(id) => change({
+                      elf_id: id, active: slot.active,
+                      bloodline: slot.elf_id === id ? slot.bloodline : undefined,
+                    })} />}
+                  {filled && <BloodlineSelect value={slot.bloodline}
+                    onChange={(bloodline) => change({ ...slot, bloodline })} />}
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
       </div>
@@ -925,34 +992,33 @@ function PreparationForm({ battleId }: { battleId: string }) {
   );
 }
 
-function SlotActions({ filled, active, onLead, onClear }: {
-  filled: boolean;
+function SlotActions({ index, active, editing, onEdit, onLead, onClear }: {
+  index: number;
   active: boolean;
+  editing: boolean;
+  onEdit: () => void;
   onLead: () => void;
   onClear: () => void;
 }) {
-  if (!filled) return null;
   return (
-    <div className="mt-2 flex gap-2">
-      <Button className="flex-1" variant="outline" size="sm" disabled={active} onClick={onLead}>
-        {active ? "已设为首发" : "设为首发"}
-      </Button>
+    <div className="flex flex-wrap items-center gap-1">
+      <span className="mr-auto text-xs font-medium">第 {index + 1} 位</span>
+      {active ? <Badge>首发</Badge> :
+        <Button variant="outline" size="sm" onClick={onLead}>设为首发</Button>}
+      <Button variant="ghost" size="sm" onClick={onEdit}>{editing ? "取消更换" : "更换"}</Button>
       <Button variant="ghost" size="sm" onClick={onClear}>清空此槽</Button>
     </div>
   );
 }
 
-function PreparationSelfSelection({ build }: { build?: PlayerElfBuildOut }) {
-  if (!build) {
-    return <div className="mt-2 rounded-xl border border-dashed bg-raised/60 p-2 text-xs text-muted-foreground">未选择配置</div>;
-  }
+function PreparationSelfSelection({ build }: { build: BuildSummary }) {
   const name = build.elf_name ?? compactId(build.elf_id);
   const elements = parseElementTypes(build.element_types_json);
   return (
     <div className="mt-2 flex items-center gap-3 rounded-xl border bg-raised/60 p-2">
       <AvatarImage src={build.avatar} alt={name} fallback={name} className="h-12 w-12" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold">{name}</div>
+        <div className="truncate text-sm font-semibold">{name} {build.retained && <Badge variant="outline">配队保留</Badge>}</div>
         <div className="truncate text-xs text-muted-foreground">
           {build.build_name ? `${build.build_name} · ` : ""}
           {elements.length > 0 ? elementTypeNames(elements) : "未知系别"}
@@ -969,9 +1035,6 @@ function PreparationEnemySelection({ slot }: { slot: EnemySlot }) {
     enabled: Boolean(slot.elf_id),
     retry: false,
   });
-  if (!slot.elf_id) {
-    return <div className="mb-2 rounded-xl border border-dashed bg-raised/60 p-2 text-xs text-muted-foreground">未选择敌方精灵</div>;
-  }
   if (elf.isError) return <div role="alert">精灵读取失败，请重新选择或清空此槽。</div>;
   const name = elf.data?.elf_name ?? "读取中…";
   const elements = parseElementTypes(elf.data?.element_types_json);

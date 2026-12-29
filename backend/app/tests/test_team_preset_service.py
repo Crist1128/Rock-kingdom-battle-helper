@@ -3,14 +3,24 @@
 from collections.abc import Iterator
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.db.base import Base
 from app.models import static as _static_models  # noqa: F401
-from app.models.static import ElfDefinition, NatureDefinition, PlayerElfBuild
-from app.schemas.team_preset import TeamPresetCreate
+from app.models.battle import BattleElfState
+from app.models.static import (
+    ElfDefinition,
+    NatureDefinition,
+    PlayerElfBuild,
+    PlayerElfBuildSkill,
+    SkillDefinition,
+)
+from app.schemas.battle import BattleCreate, LineupInput
+from app.schemas.team_preset import TeamPresetCreate, TeamPresetUpdate
+from app.services.battle_service import BattleService
+from app.services.player_build_service import PlayerElfBuildService
 from app.services.team_preset_service import TeamPresetService
 from app.utils.json import dumps_json
 
@@ -100,6 +110,58 @@ def test_self_team_requires_matching_build_elf(
                     slots=[{"slot_index": 0, "elf_id": "elf_beta", "build_id": "build_alpha"}],
                 )
             )
+
+
+def test_deleted_build_stays_playable_only_through_original_preset(
+    session_factory: sessionmaker[Session],
+) -> None:
+    """旧配队保留删除前的培养与技能，不能用裸 ID 或无关配队重新引用。"""
+    with session_factory() as session:
+        _seed_rules(session)
+        teams = TeamPresetService(session)
+        builds = PlayerElfBuildService(session)
+        battles = BattleService(session)
+        slot = {"slot_index": 0, "elf_id": "elf_alpha", "build_id": "build_alpha"}
+        session.get(PlayerElfBuild, "build_alpha").final_stats_json = dumps_json({"hp": 321})
+        session.add(SkillDefinition(
+            skill_id="s1", skill_name="测试", element_type="fire", skill_category="physical"
+        ))
+        session.flush()
+        session.add(PlayerElfBuildSkill(build_id="build_alpha", slot_index=0, skill_id="s1"))
+        payload = TeamPresetCreate(preset_name="保留队", slots=[slot])
+        original = teams.create_preset(payload)
+        other = teams.create_preset(TeamPresetCreate(preset_name="其他队"))
+        builds.delete_build("build_alpha")
+        assert builds.list_builds("elf_alpha") == []
+        with pytest.raises(ValueError, match="己方配置不存在"):
+            teams.create_preset(payload)
+        update = TeamPresetUpdate(preset_name="调整顺序", slots=[dict(slot, slot_index=3)])
+        with pytest.raises(ValueError, match="己方配置不存在"):
+            teams.update_preset(other.preset_id, update)
+        saved = teams.update_preset(original.preset_id, update).slots[0]
+        assert saved.build_retained and saved.build_bloodline == "火"
+        assert saved.build_name == "甲配置"
+
+        battle_id = battles.create_battle(BattleCreate()).battle_id
+        lineup = LineupInput(elves=[
+            {"side": "self", "elf_id": "elf_alpha", "build_id": "build_alpha",
+             "is_active_elf": True},
+            {"side": "enemy", "elf_id": "elf_beta", "is_active_elf": True},
+        ])
+        for source in (None, other.preset_id):
+            lineup.elves[0].source_preset_id = source
+            with pytest.raises(ValueError, match="己方配置不存在"):
+                battles.setup_lineup(battle_id, lineup)
+            session.rollback()
+        lineup.elves[0].source_preset_id = original.preset_id
+        battles.setup_lineup(battle_id, lineup)
+        battles.start_battle(battle_id)
+        state = session.scalar(select(BattleElfState).where(BattleElfState.side == "self"))
+        assert state.current_hp_value == 321 and state.bloodline == "火"
+        assert state.nature_id == "nature_test" and '"s1"' in state.skill_ids_json
+        assert state.source_build_id == "build_alpha"
+        teams.delete_preset(original.preset_id)
+        assert not teams.references_build(original.preset_id, "elf_alpha", "build_alpha")
 
 
 def _seed_rules(session: Session) -> None:

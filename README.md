@@ -16,7 +16,9 @@
 
 ```powershell
 python -m pip install -e "./backend[dev]"
-npm.cmd --prefix frontend install
+Set-Location frontend
+npm.cmd ci --no-audit --no-fund
+Set-Location ..
 .\scripts\start_dev.cmd
 ```
 

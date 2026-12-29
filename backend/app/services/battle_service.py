@@ -131,6 +131,7 @@ from app.services.return_service import (
 from app.services.rule_preview_service import freeze_skill_input
 from app.services.snapshot_service import SnapshotService
 from app.services.speed_effect_service import apply_speed_steps, ordered_speed_steps
+from app.services.team_preset_service import TeamPresetService
 from app.services.turn_settlement_service import TurnSettlementService
 from app.utils.json import dumps_json, loads_json, model_to_dict
 
@@ -6698,7 +6699,12 @@ class BattleService:
         if item.build_id is None:
             raise ValueError(f"己方精灵必须指定 build_id：{item.elf_id}")
         build = self.db.get(PlayerElfBuild, item.build_id)
-        if build is None or build.deleted_at is not None:
+        if build is None or (
+            build.deleted_at is not None
+            and not TeamPresetService(self.db).references_build(
+                item.source_preset_id, item.elf_id, item.build_id
+            )
+        ):
             raise ValueError(f"己方配置不存在：{item.build_id}")
         if build.elf_id != item.elf_id:
             raise ValueError("build_id 对应精灵与 lineup.elf_id 不一致")
