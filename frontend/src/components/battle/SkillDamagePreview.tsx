@@ -6,7 +6,8 @@ import { SkillIcon } from "@/components/SkillIcon";
 import type { BattleElfStateDict, BattleSkillSlotDict, BurstInheritance } from "@/types/api";
 import { BenchDamagePreview, KnockoutBadge } from "./BenchDamagePreview";
 import { SkillPowerEditor } from "./SkillPowerEditor";
-import { damageBreakdown, damageDisplay, previewFor } from "./damageDisplay";
+import { attackPreview, damageBreakdown, damageDisplay, previewFor, skillCost } from "./damageDisplay";
+import { projectHealth, projectionColor } from "./healthProjection";
 
 export interface SkillView {
   stateUpdatedAt?: number;
@@ -16,7 +17,9 @@ export interface SkillView {
   selectedSkillId?: string | null;
   refreshing: boolean;
   canAct?: boolean;
-  onSelect: (skill: Pick<BattleSkillSlotDict, "skill_id" | "skill_name" | "skill_category">) => void;
+  onSelect: (skill: BattleSkillSlotDict) => void;
+  onHighlight?: (slotId: string | null) => void;
+  onTemporary?: (slot: BattleSkillSlotDict | null) => void;
 }
 
 function BurstSummary({ bonus }: { bonus?: BurstInheritance }) {
@@ -52,6 +55,9 @@ export function SkillDamagePreview({ slot, view, children }: {
   const selected = view.selectedSkillId === slot.skill_id;
   const target = previewFor(slot, view.defender?.elf_id);
   const { total, percent, knockout, reason } = damageDisplay(target, view.defender);
+  const attack = attackPreview(slot, view.defender);
+  const hp = view.defender?.current_hp_percent ?? target?.current_hp_percent;
+  const forecast = attack && hp != null ? projectHealth(hp, view.defender?.ailment_preview, attack) : null;
   const passive = slot.damage_preview?.status === "not_attack_skill";
   const Icon = passive ? Shield : slot.skill_category === "magic" ? WandSparkles : Swords;
   const lethal = knockout === "estimated";
@@ -74,7 +80,8 @@ export function SkillDamagePreview({ slot, view, children }: {
   ].filter(Boolean).join(" · ");
 
   return (
-    <article className={cn(
+    <article onMouseEnter={() => view.onHighlight?.(slot.slot_id)}
+      onMouseLeave={() => view.onHighlight?.(null)} className={cn(
       "min-w-0 rounded-lg border bg-card text-xs [container-type:inline-size] [overflow-wrap:anywhere]",
       selected ? "border-primary ring-1 ring-primary/40" : "border-border hover:border-primary/45",
       recommended && !selected && "border-violet-400/50 bg-violet-500/[0.035] hover:border-violet-400/80",
@@ -96,7 +103,10 @@ export function SkillDamagePreview({ slot, view, children }: {
             {slot.skill_icon ? <SkillIcon src={slot.skill_icon} name={slot.skill_name} alt="" className="h-5 w-5 border-0" /> : <Icon className="h-3.5 w-3.5" />}
           </span>
           <span className="flex-1 text-[13px] font-semibold">{name}</span>
-          {slot.wish_attack && <span className="text-muted-foreground">{category} · {slot.effective_energy_cost ?? 2} 能量</span>}
+          <span className="shrink-0 rounded bg-info/10 px-1 text-[11px] font-medium text-info" title="当前单次使用的能量消耗">
+            {skillCost(slot) ?? "?"} 费
+          </span>
+          {slot.wish_attack && <span className="text-muted-foreground">{category}</span>}
           {recommended && !selected && slot.recommendation_rank != null && (
             <span className="shrink-0 text-[11px] font-semibold text-violet-700 dark:text-violet-300">#{slot.recommendation_rank}</span>
           )}
@@ -124,7 +134,12 @@ export function SkillDamagePreview({ slot, view, children }: {
             <div title={reason}>
               <div className="flex min-h-5 items-center justify-between text-[10px] text-muted-foreground">
                 <span className={lethal || risky ? "skill-wide" : undefined}>理论伤害</span>
-                <KnockoutBadge knockout={knockout} incoming={incoming} />
+                {forecast ? (
+                  <span className={cn("rounded px-1 text-[10px] font-semibold", projectionColor(forecast.kind))}
+                    title="按当前血量和已有异常预估，不含未来行动和新施加的异常">
+                    {forecast.label}
+                  </span>
+                ) : <KnockoutBadge knockout={knockout} incoming={incoming} />}
               </div>
               <div className="flex flex-wrap items-baseline justify-between gap-x-1 tabular-nums">
                 <strong className={cn("text-base leading-5", lethal && (incoming ? "text-enemy" : "text-success"), risky && "text-warning")}>

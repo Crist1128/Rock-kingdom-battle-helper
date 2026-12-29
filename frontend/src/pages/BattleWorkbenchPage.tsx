@@ -4,6 +4,7 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/
 import { ChevronDown, ChevronRight, Heart } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
+import { ElfAbility } from "@/components/ElfAbility";
 import { AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +22,9 @@ import { BattleEffectBar } from "@/components/battle/BattleEffectBar";
 import { SkillDamagePreview, type SkillView } from "@/components/battle/SkillDamagePreview";
 import { ElementTypeChip } from "@/components/ElementTypeChip";
 import { EnergyPips } from "@/components/EnergyPips";
+import { EnergyEditor } from "@/components/battle/EnergyEditor";
+import { highlightedAttack, skillCost } from "@/components/battle/damageDisplay";
+import type { AttackPreview } from "@/components/battle/healthProjection";
 import { EstimatePanel, type EstimatePanelSelection } from "@/components/EstimatePanel";
 import { EventTimeline } from "@/components/EventTimeline";
 import { ActiveEffectsPanel } from "@/components/ActiveEffectsPanel";
@@ -49,6 +53,11 @@ export function BattleWorkbenchPage() {
   const [lastSkillEvent, setLastSkillEvent] = useState<BattleEventOut | null>(null);
   const [lastDamageEventResult, setLastDamageEventResult] = useState<DamageEventCreateResult | null>(null);
   const [plannedActions, setPlannedActions] = useState<PlannedActions>(() => createEmptyActions());
+  const [hoverSelf, setHoverSelf] = useState<string | null>(null);
+  const [hoverEnemy, setHoverEnemy] = useState<string | null>(null);
+  const [tempSelf, setTempSelf] = useState<BattleSkillSlotDict | null>(null);
+  const [tempEnemy, setTempEnemy] = useState<BattleSkillSlotDict | null>(null);
+  const [picked, setPicked] = useState<Partial<Record<Side, string>>>({});
   const [enemyEstimateSelection, setEnemyEstimateSelection] = useState<EstimatePanelSelection | null>(null);
   const effectsChanging = useIsMutating({ mutationKey: ["battle-effects", currentBattleId] }) > 0;
   const damagePreviewRefreshing = useIsMutating({
@@ -73,6 +82,7 @@ export function BattleWorkbenchPage() {
 
   useEffect(() => {
     setPlannedActions(createEmptyActions());
+    setPicked({});
   }, [currentBattleId, state?.battle.turn_number]);
 
   // 换宠时清除上一只精灵的愿力计划。同回合用尽后仍允许补录该次伤害。
@@ -262,9 +272,23 @@ export function BattleWorkbenchPage() {
     stateUpdatedAt: stateQuery.dataUpdatedAt,
     canAct,
     selectedSkillId: plannedActions[side].cancelled ? null : plannedActions[side].skillId,
-    onSelect: (skill) => quickSelectSkillAction(side, skill),
+    onHighlight: side === "self" ? setHoverSelf : setHoverEnemy,
+    onTemporary: side === "self" ? setTempSelf : setTempEnemy,
+    onSelect: (skill) => {
+      setPicked(old => ({ ...old, [side]: skill.slot_id }));
+      quickSelectSkillAction(side, skill);
+    },
   });
   const views = { self: skillView("self", enemyActive), enemy: skillView("enemy", selfActive) };
+  function incomingAttack(side: Side) {
+    const view = views[side];
+    if (view.refreshing || !view.defender) return;
+    const hover = side === "self" ? hoverSelf : hoverEnemy;
+    const owner = side === "self" ? selfActive : enemyActive;
+    const temporary = side === "self" ? tempSelf : tempEnemy;
+    return highlightedAttack([...slots[side], state?.resonance?.[side]?.wish, temporary],
+      owner?.elf_id, view.defender, hover, view.selectedSkillId, picked[side]);
+  }
 
   return (
     <div className="space-y-4 [container-type:inline-size]">
@@ -385,6 +409,7 @@ export function BattleWorkbenchPage() {
                     battle={state.battle}
                     effects={state.active_effects}
                     title="我方上场"
+                    incoming={incomingAttack("enemy")}
                     elf={selfActive}
                     selfTeam={selfElves}
                     skillSlots={slots.self}
@@ -399,6 +424,7 @@ export function BattleWorkbenchPage() {
                     battle={state.battle}
                     effects={state.active_effects}
                     title="敌方上场"
+                    incoming={incomingAttack("self")}
                     elf={enemyActive}
                     skillSlots={slots.enemy}
                     view={views.enemy}
@@ -492,6 +518,15 @@ export function BattleWorkbenchPage() {
   );
 }
 
+function pendingRuleFacts(payload: Record<string, unknown>): Record<string, unknown>[] {
+  if (!payload.completed_use) return [];
+  const runtime = asRecord(payload.completion_runtime) ?? asRecord(payload.skill_runtime);
+  const live = asRecord(runtime?.live_rule);
+  if (!Array.isArray(live?.unknown)) return [];
+  return live.unknown.filter((item): item is string => typeof item === "string")
+    .map((reason) => ({ status: "unknown", operation: "待确认", reason }));
+}
+
 function SkillOperationSummary({ event }: { event: BattleEventOut }) {
   const payload = parseEventPayload(event.payload_json);
   const skillRuntime = asRecord(payload.skill_runtime);
@@ -508,7 +543,7 @@ function SkillOperationSummary({ event }: { event: BattleEventOut }) {
     ? skillRuntime.hook_results.filter((row) => isRecord(row) && row.status === "executed" && row.field === "current_energy_cost")
     : [];
   const results = [payload.effect_operation_results, payload.trait_results, skillRuntime?.charge_trait_results,
-    charge?.state_operation_results, costChanges]
+    charge?.state_operation_results, costChanges, pendingRuleFacts(payload)]
     .flatMap((items) => Array.isArray(items) ? items.filter(isRecord) : [])
     .flatMap((item) => isRecord(item.mirror_gain) ? [item, item.mirror_gain] : [item]);
 
@@ -564,9 +599,13 @@ function SkillOperationSummary({ event }: { event: BattleEventOut }) {
 
 function DamageEventSummary({ result }: { result: DamageEventCreateResult }) {
   const payload = parseEventPayload(result.battle_event.payload_json);
-  const outcomes = [payload.trait_results, payload.effect_operation_results, payload.post_damage_effect_operation_results]
+  const outcomes = [payload.trait_results, payload.effect_operation_results,
+    payload.post_damage_effect_operation_results, pendingRuleFacts(payload)]
     .flatMap((items) => Array.isArray(items) ? items.filter(isRecord) : [])
-    .filter((item) => item.status === "unknown" || (item.status === "executed" && (
+    .filter((item) => item.status === "unknown"
+      || (payload.live_rule_results && ["属性免疫", "电系免疫引电", "cannot_force_leave_on_entry_turn"].includes(String(item.reason)))
+      || (item.status === "executed" && (
+      (payload.live_rule_results && ["apply_effect", "resource_change", "modify_skill_slots", "clear_effects"].includes(String(item.operation))) ||
       ["next_attack_power", "self_leave_battlefield", "heal_from_damage_reduced"].includes(String(item.operation))
       || item.phase === "drain" || item.phase === "status_damage" || item.defense_response_event_id
     )));
@@ -679,6 +718,11 @@ function FlagList({ title, flags }: { title: string; flags: Record<string, unkno
 }
 
 const skillReasons: Record<string, string> = {
+  cannot_force_leave_on_entry_turn: "本回合刚登场，不能离场",
+  entry_turn_unknown: "登场时间未知，未标记离场",
+  source_skill_changed: "原技能槽已变化，未把强化转给其他技能",
+  no_matching_effects: "当前没有符合条件的效果",
+  effect_instance_missing: "目标没有对应状态",
   confirm_defense_response: "二律背反已施加星陨，请确认应对防御是否成功后补录翻倍",
   missing_group_target: "本次组操作目标不明确，未自动调整状态",
   missing_effect_definition: "缺少所需状态定义，未执行转换，请检查数据包",
@@ -697,6 +741,13 @@ const skillReasons: Record<string, string> = {
   skill_completion_unconfirmed: "技能未确认完成",
 };
 
+const operationNames: Record<string, string> = {
+  apply_effect: "施加效果", resource_change: "资源变化", modify_skill_slots: "技能调整",
+  clear_effects: "驱散", double_negative: "减益翻倍", poison_buffs: "增益转中毒",
+  multiply_layers: "层数变化", multiply_layers_by_polarity: "增益翻倍",
+  trigger_status_damage_now: "立即结算", self_leave_battlefield: "离场",
+};
+
 function SkillOperationItem({ item }: { item: Record<string, unknown> }) {
   const status = String(item.status ?? "unknown");
   const variant = status === "executed" ? "success" : status === "skipped" ? "secondary" : "warning";
@@ -704,7 +755,18 @@ function SkillOperationItem({ item }: { item: Record<string, unknown> }) {
     <div className="rounded-xl border bg-raised/60 p-3">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={variant}>{formatOperationStatus(status)}</Badge>
-        <Badge variant="outline">{String(item.ability ?? item.operation ?? "技能结算")}</Badge>
+        <Badge variant="outline">{String(item.ability ?? operationNames[String(item.operation)] ?? item.operation ?? "技能结算")}</Badge>
+        {item.operation === "modify_skill_slots" && Array.isArray(item.changed) && item.changed.filter(isRecord).map((change) => (
+          <span key={String(change.slot_id)}>
+            {String(change.skill_name ?? "")}
+            {change.energy_before !== change.energy_after && ` · 能耗 ${change.energy_before ?? "基础值"} → ${change.energy_after}`}
+            {change.power_before !== change.power_after && ` · 威力 ${change.power_before ?? "基础值"} → ${change.power_after}`}
+            {change.cooldown_before !== change.cooldown_after && ` · 冷却 ${change.cooldown_before} → ${change.cooldown_after}`}
+          </span>
+        ))}
+        {status === "executed" && item.resource_type === "energy" && item.before_value != null && (
+          <span>{sideName(String(item.target_side))}能量 {String(item.before_value)} → {String(item.after_value)}</span>
+        )}
         {item.operation === "replace_first" && <span>首槽已替换 · 本局保留</span>}
         {status === "executed" && item.operation === "next_attack_power" && (
           <span>
@@ -741,6 +803,18 @@ function SkillOperationItem({ item }: { item: Record<string, unknown> }) {
           替换移除：{item.removed_effects.filter(isRecord).map((effect) => String(effect.effect_id ?? "--")).join("、")}
         </div>
       ) : null}
+      {["double_negative", "poison_buffs"].includes(String(item.operation)) && Array.isArray(item.changes) && (
+        <div className="mt-2 space-y-1 text-xs">
+          {item.changes.filter(isRecord).map((change, index) => (
+            <div key={index}>
+              {change.operation === "clear_effect_layers" ? "移除普通增益" : String(change.effect_name ?? change.effect_id ?? "状态变化")}
+              {change.removed_layers != null && ` · 已移除 ${change.removed_layers} 层增益`}
+              {change.layers_after != null && ` · ${change.layers_before ?? 0} → ${change.layers_after} 层`}
+              {change.reason != null && ` · ${skillReasons[String(change.reason)] ?? change.reason}`}
+            </div>
+          ))}
+        </div>
+      )}
       {Array.isArray(item.changed_effects) && item.changed_effects.length > 0 ? (
         <div className="mt-2 text-xs text-muted-foreground">
           层数变更：
@@ -1127,7 +1201,7 @@ function SkillBasics({ slot }: { slot: BattleSkillSlotDict }) {
     <div className="mt-1 text-[11px] text-muted-foreground">
       <div className="flex flex-wrap gap-x-2 gap-y-1">
         <span className="inline-flex items-center gap-1.5"><ElementTypeChip type={slot.element_type} /><span>{skillCategoryName(slot.skill_category)}</span></span>
-        <span>费用 {slot.effective_energy_cost ?? slot.current_energy_cost ?? slot.base_energy_cost ?? "--"}</span>
+        <span>费用 {skillCost(slot) ?? "待确认"}</span>
         <span>威力 {slot.current_power ?? slot.static_base_power ?? "--"}{slot.current_power != null && "（覆盖）"}</span>
       </div>
       {shouldShowSkillEffectPreview(slot.skill_category, description, slot.effect_operations_json) && (
@@ -1490,6 +1564,7 @@ function RuntimeFormChainSelect({
 }
 
 function ActiveSide({
+  incoming,
   battleId,
   battle,
   effects,
@@ -1505,6 +1580,7 @@ function ActiveSide({
   onRuntimeFormChange,
   runtimeFormChanging = false,
 }: {
+  incoming?: AttackPreview;
   battleId: string;
   battle: BattleOut;
   effects: BattleEffectInstanceDict[];
@@ -1555,14 +1631,18 @@ function ActiveSide({
                 <div className="text-xs text-muted-foreground">原始精灵：{originalName}</div>
               ) : null}
             </div>
-            <EnergyPips value={elf.energy ?? 0} />
+            <EnergyEditor key={`${battleId}-${elf.state_id ?? elf.elf_id}-${battle.turn_number}-${elf.energy}`}
+              battleId={battleId} elf={elf} turn={battle.turn_number} disabled={!view.canAct} />
           </div>
           <HealthBar
+            attack={incoming}
+            preview={elf.ailment_preview}
             currentHpValue={elf.current_hp_value}
             currentHpPercent={elf.current_hp_percent}
             maxHp={hpStats?.hp}
             sourceLabel={hpSourceLabel}
           />
+          <ElfAbility ability={elf.ability} />
           <div className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-muted-foreground">
             {isSelf && selfTeam && elf.state_id ? (
               <SelfBuildEditor key={elf.state_id} active={elf} team={selfTeam} disabled={runtimeFormChanging} />

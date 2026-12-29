@@ -15,38 +15,15 @@ from app.battle_engine.dedication import (
     snapshot_from_effects,
 )
 from app.battle_engine.schema import DedicationSnapshot
-from app.core.element_aliases import ELEMENT_ALIASES, canonical_element_type
 from app.core.enums import EventSource
 from app.models.battle import Battle
 from app.models.effect import BattleEffectInstance
 from app.models.event import BattleEvent
-from app.models.static import ElfDefinition
 from app.schemas.dedication import DedicationSubmitOut, RandomDedicationSubmitInput
 from app.schemas.effect import EffectApplyInput
+from app.services.ailment_service import opponent_immune
 from app.services.effect_operation_executor import EffectOperationExecutor
 from app.services.effect_service import BattleEffectService
-from app.services.return_service import active_states
-from app.utils.json import loads_json
-
-
-def _immune(db: Session, event: BattleEvent, payload: dict) -> bool | None:
-    """手动实测优先，未录入时按当前目标形态判断。"""
-    battle = db.get(Battle, event.battle_id)
-    side = "enemy" if event.actor_side == "self" else "self"
-    target = active_states(db, battle).get(side)
-    if not target or (event.target_elf_id and event.target_side == side
-                      and target.elf_id != event.target_elf_id):
-        return None
-    if isinstance(value := payload.get("target_poison_immunity"), bool):
-        return value
-    form = db.get(ElfDefinition, target.runtime_form_elf_id or target.elf_id)
-    types = loads_json(form.element_types_json, []) if form else []
-    if not isinstance(types, list) or not types:
-        return None
-    elements = [canonical_element_type(t) for t in types]
-    if "poison" in elements:
-        return True
-    return False if all(t in ELEMENT_ALIASES.values() for t in elements) else None
 
 
 def complete_dedication(
@@ -70,7 +47,7 @@ def complete_dedication(
     for _ in range(runtime["effective_use_count"]):
         for op in ops:
             if op.get("effect_id") == "effect_poison":
-                immune = _immune(db, event, payload)
+                immune = opponent_immune(db, event, payload, "effect_poison")
                 if immune is not None:
                     payload["target_poison_immunity"] = immune
                 if immune is not False:

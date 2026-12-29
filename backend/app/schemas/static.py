@@ -18,6 +18,13 @@ from pydantic import AliasChoices, BaseModel, Field
 from app.schemas.common import ORMBase
 
 
+class AbilityOut(BaseModel):
+    """图鉴和配置共用的精灵特性。"""
+
+    name: str | None = Field(default=None, description="特性名称")
+    description: str | None = Field(default=None, description="特性原文")
+
+
 class ElfDefinitionOut(ORMBase):
     """
     精灵定义输出 Schema。
@@ -40,6 +47,7 @@ class ElfDefinitionOut(ORMBase):
     """
     elf_id: str
     elf_name: str
+    ability: AbilityOut | None = Field(default=None, description="当前形态的特性")
     avatar: str
     element_types_json: str
     base_hp_talent: int

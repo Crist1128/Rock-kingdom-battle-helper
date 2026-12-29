@@ -11,6 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.skill_categories import battle_skill_category
 from app.db.base import Base, TimestampMixin
+from app.utils.json import loads_json
 
 
 class ElfDefinition(TimestampMixin, Base):
@@ -54,6 +55,14 @@ class ElfDefinition(TimestampMixin, Base):
     common_natures_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     common_individual_talent_patterns_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     forms_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    @property
+    def ability(self) -> dict:
+        """当前图鉴形态的特性，兼容未收录特性的旧数据包。"""
+        forms = loads_json(self.forms_json, {})
+        ability = forms.get("ability") if isinstance(forms, dict) else None
+        return ability if isinstance(ability, dict) else {}
+
     recognition_templates_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # 上游来源身份字段：用于 BWIKI 数据重复导入时稳定识别同一精灵/形态。

@@ -1,0 +1,326 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "cleanse.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "dispel_all",
+          "listen": "used_slot",
+          "operation": "dispel_all",
+          "params": {
+            "group": "negative"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3baacb080c",
+      "kind": "skill",
+      "name": "除厄",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 2,
+          "hits": 1,
+          "power": 60,
+          "reduction": null
+        },
+        "description": "造成魔伤，驱散自己的减益。",
+        "source_key": "skill_000410",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/除厄"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "dispel_all",
+          "listen": "used_slot",
+          "operation": "dispel_all",
+          "params": {
+            "group": "negative"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_energy_cost_down_layered",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_36dee1bd7b",
+      "kind": "skill",
+      "name": "洗礼",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "驱散自己的减益，并获得全技能能耗-1。",
+        "source_key": "skill_000442",
+        "topics": [
+          "能量与能耗",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/洗礼"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "dispel_all",
+          "listen": "used_slot",
+          "operation": "dispel_all",
+          "params": {
+            "group": "positive"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_a0cbb3d12b",
+      "kind": "skill",
+      "name": "晒太阳",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "驱散敌方所有增益。",
+        "source_key": "skill_000326",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/晒太阳"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "dispel_all",
+          "listen": "used_slot",
+          "operation": "dispel_all",
+          "params": {
+            "group": "negative"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "group_change",
+          "listen": "used_slot",
+          "operation": "group_change",
+          "params": {
+            "amount": 2,
+            "group": "positive",
+            "mode": "double"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_405ee53469",
+      "kind": "skill",
+      "name": "生日蛋糕",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "cute",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "驱散自己的减益，自己的增益翻倍。",
+        "source_key": "skill_000720",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/生日蛋糕"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "scale_layers_1",
+          "listen": "used_slot",
+          "operation": "scale_layers",
+          "params": {
+            "effect_id": "effect_burn",
+            "multiplier": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "element": null,
+          "key": "settle_status_2",
+          "listen": "used_slot",
+          "operation": "settle_status",
+          "params": {
+            "effect_id": "effect_burn"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5196ddfc69",
+      "kind": "skill",
+      "name": "充分燃烧",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "使敌方身上的灼烧翻倍，并触发1次灼烧伤害。",
+        "source_key": "skill_000390",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/充分燃烧"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "group_change",
+          "listen": "used_slot",
+          "operation": "group_change",
+          "params": {
+            "amount": 2,
+            "group": "elf_negative",
+            "mode": "double"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_c53df4ea0c",
+      "kind": "skill",
+      "name": "落井下毒",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "使敌方精灵减益的层数翻倍。",
+        "source_key": "skill_000619",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/落井下毒"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "group_change",
+          "listen": "used_slot",
+          "operation": "group_change",
+          "params": {
+            "amount": 1,
+            "group": "positive",
+            "mode": "to_poison"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_a6e7c7eb74",
+      "kind": "skill",
+      "name": "毒雾",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 7,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "将敌方所有增益，转化为相同层数的中毒。",
+        "source_key": "skill_000616",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/毒雾"
+    }
+  ]
+}

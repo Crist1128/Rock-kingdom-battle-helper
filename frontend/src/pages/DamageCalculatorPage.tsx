@@ -11,6 +11,7 @@ import { CalculatorToolbar } from "@/components/CalculatorToolbar";
 import { CalculatorTraining, defaultTalentsForNature, hasAnyPositiveTalent } from "@/components/CalculatorTraining";
 import { EMPTY_TALENTS as emptyTalents, STAT_KEYS as statKeys } from "@/components/battle/TalentGrid";
 import { Badge } from "@/components/ui/badge";
+import { ElfAbility } from "@/components/ElfAbility";
 import { AvatarImage } from "@/components/ui/avatar";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
 import { ElementTypeChip } from "@/components/ElementTypeChip";
@@ -1076,6 +1077,7 @@ function ParticipantCard({
             }))
           }
         />
+        <ElfAbility ability={selectedElf.data?.ability} />
         {form.panel_stats ? (
           <label className="flex items-start gap-2 rounded-xl border bg-raised/60 p-3 text-sm">
             <input

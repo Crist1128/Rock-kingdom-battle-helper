@@ -1,0 +1,292 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "condition.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "formation_modifier",
+          "listen": "used_slot",
+          "operation": "formation_modifier",
+          "params": {
+            "amount": 5,
+            "mode": "drink"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_fbb01abcee",
+      "kind": "skill",
+      "name": "续杯",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得双攻+50%，本技能能耗每-1，额外获得50%。",
+        "source_key": "dc5a_fbdaae42ca6b2d",
+        "topics": [
+          "能量与能耗",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/续杯"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_dual_attack_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_dual_attack_down_layered",
+            "layers": 5,
+            "when": {
+              "kind": "actor_hp_above",
+              "percent": 50
+            }
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_b5aa6d2dbe",
+      "kind": "skill",
+      "name": "极限撕裂",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "dark",
+          "energy": 4,
+          "hits": 1,
+          "power": 135,
+          "reduction": null
+        },
+        "description": "造成物伤，若自己生命高于50%，使用后自己获得双攻-50%。",
+        "source_key": "skill_000773",
+        "topics": [
+          "生命与击败",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/极限撕裂"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "formation_modifier",
+          "listen": "used_slot",
+          "operation": "formation_modifier",
+          "params": {
+            "mode": "mark_count"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_0cda341c3e",
+      "kind": "skill",
+      "name": "心灵洞悉",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 7,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得星陨印记，获得层数等于敌方印记层数。",
+        "source_key": "skill_000815",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/心灵洞悉"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_starfall_mark",
+            "layers": 3,
+            "when": {
+              "kind": "missing_starfall"
+            }
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7742fec858",
+      "kind": "skill",
+      "name": "量子涨落",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 3,
+          "hits": 1,
+          "power": 75,
+          "reduction": null
+        },
+        "description": "造成物伤，若敌方没有星陨印记，则敌方获得3层星陨印记。",
+        "source_key": "skill_000832",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/量子涨落"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "loss",
+          "listen": "used_slot",
+          "operation": "steal_energy",
+          "params": {
+            "amount": 3,
+            "part": "loss"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "element": null,
+          "key": "gain",
+          "listen": "used_slot",
+          "operation": "steal_energy",
+          "params": {
+            "amount": 3,
+            "part": "gain"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_541d3b8655",
+      "kind": "skill",
+      "name": "勾魂",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ghost",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "偷取敌方3能量。",
+        "source_key": "skill_000757",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/勾魂"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "steal_energy",
+          "listen": "used_slot",
+          "operation": "steal_energy",
+          "params": {
+            "amount": 2,
+            "part": "loss"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "element": null,
+          "key": "steal_energy_1",
+          "listen": "used_slot",
+          "operation": "steal_energy",
+          "params": {
+            "amount": 2,
+            "part": "gain"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "self_leave_battlefield",
+          "listen": "used_slot",
+          "operation": "self_leave_battlefield",
+          "params": {},
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3948d544aa",
+      "kind": "skill",
+      "name": "离魂术",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ghost",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "偷取敌方2能量，脱离。",
+        "source_key": "skill_000766",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/离魂术"
+    }
+  ]
+}

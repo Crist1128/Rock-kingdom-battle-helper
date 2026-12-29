@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Calculator, Crosshair, Shield, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { CalculatorToolbar } from "@/components/CalculatorToolbar";
+import { ElfAbility } from "@/components/ElfAbility";
 import { AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -662,6 +663,7 @@ function ParticipantPanel({
             </div>
           </div>
           <ElfSearchSelect label="精灵" value={participant.elf_id} resultsMode="focus" onChange={(_, elf) => onElfChange(elf)} />
+          <ElfAbility ability={elfDetail?.ability} />
         </div>
 
         <div className="rounded-2xl border border-border/70 bg-raised/40 p-3">

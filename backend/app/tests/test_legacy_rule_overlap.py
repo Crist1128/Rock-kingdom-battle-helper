@@ -19,6 +19,7 @@ from app.battle_engine.schema import (
     ThreatAssessment,
     Use,
 )
+from app.core.config import settings
 from app.core.enums import Side
 from app.data_pipeline.effects.importer import import_effect_definitions, read_effect_rows
 from app.models.battle import BattleElfState, BattleSkillSlot
@@ -269,8 +270,9 @@ def test_response_layers_match_legacy_for_each_response_kind_and_void_replay(
 
 
 @pytest.mark.parametrize("case", RESPONSE_LAYER_CASES, ids=lambda c: c["candidate"]["name"])
-def test_response_layers_missing_response_is_explicitly_unknown(session_factory, case):
+def test_response_layers_missing_response_is_explicitly_unknown(session_factory, case, monkeypatch):
     """应对未确认时记录旧规则基线差异，不能把未知应对伪装成通过。"""
+    monkeypatch.setattr(settings, "battle_rule_groups", ())
     candidate = _candidate(case, response=None)
     assert not candidate.proposed
     assert any(decision.status == "unknown" for decision in candidate.decisions)

@@ -19,6 +19,7 @@ from app.schemas.static import (
     SkillRuleManualUpdate,
     SkillRuleReviewOut,
 )
+from app.services.live_rule_service import battle_skill_view
 from app.services.skill_rule_capability_service import build_skill_rule_capability_audit
 from app.services.skill_rule_review_service import (
     list_skill_rule_review_items,
@@ -65,7 +66,7 @@ def list_skills(
     # 按名称排序并应用分页
     stmt = stmt.order_by(SkillDefinition.skill_name).limit(limit).offset(offset)
 
-    return list(db.scalars(stmt).all())
+    return [battle_skill_view(skill) for skill in db.scalars(stmt)]
 
 
 @router.get("/review", response_model=list[SkillRuleReviewOut])
@@ -128,7 +129,7 @@ def get_skill(skill_id: str, db: Session = Depends(get_db)) -> SkillDefinition:
     if skill is None or skill.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Skill not found")
 
-    return skill
+    return battle_skill_view(skill)
 
 
 @router.put(

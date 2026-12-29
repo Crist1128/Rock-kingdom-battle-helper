@@ -407,6 +407,16 @@ class DamageEventService:
                     1,
                 )
             frozen_runtime = prior.get("skill_runtime") or {}
+            # 分组切换后补录成长技能伤害，仍按原出招时的总段数。手录优先。
+            if (origin and origin.event_type == BattleEventType.SKILL_USE
+                    and (frozen_runtime.get("live_rule") or {}).get("group") == "growth"
+                    and hit_rule_source not in {"manual_payload", "auto_effect_prefill"}
+                    and frozen_runtime.get("effective_hit_count")):
+                context.hit_count = frozen_runtime["effective_hit_count"]
+                context.rule_resolution_details["hit_rule"] = {
+                    **(frozen_runtime.get("hit_rule") or {}), "source": "skill_runtime",
+                    "hit_count": context.hit_count,
+                }
             frozen_fixed_hit_count = frozen_runtime.get("trait_fixed_hit_count")
             fixed_hit_count = (
                 frozen_fixed_hit_count
@@ -634,6 +644,7 @@ class DamageEventService:
                 attacker=attacker_state,
             )
             effective_payload.update(loads_json(battle_event.payload_json, {}))
+            TurnSettlementService(self.db).check_freeze(battle_event, defender_state)
         if attack and "type_multiplier" in context.rule_resolution_details:
             effective_payload["condition_flags"].setdefault(
                 "damage_resisted", context.type_multiplier < 1

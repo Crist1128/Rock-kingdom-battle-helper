@@ -121,9 +121,7 @@ def resolve_entry(
 
 def current_ability(db: Session, state: BattleElfState) -> dict:
     elf = db.get(ElfDefinition, state.leader_form_id or state.runtime_form_elf_id or state.elf_id)
-    forms = loads_json(elf.forms_json, {}) if elf else {}
-    ability = forms.get("ability") if isinstance(forms, dict) else None
-    return ability if isinstance(ability, dict) else {}
+    return elf.ability if elf else {}
 
 
 def _burst_extensions(db: Session, state: BattleElfState, ability: dict) -> list[str]:

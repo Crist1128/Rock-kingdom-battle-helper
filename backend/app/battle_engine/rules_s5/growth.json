@@ -1,0 +1,413 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "growth.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "permanent_discount",
+          "listen": "used_slot",
+          "operation": "permanent_discount",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_588acb92d8",
+      "kind": "skill",
+      "name": "水炮",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 5,
+          "hits": 1,
+          "power": 110,
+          "reduction": null
+        },
+        "description": "造成魔伤，每次使用后，本技能能耗永久-1。",
+        "source_key": "skill_000422",
+        "topics": [
+          "累计与限次",
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/水炮"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "permanent_discount",
+          "listen": "used_slot",
+          "operation": "permanent_discount",
+          "params": {
+            "amount": 3,
+            "response": "status"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_f715d26d08",
+      "kind": "skill",
+      "name": "水刃",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 4,
+          "hits": 1,
+          "power": 115,
+          "reduction": null
+        },
+        "description": "造成物伤，应对状态：本技能能耗永久-3。",
+        "source_key": "skill_000423",
+        "topics": [
+          "应对与打断",
+          "累计与限次",
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/水刃"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "permanent_discount",
+          "listen": "used_slot",
+          "operation": "permanent_discount",
+          "params": {
+            "amount": 6,
+            "response": "status"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_d249f44450",
+      "kind": "skill",
+      "name": "天洪",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 7,
+          "hits": 1,
+          "power": 150,
+          "reduction": null
+        },
+        "description": "造成魔伤，应对状态：本技能能耗永久-6。",
+        "source_key": "skill_000424",
+        "topics": [
+          "应对与打断",
+          "累计与限次",
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/天洪"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "skill_growth",
+          "listen": "used_slot",
+          "operation": "skill_growth",
+          "params": {
+            "delta": 1,
+            "field": "energy"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_23d356e2dc",
+      "kind": "skill",
+      "name": "重击",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": 1,
+          "power": 140,
+          "reduction": null
+        },
+        "description": "造成物伤，每次使用后，本技能能耗永久+1。",
+        "source_key": "skill_000265",
+        "topics": [
+          "累计与限次",
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/重击"
+    },
+    {
+      "branches": [
+        {
+          "choice_id": "choice_1",
+          "choice_option": "option_1",
+          "element": null,
+          "key": "slot_power_option_1_1",
+          "listen": "used_slot",
+          "operation": "slot_power",
+          "params": {
+            "mode": "add",
+            "value": 10
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        },
+        {
+          "choice_id": "choice_1",
+          "choice_option": "option_2",
+          "element": null,
+          "key": "skill_growth_option_2_1",
+          "listen": "used_slot",
+          "operation": "skill_growth",
+          "params": {
+            "delta": 1,
+            "field": "hits"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "每次使用后本技能威力永久+10",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "连击数永久+1",
+              "pending": []
+            }
+          ]
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3d2d2cf787",
+      "kind": "skill",
+      "name": "试飞",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "wing",
+          "energy": 2,
+          "hits": 2,
+          "power": 20,
+          "reduction": null
+        },
+        "description": "造成物伤，2连击。选择：每次使用后本技能威力永久+10或连击数永久+1。",
+        "source_key": "skill_000710",
+        "topics": [
+          "累计与限次",
+          "威力与连击",
+          "随机与选择"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/试飞"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "slot_power",
+          "listen": "used_slot",
+          "operation": "slot_power",
+          "params": {
+            "mode": "add",
+            "value": 45
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_a188611aa4",
+      "kind": "skill",
+      "name": "迫近攻击",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 3,
+          "hits": 1,
+          "power": 90,
+          "reduction": null
+        },
+        "description": "造成物伤。每次使用后，本技能威力永久+45。",
+        "source_key": "skill_000251",
+        "topics": [
+          "累计与限次",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/迫近攻击"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "slot_power",
+          "listen": "used_slot",
+          "operation": "slot_power",
+          "params": {
+            "mode": "add",
+            "value": 20
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_df17aa33df",
+      "kind": "skill",
+      "name": "吹火",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 1,
+          "hits": 1,
+          "power": 50,
+          "reduction": null
+        },
+        "description": "造成物伤，每次使用后，本技能威力永久+20。",
+        "source_key": "skill_000382",
+        "topics": [
+          "累计与限次",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/吹火"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "skill_growth",
+          "listen": "used_slot",
+          "operation": "skill_growth",
+          "params": {
+            "delta": 1,
+            "field": "hits"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_263accf6b3",
+      "kind": "skill",
+      "name": "乘胜追击",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": 1,
+          "power": 40,
+          "reduction": null
+        },
+        "description": "造成物伤，1连击，每次使用后，本技能连击数永久+1。",
+        "source_key": "skill_000262",
+        "topics": [
+          "累计与限次",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/乘胜追击"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "skill_growth",
+          "listen": "used_slot",
+          "operation": "skill_growth",
+          "params": {
+            "delta": 2,
+            "field": "hits"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_05cece45e9",
+      "kind": "skill",
+      "name": "孢子爆散",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 3,
+          "hits": 2,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成物伤，2连击，每次使用后，本技能连击数永久+2。",
+        "source_key": "skill_000361",
+        "topics": [
+          "累计与限次",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/孢子爆散"
+    }
+  ]
+}

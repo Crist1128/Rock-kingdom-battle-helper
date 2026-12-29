@@ -352,12 +352,9 @@ class HitRuleResolver:
         skill = self.db.get(SkillDefinition, skill_id)
         if skill is None or skill.deleted_at is not None:
             return {}
-        from app.services.charge_service import fixed_hits
+        from app.services.live_rule_service import battle_skill_view
 
-        if hits := fixed_hits(skill):
-            return {"hit_count": hits, "damage_display_type": "combo_repeated_damage",
-                    "source": "live_charge"}
-        rule = loads_json(skill.hit_rule_json, {})
+        rule = loads_json(battle_skill_view(skill).hit_rule_json, {})
         return rule if isinstance(rule, dict) else {}
 
     @staticmethod

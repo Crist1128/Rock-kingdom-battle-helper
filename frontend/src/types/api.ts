@@ -229,7 +229,13 @@ export interface StatBlock {
   speed: number | null;
 }
 
+export interface ElfAbilityInfo {
+  name?: string | null;
+  description?: string | null;
+}
+
 export interface ElfDefinitionOut {
+  ability?: ElfAbilityInfo | null;
   elf_id: string;
   elf_name: string;
   avatar: string;
@@ -784,6 +790,7 @@ export interface PlayerElfBuildCreate {
 }
 
 export interface PlayerElfBuildOut {
+  ability?: ElfAbilityInfo | null;
   build_id: string;
   build_name?: string | null;
   elf_id: string;
@@ -962,7 +969,25 @@ export interface BattleOut {
   updated_at?: string | null;
 }
 
+export interface AilmentPreview {
+  loss_percent: number;
+  gain_percent?: number;
+  items: {
+    effect_id: string;
+    name: string;
+    layers: number;
+    loss_percent: number;
+    gain_percent?: number;
+    heal_percent?: number;
+    clears_on_return?: boolean;
+    threshold_percent?: number;
+    reason?: string;
+  }[];
+}
+
 export interface BattleElfStateDict {
+  ability?: ElfAbilityInfo | null;
+  ailment_preview?: AilmentPreview | null;
   leader_form_id?: string | null;
   bloodline?: Bloodline | null;
   state_id?: string;
@@ -1114,6 +1139,13 @@ export interface BattleSkillSlotDict {
 }
 
 export interface SkillDamageTargetPreview {
+  stat_modifiers?: {
+    source?: string;
+    effect_name?: string | null;
+    role?: string;
+    stat?: string;
+    value?: string | number;
+  }[];
   burst_inheritance?: BurstInheritance;
   wish_response_damage?: number;
   wish_response_percent?: number;
@@ -1650,7 +1682,28 @@ export interface RuleEntrySkillCopy {
   turn: number;
 }
 
+export interface LiveRulePlan {
+  group: string;
+  version: string;
+  fingerprint: string;
+  skill_id: string;
+  choices: SkillChoiceSelectionInput[];
+  operations: Array<Record<string, unknown>>;
+  unknown: string[];
+  power?: number | null;
+  pending_attack_response?: Array<Record<string, unknown>>;
+}
+
 export interface SkillEntryPayload {
+  live_rule_results?: Array<{
+    operation: string;
+    status: "executed" | "skipped" | "unknown";
+    reason?: string | null;
+    effect_id?: string;
+    changes?: Array<Record<string, unknown>>;
+    changed?: Array<Record<string, unknown>>;
+  }>;
+  completion_runtime?: { live_rule?: LiveRulePlan };
   entry_mana?: Record<Side, number>;
   return_plan?: {
     side: Side;
@@ -1696,8 +1749,11 @@ export interface SkillEntryPayload {
     extended_by: string[];
   };
   skill_runtime?: {
+    live_rule?: LiveRulePlan;
     return_use_count?: number;
     rule_input?: {
+      response?: "attack" | "status" | "defense" | "failed" | null;
+      opponent_effects?: Array<{ effect_id: string; layers: number }> | null;
       rule_facts?: RuleFactSnapshot | null;
       reaction?: RuleReactionFact | null;
       lethal_damage?: RuleLethalDamageFact | null;
@@ -1714,6 +1770,8 @@ export interface SkillEntryPayload {
       dispelled_opponent_marks?: number | null;
       conditions?: {
         entry?: BattleEntryContext;
+        actor_hp_percent?: number | null;
+        opponent_marks?: Array<{ effect_id: string; layers: number }> | null;
         entry_actions?: number | null;
         entry_skill_elements?: [string, string, string, string] | null;
         opponent_skill_elements?: [string, string, string, string] | null;

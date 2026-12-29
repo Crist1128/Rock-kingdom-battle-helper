@@ -75,9 +75,13 @@ class Settings(BaseSettings):
     app_env: str = "local"  # 应用环境，默认为本地环境
     debug: bool = True  # 调试模式开关，默认开启
     battle_rule_groups: tuple[
-        Literal["dedication", "support", "choice", "basic", "charge"], ...
+        Literal[
+            "dedication", "support", "choice", "basic", "charge", "ailment", "cleanse",
+            "condition", "growth",
+        ], ...
     ] = (
-        "dedication", "support", "choice", "basic", "charge",
+        "dedication", "support", "choice", "basic", "charge", "ailment", "cleanse",
+        "condition", "growth",
     )
 
     # 数据库配置

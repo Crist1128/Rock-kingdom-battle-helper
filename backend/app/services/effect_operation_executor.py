@@ -26,6 +26,7 @@ from app.models.effect import BattleEffectInstance
 from app.models.event import BattleEvent, EffectChangeEvent, ResourceChangeEvent
 from app.models.static import EffectDefinition, SkillDefinition
 from app.services import modifier_transfer, weather_service
+from app.services.ailment_service import effective_definition
 from app.services.buff_service import (
     CUTE,
     apply_cute_growth,
@@ -322,6 +323,7 @@ class EffectOperationExecutor:
         if definition is None or definition.deleted_at is not None:
             return self._skipped(operation, operation_index, "effect_definition_missing")
 
+        definition = effective_definition(definition)
         if operation_type == "change_weather":
             return self._execute_change_weather(
                 battle_event,
@@ -331,6 +333,11 @@ class EffectOperationExecutor:
             )
 
         target = self._resolve_target(battle_event, operation.get("target"), definition)
+        if operation.get("target") == "source_skill" and operation.get("slot_id") and (
+            operation["slot_id"] != target.get("owner_skill_slot_id")
+            or operation.get("skill_id", battle_event.skill_id) != battle_event.skill_id
+        ):
+            return self._skipped(operation, operation_index, "source_skill_changed")
         if target["status"] != "resolved":
             return {
                 "status": "skipped",
@@ -1764,6 +1771,10 @@ class EffectOperationExecutor:
                 value_type,
             )
             record_defeat(self.db, battle_event, target_state, was_defeated)
+            if change_type in {"damage", "consume", "lose", "manual_set"}:
+                from app.services.turn_settlement_service import TurnSettlementService
+
+                TurnSettlementService(self.db).check_freeze(battle_event, target_state)
         elif resource_type == "energy":
             before_value = target_state.energy
             after_value = self._apply_energy_resource_change(
@@ -1828,6 +1839,10 @@ class EffectOperationExecutor:
                     value_type,
                 )
                 record_defeat(self.db, battle_event, target_state, was_defeated)
+                if change_type in {"damage", "consume", "lose", "manual_set"}:
+                    from app.services.turn_settlement_service import TurnSettlementService
+
+                    TurnSettlementService(self.db).check_freeze(battle_event, target_state)
             elif resource_type == "energy":
                 before_value = target_state.energy
                 after_value = self._apply_energy_resource_change(
@@ -2269,6 +2284,7 @@ class EffectOperationExecutor:
                 BattleSkillSlot.side == battle_event.actor_side,
                 BattleSkillSlot.elf_id == battle_event.actor_elf_id,
                 BattleSkillSlot.skill_id == battle_event.skill_id,
+                BattleSkillSlot.deleted_at.is_(None),
             )
         ).first()
         return slot.slot_id if slot is not None else None
@@ -3091,6 +3107,10 @@ class EffectOperationExecutor:
         )
         self.db.add(event)
         self.db.flush()
+        if definition.effect_id == "effect_freeze" and instance.layers > (layers_before or 0):
+            from app.services.turn_settlement_service import TurnSettlementService
+
+            TurnSettlementService(self.db).check_freeze(battle_event, instance=instance)
         return event
 
     @staticmethod

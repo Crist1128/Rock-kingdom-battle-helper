@@ -45,6 +45,7 @@ def test_status_damage_calculates_leech_and_secondary_heal() -> None:
         battle_id="battle_1",
         formula_type="status",
         effect_id="effect_leech_seed",
+        effect_layers=3,
         defender_max_hp=400,
     )
 

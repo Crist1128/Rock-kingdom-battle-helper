@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SkillSearchSelect } from "@/components/EntitySearchSelect";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,11 @@ export function TemporarySkillPreview({ owner, view, children }: {
     // 工作台刷新时保留同一技能卡的展开状态，计算中不展示上一轮伤害。
     placeholderData: (last) => last?.skill_id === skill?.skill_id ? last : undefined,
   });
+  const onTemporary = view.onTemporary;
+  useEffect(() => {
+    onTemporary?.(preview.isPlaceholderData ? null : preview.data ?? null);
+    return () => onTemporary?.(null);
+  }, [onTemporary, preview.data, preview.isPlaceholderData]);
   return (
     <details className="rounded-lg border bg-raised/50 p-2 text-xs"
       onToggle={(event) => setOpen(event.currentTarget.open)}>

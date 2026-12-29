@@ -148,8 +148,16 @@ class ResourceEventService:
                     state.is_defeated = state.current_hp_value == 0
             if event.turn_number == battle.turn_number:
                 record_defeat(self.db, event, state, was_defeated)
+                if payload.change_type in {"damage", "consume", "manual_set"}:
+                    from app.services.turn_settlement_service import TurnSettlementService
+
+                    TurnSettlementService(self.db).check_freeze(event, state)
         elif payload.resource_type == "energy":
+            if resource.before_value is None:
+                resource.before_value = state.energy
             self._update_energy_state(state, payload)
+            if payload.change_type == "manual_set":
+                resource.after_value = state.energy
 
     def _protect_lethal_resource_damage(
         self, state: BattleElfState, payload: ResourceChangeEventCreate, event: BattleEvent,
@@ -212,8 +220,12 @@ class ResourceEventService:
             state.energy = max(int(payload.after_value), 0)
             return
         delta = int(payload.value)
-        if payload.change_type in {"gain", "heal", "add"}:
+        if payload.change_type == "manual_set":
+            state.energy = max(delta, 0)
+        elif payload.change_type in {"gain", "heal", "add"}:
             if state.energy is not None:
                 state.energy = recover_energy(state.energy, delta)
-        elif payload.change_type in {"consume", "spend", "remove"}:
+        elif state.energy is not None and payload.change_type in {
+            "consume", "spend", "remove", "damage",
+        }:
             state.energy = max(state.energy - delta, 0)

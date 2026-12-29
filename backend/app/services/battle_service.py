@@ -1765,6 +1765,14 @@ class BattleService:
         skill_slots = rows.skill_slots
         estimates = rows.estimates
         elf_dicts = self._battle_elf_state_dicts(elves, estimates)
+        panel_hp = {
+            item["state_id"]: item["effective_panel_stats"]["hp"] for item in elf_dicts
+            if item.get("effective_panel_stats")
+        }
+        projections = TurnSettlementService(self.db).preview_ailments(battle, effects, panel_hp)
+        for item in elf_dicts:
+            if preview := projections.get(item["state_id"]):
+                item["ailment_preview"] = preview
         bonuses = return_bonuses(self.db, battle)
         resonance = resonance_service.describe(
             self.db, battle, active_states(self.db, battle), effects
@@ -1801,16 +1809,17 @@ class BattleService:
         # 旧对局保存的图片可能已随图鉴更新被删除。仅替换响应中的展示地址。
         elf_ids = {state.elf_id for state in elves}
         elf_ids.update(state.runtime_form_elf_id for state in elves if state.runtime_form_elf_id)
-        avatars = {
-            elf_id: avatar
-            for elf_id, avatar in self.db.execute(
-                select(ElfDefinition.elf_id, ElfDefinition.avatar).where(
+        elf_ids.update(state.leader_form_id for state in elves if state.leader_form_id)
+        forms = {
+            form.elf_id: form
+            for form in self.db.scalars(
+                select(ElfDefinition).where(
                     ElfDefinition.elf_id.in_(elf_ids),
                     ElfDefinition.deleted_at.is_(None),
                 )
             )
-            if avatar
         }
+        avatars = {key: form.avatar for key, form in forms.items() if form.avatar}
         result: list[dict[str, Any]] = []
         for state in elves:
             item = model_to_dict(state)
@@ -1820,6 +1829,9 @@ class BattleService:
                     state.runtime_form_elf_id, state.runtime_form_avatar
                 )
             item["effective_elf_id"] = self._effective_elf_id_for_state(state)
+            # 首领化后即使被萌化，仍使用首领特性。
+            form = forms.get(state.leader_form_id or item["effective_elf_id"])
+            item["ability"] = form.ability if form else None
             item["effective_elf_name"] = state.runtime_form_elf_name or state.elf_name
             item["effective_avatar"] = item["runtime_form_avatar"] or item["avatar"]
             item["effective_form_source"] = (
@@ -2096,6 +2108,9 @@ class BattleService:
                 else:
                     slot["wish_unavailable"] = True
             if skill is not None:
+                from app.services.live_rule_service import battle_skill_view
+
+                skill = battle_skill_view(skill)
                 slot["skill_name"] = skill.skill_name
                 slot["skill_icon"] = skill.skill_icon
                 slot["element_type"] = skill.element_type
@@ -2967,12 +2982,13 @@ class BattleService:
                 None if dynamic_power_unresolved else effective_percent
             ),
             "hit_rule": rule_details.get("hit_rule") if isinstance(rule_details, dict) else None,
+            "stat_modifiers": (rule_details.get("stat_stage_multiplier") or {}).get("items", []),
             "multipliers": {
                 "display_power": explanation.get("display_power"),
                 "stab": self._rule_detail_value(rule_details, "stab_multiplier"),
                 "type": self._rule_detail_value(rule_details, "type_multiplier"),
                 "weather": self._rule_detail_value(rule_details, "weather_multiplier"),
-                "stat_stage": self._rule_detail_value(rule_details, "stat_stage_multiplier"),
+                "stat_stage": str(resolved_context.stat_stage_multiplier),
                 "power": self._format_decimal(Decimal(str(resolved_context.power_multiplier))),
             },
         }
@@ -4449,9 +4465,9 @@ class BattleService:
             if runtime.get("legacy_dragon_bite"):
                 results.extend(EffectOperationExecutor(self.db).execute_for_skill_event(event))
             if requests:
-                rows = EffectOperationExecutor(self.db).execute_operations_for_event(
-                    event, requests,
-                )
+                from app.services.live_rule_service import execute_frozen
+
+                rows = execute_frozen(EffectOperationExecutor(self.db), event, payload, live)
                 payload.setdefault("live_rule_results", []).extend(rows)
                 results.extend(rows)
         self._apply_mirror_power(event, actor, payload, runtime, results)
@@ -4494,9 +4510,10 @@ class BattleService:
                 results.extend(apply_cute_growth(
                     EffectOperationExecutor(self.db), event, reward,
                 ))
-            results.extend(group_skill_service.complete(
-                EffectOperationExecutor(self.db), event, text, payload,
-            ))
+            if not live:
+                results.extend(group_skill_service.complete(
+                    EffectOperationExecutor(self.db), event, text, payload,
+                ))
         if text == tactical.MIST:
             target = active_states(self.db,battle).get("enemy" if actor.side=="self" else "self")
             costs = self._confirmed_costs(battle,target)
@@ -4522,7 +4539,7 @@ class BattleService:
                     results.extend(EffectOperationExecutor(self.db).execute_operations_for_event(
                         event, ops,
                     ))
-        if text == ELECTRIFY:
+        if not live and text == ELECTRIFY:
             for _ in range(runtime["effective_use_count"]):
                 results.extend(EffectOperationExecutor(self.db).execute_operations_for_event(
                     event, [dict(op_type="apply_effect", effect_id=INDUCTION,
@@ -5016,10 +5033,6 @@ class BattleService:
                         slot_id=slot.slot_id if slot else None, slot_created=slot_created)
         if rule_input and "unavailable" not in rule_input and charge_state.get("facts"):
             rule_input["rule_facts"] = charge_state["facts"]
-        if rule_input and "unavailable" not in rule_input:
-            flags = loads_json(event.payload_json, {}).get("condition_flags") or {}
-            if skill.skill_name == "龙血" and flags.get("response_attack_success") is not None:
-                rule_input["response"] = "attack" if flags["response_attack_success"] else "failed"
         unit_cost = max(int(base_runtime_energy_cost + combined_energy_cost_delta), 0)
         cost_unknown = any(i.get("status") == "unknown" for i in trait_cost_modifier["items"])
         if rule_input and rule_input.get("conditions") is not None and not cost_unknown:
@@ -5063,8 +5076,14 @@ class BattleService:
                 opponent = active_states(self.db, battle).get(
                     "enemy" if event.actor_side == "self" else "self"
                 )
+                if group[0] in ("ailment", "condition") and rule_input is None:
+                    # 直接录伤害没有 skill_use 事件，也要在扣能、加层前取一次状态。
+                    rule_input = freeze_skill_input(self.db, event, slot.slot_id)
+                    if rule_input.get("conditions") is not None and not cost_unknown:
+                        rule_input["conditions"]["unit_energy_cost"] = unit_cost
+                    summary["rule_input"] = rule_input
                 summary["live_rule"] = freeze_group(
-                    event, group, slot, position, opponent, charge_state,
+                    event, group, slot, position, opponent, charge_state, rule_input,
                 )
             elif skill.raw_description == "自己获得1层龙噬印记 。":
                 # 回退组也在每次使用时执行旧印记操作，避免首发提前触发双攻。
@@ -5971,6 +5990,7 @@ class BattleService:
                 BattleSkillSlot.side == event.actor_side,
                 BattleSkillSlot.elf_id == event.actor_elf_id,
                 BattleSkillSlot.skill_id == skill.skill_id,
+                BattleSkillSlot.deleted_at.is_(None),
             )
         ).first()
         if slot is not None:

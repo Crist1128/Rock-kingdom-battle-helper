@@ -180,6 +180,7 @@ class RuleExecutionService:
         direct: list[CompiledBranch] = []
         payload = loads_json(event.payload_json, {}) or {}
         runtime = payload.get("skill_runtime") or {}
+        live = runtime.get("live_rule") or {}
         for decision in plan_result.proposed:
             branch = self._branch_for(program, decision)
             if (branch and branch.branch.operation == "charge_damage_power"
@@ -196,7 +197,7 @@ class RuleExecutionService:
             ):
                 inherited.append(decision)
                 continue
-            mapped = self._operations_for(program, decision)
+            mapped = self._operations_for(program, decision, live_group=live.get("group"))
             if mapped is None:
                 blockers.append(
                     f"{decision.definition_id}/{decision.branch}: 未接入执行映射"
@@ -212,7 +213,6 @@ class RuleExecutionService:
             blockers.extend(self._compare_bursts(event, inherited, direct))
         recorded = payload.get("dedication_results") or []
         checked = False
-        live = runtime.get("live_rule") or {}
         charge = runtime.get("charge") or {}
         if charge.get("state_operation_results"):
             for item in charge["state_operation_results"]:
@@ -238,9 +238,12 @@ class RuleExecutionService:
             rows = payload.get("live_rule_results") or []
             count = (payload.get("completed_use") or {}).get("count", 0)
             if (live.get("unknown") or operations != live.get("operations")
+                    or (live["group"] in ("ailment", "cleanse", "condition", "growth")
+                        and not count)
                     or (operations and not rows)
                     or len(rows) != count * len(operations)
-                    or any(row.get("status") != "executed" for row in rows)):
+                    or any(not self._confirmed_result(row, op)
+                           for row, op in zip(rows, operations * count, strict=True))):
                 blockers.append("正式规则组已接管，完成事实或操作与候选不符")
             operations.clear()
             checked = True
@@ -366,6 +369,25 @@ class RuleExecutionService:
             ),
         }
 
+    @staticmethod
+    def _confirmed_result(row: dict, operation: dict) -> bool:
+        """只有已确认的免疫或确实没有目标效果才算核实，未知不能补写。"""
+        if row.get("status") == "executed":
+            return True
+        if row.get("status") != "skipped" or row.get("operation") != operation["op_type"]:
+            return False
+        if row.get("reason") == "cannot_force_leave_on_entry_turn":
+            return operation["op_type"] == "self_leave_battlefield"
+        if row.get("reason") in {"属性免疫", "电系免疫引电"}:
+            return (operation["op_type"] == "apply_effect"
+                    and row.get("effect_id") == operation.get("effect_id"))
+        if row.get("reason") == "effect_instance_missing":
+            return (operation["op_type"] in {"multiply_layers", "trigger_status_damage_now"}
+                    and row.get("effect_id") == operation.get("effect_id"))
+        return row.get("reason") == "no_matching_effects" and operation["op_type"] in {
+            "clear_effects", "multiply_layers_by_polarity", "double_negative", "poison_buffs",
+        }
+
     @classmethod
     def _branch_for(cls, program: Program, decision: Decision) -> CompiledBranch | None:
         return next(
@@ -388,7 +410,7 @@ class RuleExecutionService:
 
     @classmethod
     def _operations_for(
-        cls, program: Program, decision: Decision
+        cls, program: Program, decision: Decision, *, live_group: str | None = None
     ) -> tuple[dict[str, Any], ...] | None:
         """映射为一项或一组同事务、可单独追踪的执行操作。"""
 
@@ -402,6 +424,31 @@ class RuleExecutionService:
 
         def one(operation: dict[str, Any]) -> tuple[dict[str, Any], ...]:
             return (operation,)
+
+        if (change.unit == "requested_layers" and change.value == 0
+                and branch.branch.operation == "formation_modifier"):
+            # 已确认没有印记时不创建实例，避免执行器把 0 回退为默认 1 层。
+            return ()
+        if (change.unit == "requested_gain" and not change.value
+                and branch.branch.params.get("per_opponent_effect")):
+            return ()
+        if live_group == "cleanse":
+            if change.unit == "request_dispel_all" and change.field in {"positive", "negative"}:
+                return one(dict(op_type="clear_effects", target=target, polarity=change.field))
+            if change.unit == "request_double" and change.field == "positive":
+                return one(dict(op_type="multiply_layers_by_polarity", target=target,
+                                polarity="positive", multiplier=change.value))
+            if target == "opponent":
+                if change.unit == "request_double" and change.field == "elf_negative":
+                    return one(dict(op_type="double_negative", target=target))
+                if change.unit == "request_to_poison" and change.field == "positive":
+                    return one(dict(op_type="poison_buffs", target=target))
+                if change.unit == "requested_layer_multiplier":
+                    return one(dict(op_type="multiply_layers", target=target,
+                                    effect_id=change.field, multiplier=change.value))
+                if change.unit == "requested_full_status_settlement":
+                    return one(dict(op_type="trigger_status_damage_now", target=target,
+                                    effect_id=change.field))
 
         if change.unit == "weather_turn_ends" and branch.branch.operation == "change_weather":
             return one(dict(op_type="change_weather", effect_id=change.field, target="field",
@@ -478,6 +525,12 @@ class RuleExecutionService:
                 and branch.branch.operation in {"skill_growth", "permanent_discount", "slot_power"}
                 and decision.growth):
             field, mode, amount = decision.growth
+            if live_group == "growth" and field == "hits" and mode == "add":
+                return one(dict(
+                    op_type="apply_effect", target="source_skill",
+                    effect_id="effect_skill_slot_hit_count_up_persistent", layers=amount,
+                    slot_id=decision.source_slot, skill_id=decision.definition_id,
+                ))
             if field in {"power", "energy"} and mode in {"add", "reduce"}:
                 return one({
                     "op_type": "modify_skill_slots", "target": target,

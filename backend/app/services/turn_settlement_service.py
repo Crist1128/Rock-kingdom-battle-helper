@@ -13,6 +13,7 @@ from app.calculation.damage_calculator import DamageCalculator
 from app.calculation.energy import recover_energy
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
 from app.calculation.rule_resolver import RuleResolver
+from app.calculation.status_damage import freeze_limit
 from app.core.element_aliases import element_type_matches
 from app.core.enums import BattleEventType, DamageDisplayType, EventSource
 from app.inference.observation_event import ObservationEventInput
@@ -23,11 +24,12 @@ from app.models.effect import BattleEffectInstance
 from app.models.event import BattleEvent, DamageEvent, EffectChangeEvent, ResourceChangeEvent
 from app.models.static import EffectDefinition, ElfDefinition, SkillDefinition
 from app.services import resonance_service, trait_service, weather_service
+from app.services.ailment_service import effective_definition
 from app.services.effect_operation_executor import EffectOperationExecutor
 from app.services.entry_service import current_ability
 from app.services.estimate_service import EstimateService
 from app.services.mana_service import record_defeat
-from app.services.return_service import active_states
+from app.services.return_service import active_states, due_returns, end_turn_policy
 from app.services.snapshot_service import SnapshotService
 from app.utils.json import dumps_json, loads_json
 
@@ -54,6 +56,7 @@ class TurnSettlementService:
         definition = self.db.get(EffectDefinition, effect_id)
         if not instance or not instance.layers or not definition or definition.deleted_at:
             return dict(status="skipped", reason="no_active_status", effect_id=effect_id)
+        definition = effective_definition(definition)
         rule = loads_json(definition.resource_modifier_json, {})
         if not isinstance(rule, dict) or not self._is_end_turn_status_damage(
             loads_json(definition.formula_hooks_json, []), rule,
@@ -72,6 +75,201 @@ class TurnSettlementService:
             child.payload_json = dumps_json(data)
         return result
 
+    def _resolve_status_types(
+        self, context: DamageFormulaContext, target: BattleElfState, rule: dict,
+    ) -> None:
+        """实际结算与血条预览均按目标当前形态解析属性，显式指定系别优先。"""
+        if not rule.get("uses_type_effectiveness"):
+            return
+        types = rule.get("defender_element_types")
+        if not types and target.runtime_form_elf_id:
+            form = self.db.get(ElfDefinition, target.runtime_form_elf_id)
+            types = loads_json(form.element_types_json, []) if form else []
+        RuleResolver(self.db).resolve_damage_context(
+            context, {"resolve_rules": True, "defender_element_types": types},
+        )
+
+    @staticmethod
+    def _status_percent(context: DamageFormulaContext, layers: int) -> float:
+        rate = Decimal(str(context.status_percent_per_layer or 0))
+        multiplier = Decimal(str(context.type_multiplier))
+        return float((rate * layers * multiplier * 100).quantize(Decimal("0.0001")))
+
+    def preview_ailments(
+        self, battle: Battle, effects: list[BattleEffectInstance], panel_hp: dict[str, int],
+    ) -> dict[str, dict]:
+        """按双方共同的施加顺序模拟异常和寄生回血，不改动真实 HP 或事件。"""
+        from app.services.survival_service import active
+
+        keys = {"effect_burn", "effect_poison", "effect_leech_seed", "effect_freeze"}
+        if battle.phase != "battle" or not any(e.effect_id in keys for e in effects):
+            return {}
+        ordered = sorted(
+            (e for e in self._load_active_effects(battle.battle_id)
+             if e.effect_id in keys and not e.deleted_at and e.layers > 0),
+            key=self._settlement_order,
+        )
+        definitions = self._load_definitions(list(keys))
+        policy = end_turn_policy(self.db, battle)
+        due, _ = due_returns(self.db, battle, suppressed=policy["suppressed"])
+        used: set[str] = set()
+        states = active_states(self.db, battle)
+        traits = {current_ability(self.db, state).get("description") for state in states.values()}
+        hp = {side: float(s.current_hp_percent) for side, s in states.items()
+              if s.current_hp_percent is not None}
+        details: dict[str, list[dict]] = {side: [] for side in hp}
+        pending_poison = dict.fromkeys(hp, 0)
+        # 冻结是持续斩杀线。每次扣血判断，层数本身不作为额外伤害。
+        limits = {
+            e.owner_side: freeze_limit(e.layers) for e in ordered
+            if e.effect_id == "effect_freeze" and e.owner_side in hp
+            and e.owner_elf_id == states[e.owner_side].elf_id and e.owner_side not in due
+        }
+        frozen = {}
+        for row in ordered:
+            side = row.owner_side
+            if side not in hp or hp[side] <= 0 or side in frozen:
+                continue
+            state = states[side]
+            if row.owner_elf_id != state.elf_id:
+                continue
+            remaining = hp[side]
+            maximum = self._max_hp(state)
+            key = row.effect_id
+            definition = definitions.get(key)
+            if not definition or definition.deleted_at:
+                continue
+            rule = loads_json(definition.resource_modifier_json, {})
+            if not isinstance(rule, dict):
+                continue
+            layers = row.layers
+            if key == "effect_poison":
+                layers = self._cap_layers(layers + pending_poison[side], definition.max_layers)
+            count = policy["poison_count" if key == "effect_poison" else "count"]
+            item = dict(effect_id=key, name=definition.effect_name, layers=layers,
+                        loss_percent=0.0)
+            details[side].append(item)
+            if key == "effect_freeze":
+                item["threshold_percent"] = freeze_limit(layers)
+                if side in due and definition.clear_on_switch:
+                    item["reason"] = "返场清除"
+                    item["clears_on_return"] = True
+                continue
+            if side in due and definition.clear_on_switch:
+                item["reason"] = "返场清除"
+                continue
+            if not count:
+                item["reason"] = "本回合跳过"
+                continue
+            if not self._valid_status_rate(rule):
+                item["reason"] = "资料不足"
+                continue
+            context = DamageFormulaContext(
+                battle_id=battle.battle_id, formula_type="status",
+                defender_side=side, defender_elf_id=state.elf_id, defender_max_hp=maximum,
+                defender_hp_percent=remaining, effect_id=key, effect_layers=layers,
+                skill_element_type=rule.get("element_type"),
+                status_percent_per_layer=rule.get("percent_per_layer"),
+                status_uses_type_effectiveness=rule.get("uses_type_effectiveness"),
+            )
+            self._resolve_status_types(context, state, rule)
+            if rule.get("uses_type_effectiveness") and not context.defender_element_types:
+                item["reason"] = "资料不足"
+                continue
+            before = remaining
+            heal_value = 0
+            heal_due = False
+            for _ in range(count):
+                if not layers or remaining <= 0:
+                    break
+                manual = self._manual_status_damage_event_for_turn(
+                    battle_id=battle.battle_id, turn_number=battle.turn_number,
+                    effect_id=key, target=state, used=used,
+                )
+                if manual:
+                    used.add(manual.event_id)
+                    item["reason"] = "已扣除手动记录"
+                else:
+                    context.effect_layers = layers
+                    damage = None
+                    if maximum:
+                        damage = DamageCalculator().calculate(context).damage_value
+                        if damage is None:
+                            item["reason"] = "资料不足"
+                            break
+                        loss = round(damage / maximum * 100, 4)
+                    else:
+                        loss = self._status_percent(context, layers)
+                    if key == "effect_leech_seed" and rule.get("heal_opponent_by_damage"):
+                        heal_due = True
+                        if not maximum and panel_hp.get(state.state_id):
+                            # 敌方只有百分比时，估计面板只用来预览回血，不写入实战。
+                            context.defender_max_hp = panel_hp[state.state_id]
+                            damage = DamageCalculator().calculate(context).damage_value
+                        heal_value += damage or 0
+                    if loss >= remaining and active(self.db, state, battle.turn_number):
+                        if maximum:
+                            remaining = round(100 / maximum, 4)
+                            item["reason"] = "血气保留 1 HP"
+                        else:
+                            item["reason"] = "血气保命，最大生命未知"
+                            break
+                    else:
+                        remaining = max(0.0, round(remaining - loss, 4))
+                    if 0 < remaining <= limits.get(side, 0):
+                        frozen[side] = remaining
+                        break
+                if key == "effect_burn":
+                    layers, converted = tactical.burn_after(layers, traits)
+                    layers = self._cap_layers(layers, definition.max_layers)
+                    if converted and context.defender_element_types and not any(
+                        element_type_matches(t, "poison")
+                        for t in context.defender_element_types
+                    ):
+                        pending_poison[side] += converted
+            item["loss_percent"] = round(before - remaining, 4)
+            hp[side] = remaining
+            if not heal_due:
+                continue
+            recipient = self._secondary_heal_target(
+                battle, *self._resolve_source(battle, row, side), state,
+            )
+            if not recipient or recipient.side not in hp or states[recipient.side] != recipient:
+                continue
+            other = recipient.side
+            if hp[other] <= 0 or other in frozen:
+                continue
+            recovery = dict(effect_id=key, name="寄生回血", layers=row.layers,
+                            loss_percent=0.0, gain_percent=0.0)
+            details[other].append(recovery)
+            recipient_max = self._max_hp(recipient)
+            capacity = recipient_max or panel_hp.get(recipient.state_id)
+            if not capacity or not (maximum or panel_hp.get(state.state_id)):
+                recovery["reason"] = "最大生命未知"
+            else:
+                # 技能先命中会改变可回复空间，保留截断前的理论回复比例。
+                recovery["heal_percent"] = round(heal_value * 100 / capacity, 4)
+                updated = min(100.0, round(hp[other] + recovery["heal_percent"], 4))
+                recovery["gain_percent"] = round(updated - hp[other], 4)
+                if hp[other] >= 100:
+                    recovery["reason"] = "已满血"
+                hp[other] = updated
+                if not maximum or not recipient_max or recipient.current_hp_value is None:
+                    recovery["reason"] = "估算"
+        for side, remaining in frozen.items():
+            # 力竭时仍保留触发来源，兼容旧客户端读取实际总预扣值。
+            items = details[side]
+            items[:] = [i for i in items if i["effect_id"] != "effect_freeze"]
+            items.append(dict(effect_id="effect_freeze", name="冻结", layers=limits[side] // 5,
+                              threshold_percent=limits[side], loss_percent=remaining))
+        return {
+            states[side].state_id: {
+                "loss_percent": round(sum(i["loss_percent"] for i in items), 4),
+                "gain_percent": round(sum(i.get("gain_percent", 0) for i in items), 4),
+                "items": items,
+            } for side, items in details.items() if items
+        }
+
     def settle_end_turn(
         self, battle: Battle, turn_number: int, *, repeats: int = 1,
         poison_repeats: int | None = None,
@@ -81,7 +279,10 @@ class TurnSettlementService:
         definitions = self._load_definitions([item.effect_id for item in instances])
         summaries: list[dict] = []
 
-        for instance in sorted(instances, key=self._settlement_order):
+        # 旧存档未在受伤时检查的冻结最后兜底。新对局在扣血或加层时立即检查。
+        for instance in sorted(instances, key=lambda e: (
+            e.effect_id == "effect_freeze", self._settlement_order(e),
+        )):
             definition = definitions.get(instance.effect_id)
             if definition is None:
                 summaries.append(self._skipped(instance, "effect_definition_missing"))
@@ -400,6 +601,14 @@ class TurnSettlementService:
             ))
         return result
 
+    @staticmethod
+    def _valid_status_rate(rule: dict) -> bool:
+        try:
+            rate = Decimal(str(rule.get("percent_per_layer")))
+        except InvalidOperation:
+            return False
+        return rate.is_finite() and rate > 0
+
     def _settle_status_damage(
         self,
         *,
@@ -434,13 +643,8 @@ class TurnSettlementService:
                     manual_damage_event=manual_damage_event,
                 )
 
-        if "percent_per_layer" in resource_rule:
-            try:
-                rate = Decimal(str(resource_rule["percent_per_layer"]))
-            except InvalidOperation:
-                return self._skipped(instance, "invalid_status_percent_per_layer")
-            if not rate.is_finite() or rate <= 0:
-                return self._skipped(instance, "invalid_status_percent_per_layer")
+        if "percent_per_layer" in resource_rule and not self._valid_status_rate(resource_rule):
+            return self._skipped(instance, "invalid_status_percent_per_layer")
         max_hp = self._max_hp(target)
         if max_hp is None:
             return self._settle_status_percent_damage(
@@ -475,11 +679,7 @@ class TurnSettlementService:
             effect_layers=instance.layers,
             notes=f"{settlement_phase} settlement from {instance.effect_id}",
         )
-        if resource_rule.get("uses_type_effectiveness"):
-            RuleResolver(self.db).resolve_damage_context(context, {
-                "resolve_rules": True,
-                "defender_element_types": resource_rule.get("defender_element_types"),
-            })
+        self._resolve_status_types(context, target, resource_rule)
 
         result = DamageCalculator().calculate(context)
         if result.status != "calculated" or result.damage_value is None:
@@ -564,6 +764,7 @@ class TurnSettlementService:
             confidence=result.confidence,
         )
 
+        self.check_freeze(battle_event, target, end_turn=settlement_phase == "end_turn")
         if resource_rule.get("heal_opponent_by_damage"):
             self._apply_secondary_heal(
                 battle=battle,
@@ -672,19 +873,11 @@ class TurnSettlementService:
             effect_layers=instance.layers,
             notes=f"{settlement_phase} percent-only settlement from {instance.effect_id}",
         )
-        if resource_rule.get("uses_type_effectiveness"):
-            RuleResolver(self.db).resolve_damage_context(context, {
-                "resolve_rules": True,
-                "defender_element_types": resource_rule.get("defender_element_types"),
-            })
-
+        self._resolve_status_types(context, target, resource_rule)
         layers = 1 if instance.effect_id == INDUCTION else max(int(instance.layers or 1), 1)
         percent_per_layer = Decimal(str(resource_rule.get("percent_per_layer") or 0))
         type_multiplier = Decimal(str(context.type_multiplier))
-        percent_delta = float(
-            (percent_per_layer * Decimal(layers) * type_multiplier * Decimal("100"))
-            .quantize(Decimal("0.0001"))
-        )
+        percent_delta = self._status_percent(context, layers)
         if percent_delta <= 0:
             return self._skipped(instance, "percent_damage_zero")
 
@@ -775,6 +968,7 @@ class TurnSettlementService:
             value_type="percent",
         )
 
+        self.check_freeze(battle_event, target, end_turn=settlement_phase == "end_turn")
         if changes := trait_service.status_drain(
             self.db, battle_event, battle, target, instance.effect_id, None,
         ):
@@ -1035,6 +1229,7 @@ class TurnSettlementService:
             after_value=hp_change["hp_value_after"],
             confidence=result.confidence,
         )
+        self.check_freeze(battle_event, defender)
         layer_summary = self._apply_after_settlement(
             instance=instance,
             definition=definition,
@@ -1092,6 +1287,39 @@ class TurnSettlementService:
             summary["observation_result"] = observation_result
         return summary
 
+    def check_freeze(
+        self, event: BattleEvent, target: BattleElfState | None = None,
+        *, instance: BattleEffectInstance | None = None, end_turn: bool = False,
+    ) -> None:
+        """当前回合受伤或冻结叠层后即时判定。独立力竭事件与原记录一起撤销。"""
+        battle = self.db.get(Battle, event.battle_id)
+        # 自动返场已先推进局内回合号，回合末系统事件仍然归上一回合。
+        if not battle or battle.phase != "battle" or (
+            event.turn_number != battle.turn_number
+            and not (end_turn and event.turn_number + 1 == battle.turn_number)
+        ):
+            return
+        if target is None and instance is not None:
+            target = self._resolve_target_state(battle, instance)
+        if (not target or target.is_defeated or not target.is_active_elf
+                or not target.current_hp_percent):
+            return
+        if instance is None:
+            instance = self._find_active_effect_instance(
+                battle_id=event.battle_id, effect_id="effect_freeze", owner_scope="elf",
+                owner_side=target.side, owner_elf_id=target.elf_id,
+            )
+        if (not instance or not instance.is_active or instance.deleted_at
+                or target.current_hp_percent > freeze_limit(instance.layers)):
+            return
+        definition = self.db.get(EffectDefinition, "effect_freeze")
+        if definition and not definition.deleted_at:
+            self.db.flush()
+            self._settle_freeze_threshold(
+                battle=battle, turn_number=event.turn_number, instance=instance,
+                definition=definition, trigger=event,
+            )
+
     def _settle_freeze_threshold(
         self,
         *,
@@ -1099,6 +1327,7 @@ class TurnSettlementService:
         turn_number: int,
         instance: BattleEffectInstance,
         definition: EffectDefinition,
+        trigger: BattleEvent | None = None,
     ) -> dict:
         target = self._resolve_target_state(battle, instance)
         if target is None:
@@ -1112,7 +1341,7 @@ class TurnSettlementService:
             defender_hp_percent=target.current_hp_percent,
             effect_id=instance.effect_id,
             effect_layers=instance.layers,
-            notes=f"end_turn threshold check from {instance.effect_id}",
+            notes=f"freeze threshold check from {instance.effect_id}",
         )
         result = DamageCalculator().calculate(context)
         triggered = result.explanation.get("defeated_by_freeze")
@@ -1142,20 +1371,23 @@ class TurnSettlementService:
             battle_id=battle.battle_id,
             turn_number=turn_number,
             event_type=BattleEventType.EFFECT_TRIGGER.value,
+            action_order=trigger.action_order if trigger else None,
             target_side=target.side,
             target_elf_id=target.elf_id,
             source=EventSource.SYSTEM_CALCULATED.value,
             manual_override=False,
             payload_json=dumps_json(
                 {
-                    "settlement_phase": "end_turn",
+                    "settlement_phase": "immediate" if trigger else "end_turn",
+                    "trigger_battle_event_id": trigger.event_id if trigger else None,
+                    "freeze_source_event_id": instance.source_event_id,
                     "effect_instance_id": instance.instance_id,
                     "effect_id": instance.effect_id,
                     "formula_type": "status",
                     "explanation": result.explanation,
                 }
             ),
-            notes=f"回合末自动结算：{definition.effect_name} 阈值力竭",
+            notes=f"{definition.effect_name}达到斩杀线，精灵力竭",
         )
         record_defeat(
             self.db, battle_event, target, was_defeated,
@@ -1402,6 +1634,8 @@ class TurnSettlementService:
         discharge = None
         if target_definition.effect_id == INDUCTION:
             discharge = weather_service.discharge(self.db, applied, event, types)
+        elif target_definition.effect_id == "effect_freeze":
+            self.check_freeze(event, target, instance=applied, end_turn=True)
         return {
             **({"induction_damage": discharge} if discharge else {}),
             "status": "settled",
@@ -1433,7 +1667,7 @@ class TurnSettlementService:
         if not effect_ids:
             return {}
         return {
-            item.effect_id: item
+            item.effect_id: effective_definition(item)
             for item in self.db.scalars(
                 select(EffectDefinition).where(EffectDefinition.effect_id.in_(set(effect_ids)))
             ).all()
@@ -1454,8 +1688,11 @@ class TurnSettlementService:
         turn_number: int,
         effect_id: str,
         target: BattleElfState,
+        used: set[str] | None = None,
     ) -> BattleEvent | None:
         """查找同一回合、同一目标、同一状态已经由玩家录入的状态伤害。"""
+        if used is None:
+            used = self._used_manual_damage
         rows = self.db.execute(
             select(BattleEvent, DamageEvent)
             .join(DamageEvent, DamageEvent.battle_event_id == BattleEvent.event_id)
@@ -1473,7 +1710,7 @@ class TurnSettlementService:
             )
         ).all()
         for battle_event, damage_event in rows:
-            if battle_event.event_id in self._used_manual_damage:
+            if battle_event.event_id in used:
                 continue
             payload = loads_json(battle_event.payload_json, {}) or {}
             context = loads_json(damage_event.formula_context_json, {}) or {}
@@ -1772,6 +2009,23 @@ class TurnSettlementService:
             "lethal_survival": survival,
         }
 
+    def _secondary_heal_target(
+        self, battle: Battle, source_side: str | None, source_elf_id: str | None,
+        excluded_target: BattleElfState,
+    ) -> BattleElfState | None:
+        """优先使用记录中的来源精灵，未指定时取对侧场上精灵。"""
+        heal_target = None
+        if source_side and source_elf_id:
+            heal_target = self._get_state(battle.battle_id, source_side, source_elf_id)
+        if heal_target is None:
+            heal_side = self._opposite_side(excluded_target.side)
+            heal_elf_id = (
+                battle.self_active_elf_id if heal_side == "self" else battle.enemy_active_elf_id
+            )
+            if heal_elf_id is not None:
+                heal_target = self._get_state(battle.battle_id, heal_side, heal_elf_id)
+        return heal_target
+
     def _apply_secondary_heal(
         self,
         *,
@@ -1783,17 +2037,10 @@ class TurnSettlementService:
         heal_value: int,
         confidence: float,
     ) -> None:
-        heal_target = None
-        if source_side and source_elf_id:
-            heal_target = self._get_state(battle.battle_id, source_side, source_elf_id)
-        if heal_target is None:
-            heal_side = self._opposite_side(excluded_target.side)
-            heal_elf_id = (
-                battle.self_active_elf_id if heal_side == "self" else battle.enemy_active_elf_id
-            )
-            if heal_elf_id is not None:
-                heal_target = self._get_state(battle.battle_id, heal_side, heal_elf_id)
-        if heal_target is None:
+        heal_target = self._secondary_heal_target(
+            battle, source_side, source_elf_id, excluded_target,
+        )
+        if heal_target is None or heal_target.is_defeated or heal_target.current_hp_percent == 0:
             return
 
         max_hp = self._max_hp(heal_target)

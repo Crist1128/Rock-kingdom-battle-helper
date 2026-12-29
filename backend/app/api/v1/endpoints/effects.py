@@ -14,6 +14,7 @@ from app.db.session import get_db
 from app.models.static import EffectDefinition
 from app.schemas.effect import EffectApplyInput, EffectInstanceOut, EffectRemoveInput
 from app.schemas.static import EffectDefinitionOut
+from app.services.ailment_service import effective_definition
 from app.services.effect_service import BattleEffectService
 
 router = APIRouter()
@@ -44,7 +45,7 @@ def list_effects(
         .limit(limit)
         .offset(offset)
     )
-    return list(db.scalars(stmt).all())
+    return [effective_definition(row) for row in db.scalars(stmt)]
 
 
 @router.get("/{effect_id}", response_model=EffectDefinitionOut)
@@ -53,7 +54,7 @@ def get_effect(effect_id: str, db: Session = Depends(get_db)) -> EffectDefinitio
     effect = db.get(EffectDefinition, effect_id)
     if effect is None or effect.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Effect not found")
-    return effect
+    return effective_definition(effect)
 
 
 @router.post("/instances", response_model=EffectInstanceOut, status_code=201)

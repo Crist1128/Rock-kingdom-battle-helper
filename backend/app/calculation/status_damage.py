@@ -6,6 +6,11 @@ from app.calculation.formula_context import CalculationPlaceholderResult, Damage
 from app.calculation.rounding import floor_damage
 
 
+def freeze_limit(layers: int) -> int:
+    """冻结占用原始生命条左端，按原最大生命每层 5% 判定。"""
+    return max(0, layers) * 5
+
+
 class StatusDamageCalculator:
     """计算灼烧、中毒、寄生、冻结和棘刺等状态结算。"""
 
@@ -47,7 +52,7 @@ class StatusDamageCalculator:
         if effect_id in self.LEECH_EFFECT_IDS:
             return self._percent_damage(
                 context,
-                percent_per_layer=Decimal("0.06"),
+                percent_per_layer=Decimal("0.02"),
                 element_type=None,
                 uses_type_effectiveness=False,
                 heal_opponent_by_damage=True,
@@ -129,7 +134,7 @@ class StatusDamageCalculator:
     def _freeze_threshold(self, context: DamageFormulaContext) -> CalculationPlaceholderResult:
         """计算冻结阈值是否触发。"""
         layers = max(int(context.effect_layers or 1), 1)
-        threshold_percent = Decimal(layers) * Decimal("5")
+        threshold_percent = Decimal(freeze_limit(layers))
         triggered = None
         if context.defender_hp_percent is not None:
             triggered = self._to_decimal(context.defender_hp_percent) <= threshold_percent

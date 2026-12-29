@@ -1,0 +1,833 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "ailment.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_burn",
+            "layers": 10
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_2cc6243425",
+      "kind": "skill",
+      "name": "引燃",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得10层灼烧。",
+        "source_key": "skill_000388",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/引燃"
+    },
+    {
+      "branches": [
+        {
+          "choice_id": "choice_1",
+          "choice_option": "option_1",
+          "element": null,
+          "key": "add_layers_option_1_1",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_burn",
+            "layers": 7
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "choice_id": "choice_1",
+          "choice_option": "option_2",
+          "element": null,
+          "key": "effect_physical_defense_down_layered_option_2_1",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_down_layered",
+            "layers": 9
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "敌方获得7层灼烧",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "物防-90%",
+              "pending": []
+            }
+          ]
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7e022e83de",
+      "kind": "skill",
+      "name": "野火",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "选择：敌方获得7层灼烧或物防-90%。",
+        "source_key": "skill_000415",
+        "topics": [
+          "属性与攻防",
+          "状态与印记",
+          "随机与选择"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/野火"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_freeze",
+            "layers": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_1b652f8b58",
+      "kind": "skill",
+      "name": "霜降",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得4层冻结。",
+        "source_key": "skill_000536",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/霜降"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_freeze",
+            "layers": 8
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_2b1ea62762",
+      "kind": "skill",
+      "name": "严霜",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得8层冻结。",
+        "source_key": "dc5a_da5ed78bd33932",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/严霜"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_poison",
+            "layers": 5
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_313bf77e5a",
+      "kind": "skill",
+      "name": "毒孢子",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得5层中毒。",
+        "source_key": "skill_000615",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/毒孢子"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1,
+            "per_opponent_effect": "effect_freeze"
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_0f0429d168",
+      "kind": "skill",
+      "name": "冷凝",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 4,
+          "hits": 1,
+          "power": 95,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方每有1层冻结，自己回复1能量。",
+        "source_key": "skill_000559",
+        "topics": [
+          "能量与能耗",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/冷凝"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_attack_up_layered",
+            "layers": 3,
+            "when": {
+              "kind": "opponent_effect",
+              "per_unit": true,
+              "subject": "effect_poison"
+            }
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_6899ed83ec",
+      "kind": "skill",
+      "name": "以毒攻毒",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方每有1层中毒效果，自己获得魔攻+30%。",
+        "source_key": "skill_000618",
+        "topics": [
+          "属性与攻防",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/以毒攻毒"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_dual_attack_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_dual_attack_down_layered",
+            "layers": 3,
+            "when": {
+              "kind": "opponent_effect",
+              "per_unit": true,
+              "subject": "effect_poison"
+            }
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5eb5133fd3",
+      "kind": "skill",
+      "name": "腐化",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方每有1层中毒效果，敌方获得双攻-30%。",
+        "source_key": "skill_000625",
+        "topics": [
+          "属性与攻防",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/腐化"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response_layers",
+          "listen": "used_slot",
+          "operation": "response_layers",
+          "params": {
+            "against": "defense",
+            "effect_id": "effect_freeze",
+            "layers": 5,
+            "mode": "extra",
+            "response_layers": 5
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3f6782a767",
+      "kind": "skill",
+      "name": "冰点",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得5层冻结，应对防御：额外获得5层。",
+        "source_key": "skill_000558",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/冰点"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response_layers",
+          "listen": "used_slot",
+          "operation": "response_layers",
+          "params": {
+            "against": "defense",
+            "effect_id": "effect_poison",
+            "layers": 3,
+            "mode": "replace",
+            "response_layers": 8
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_92a837c35d",
+      "kind": "skill",
+      "name": "剧毒",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得3层中毒，应对防御：改为获得8层。",
+        "source_key": "skill_000617",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/剧毒"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response_layers",
+          "listen": "used_slot",
+          "operation": "response_layers",
+          "params": {
+            "against": "defense",
+            "effect_id": "effect_burn",
+            "layers": 10,
+            "mode": "replace",
+            "response_layers": 30
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9950798f9b",
+      "kind": "skill",
+      "name": "天火",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得10层灼烧，应对防御：改为获得30层。",
+        "source_key": "skill_000391",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/天火"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_leech_seed",
+            "layers": 3
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_84088df7a1",
+      "kind": "skill",
+      "name": "孢子",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得3层寄生。",
+        "source_key": "skill_000349",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/孢子"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_burn",
+            "layers": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_0b8360d04a",
+      "kind": "skill",
+      "name": "花火",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 3,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得4层灼烧。",
+        "source_key": "skill_000412",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/花火"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_burn",
+            "layers": 6
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9f63eedf22",
+      "kind": "skill",
+      "name": "烈焰风暴",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 4,
+          "hits": 1,
+          "power": 75,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方获得6层灼烧。",
+        "source_key": "skill_000401",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/烈焰风暴"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_freeze",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7baf2eecde",
+      "kind": "skill",
+      "name": "暴风雪",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 3,
+          "hits": 1,
+          "power": 85,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得1层冻结。",
+        "source_key": "skill_000531",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/暴风雪"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_induction",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_b30e3f20f3",
+      "kind": "skill",
+      "name": "通电",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "electric",
+          "energy": 3,
+          "hits": 1,
+          "power": 85,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得1层引电。",
+        "source_key": "skill_000607",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/通电"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_poison",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_c2d740f376",
+      "kind": "skill",
+      "name": "毒针",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 0,
+          "hits": 1,
+          "power": 20,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得1层中毒。",
+        "source_key": "skill_000609",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/毒针"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_poison",
+            "layers": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_4bba99bf89",
+      "kind": "skill",
+      "name": "腐蚀酸液",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 2,
+          "hits": 1,
+          "power": 35,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方获得2层中毒。",
+        "source_key": "skill_000610",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/腐蚀酸液"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response_layers",
+          "listen": "used_slot",
+          "operation": "response_layers",
+          "params": {
+            "against": "status",
+            "effect_id": "effect_poison",
+            "layers": 2,
+            "mode": "replace",
+            "response_layers": 6
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_39c352410b",
+      "kind": "skill",
+      "name": "毒囊",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 2,
+          "hits": 1,
+          "power": 25,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得2层中毒，应对状态：改为获得6层。",
+        "source_key": "skill_000612",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/毒囊"
+    }
+  ]
+}

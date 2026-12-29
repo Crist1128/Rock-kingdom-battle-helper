@@ -1,3 +1,5 @@
+import { statName } from "@/lib/utils";
+import type { AttackPreview } from "./healthProjection";
 import type { BattleElfStateDict, BattleSkillSlotDict, SkillDamageTargetPreview } from "@/types/api";
 
 type Defender = Pick<BattleElfStateDict, "current_hp_value" | "current_hp_percent" | "is_defeated">;
@@ -61,7 +63,40 @@ export function damageDisplay(target?: SkillDamageTargetPreview, elf?: Defender)
       reason = hp !== null && total !== null ? `还差 ${hp - total} HP` : "未达到剩余血量";
     }
   }
-  return { total, percent, knockout, reason };
+  return { total, percent, rawPercent, knockout, reason };
+}
+
+/** 技能卡和目标血条共用单次行动的未取整伤害比例，避免百分比显示舍入造成假斩杀。 */
+export function attackPreview(slot: BattleSkillSlotDict, defender?: BattleElfStateDict): AttackPreview | undefined {
+  const target = previewFor(slot, defender?.elf_id);
+  const { rawPercent, knockout } = damageDisplay(target, defender);
+  if (rawPercent == null || rawPercent <= 0 || knockout === "unknown" || knockout === "defeated" ||
+      slot.wish_unavailable || slot.charge_preview?.pending_power ||
+      ["prepare", "locked", "waiting"].includes(slot.charge_preview?.phase ?? "")) return;
+  return {
+    name: slot.skill_name ?? slot.skill_id,
+    percent: rawPercent,
+    uncertain: Boolean(target?.unknown_factors?.length || (target?.confidence ?? 1) < 1),
+  };
+}
+
+/** 只保存槽身份，悬停结束后用当前对局重新取已选技能，避免保留旧伤害。 */
+export function highlightedAttack(
+  choices: (BattleSkillSlotDict | null | undefined)[], ownerId: string | undefined,
+  defender: BattleElfStateDict, hover: string | null, selectedId?: string | null, picked?: string,
+) {
+  const current = choices.filter((slot): slot is BattleSkillSlotDict => !!slot && slot.elf_id === ownerId);
+  const selected = current.filter(slot => slot.skill_id === selectedId);
+  const slot = current.find(item => item.slot_id === hover)
+    ?? selected.find(item => item.slot_id === picked) ?? selected[0];
+  return slot && attackPreview(slot, defender);
+}
+
+export function skillCost(slot: BattleSkillSlotDict) {
+  // 明确返回 null 表示条件不足。只有旧接口未给字段时才显示基础费用。
+  return slot.effective_energy_cost === undefined
+    ? slot.current_energy_cost ?? slot.base_energy_cost ?? (slot.wish_attack ? 2 : null)
+    : slot.effective_energy_cost;
 }
 
 export function damageBreakdown(target: SkillDamageTargetPreview) {
@@ -77,6 +112,17 @@ export function damageBreakdown(target: SkillDamageTargetPreview) {
   const weather = Number(target.multipliers?.weather);
   if (Number.isFinite(weather) && weather > 0 && weather !== 1) {
     parts.push(`天气 ×${weather}`);
+  }
+  const stage = Number(target.multipliers?.stat_stage);
+  if (target.multipliers?.stat_stage != null && Number.isFinite(stage)) {
+    const sources = (target.stat_modifiers ?? []).flatMap(item => {
+      const value = Number(item.value);
+      if (!Number.isFinite(value) || !item.stat) return [];
+      const role = item.role === "attacker" ? "攻方" : "守方";
+      const name = item.effect_name ?? (item.source === "entry_turn_stat" ? "入场加成" : "");
+      return [`${role}${name ? "「" + name + "」" : ""}${statName(item.stat)} ${value > 0 ? "+" : ""}${Number((value * 100).toFixed(2))}%`];
+    });
+    parts.push(`攻防状态 ×${Number(stage.toFixed(4))}${sources.length ? "（" + sources.join("、") + "）" : ""}`);
   }
   if (target.unknown_factors?.length) parts.push("未计入 " + target.unknown_factors.join("、"));
   return parts.join(" · ");

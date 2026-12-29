@@ -482,9 +482,10 @@ class EventReplayService:
             ):
                 groups.append((payload.get("confirmed_defeat_growth"), None, None))
             groups.append((payload.get("damage_taken_runtime_listener_results"), None, None))
-            # 奉献成长与显式执行的技能槽变化只按当时结果恢复，不能再次运行规则。
+            # 奉献、正式分组与显式执行的技能槽变化只按当时结果恢复，不能再次运行规则。
             for result in [
                 *payload.get("dedication_results", []),
+                *payload.get("live_rule_results", []),
                 *(payload.get("rule_execution") or {}).get("results", []),
             ]:
                 if result.get("operation") != "modify_skill_slots":
@@ -744,7 +745,7 @@ class EventReplayService:
             state.energy = max(int(resource.after_value), 0)
             return True
         value = int(resource.value)
-        if resource.change_type in {"consume", "spend", "remove", "lose"}:
+        if resource.change_type in {"consume", "spend", "remove", "lose", "damage"}:
             state.energy = max((state.energy or 0) - value, 0)
             return True
         if resource.change_type in {"gain", "heal", "add"}:

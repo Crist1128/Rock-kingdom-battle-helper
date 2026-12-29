@@ -272,6 +272,7 @@ class PlayerElfBuildService:
             build_name=build.build_name,
             elf_id=build.elf_id,
             elf_name=elf.elf_name if elf is not None else None,
+            ability=elf.ability if elf is not None else None,
             avatar=elf.avatar if elf is not None else None,
             element_types_json=elf.element_types_json if elf is not None else None,
             nature_id=build.nature_id,

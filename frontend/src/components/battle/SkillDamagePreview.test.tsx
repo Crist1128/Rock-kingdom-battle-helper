@@ -2,8 +2,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnergyPips } from "@/components/EnergyPips";
+import { HealthBar } from "@/components/HealthBar";
+import { api } from "@/lib/api";
+import { EnergyEditor } from "./EnergyEditor";
+import { minimumLethalDamage, projectHealth } from "./healthProjection";
 import type { BattleElfStateDict, BattleSkillSlotDict, SkillDamageTargetPreview } from "@/types/api";
-import { damageDisplay } from "./damageDisplay";
+import { damageDisplay, highlightedAttack } from "./damageDisplay";
 import { SkillDamagePreview } from "./SkillDamagePreview";
 
 const active: SkillDamageTargetPreview = {
@@ -40,6 +44,165 @@ describe("工作台伤害预览", () => {
     </SkillDamagePreview>;
   }
 
+  it("技能名旁显示实际单次费用，明细解释囤积的攻防倍率", () => {
+    const target = {
+      ...active, multipliers: { type: 2, stab: "1.25", stat_stage: "0.555555555" },
+      stat_modifiers: [{ effect_name: "囤积", role: "defender", stat: "magic_defense", value: "0.8" }],
+    };
+    const view = render(card(false, { ...slot, base_energy_cost: 3, effective_energy_cost: 0,
+      damage_preview: { current_target: target, status: "resolved" } }));
+    expect(screen.getByText("0 费")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "技能信息" }));
+    expect(screen.getByText(/克制 ×2 · 本系 ×1.25 · 攻防状态 ×0.5556（守方「囤积」魔防 \+80%）/)).toBeTruthy();
+    view.rerender(card(false, { ...slot, base_energy_cost: 3, effective_energy_cost: null }));
+    expect(screen.getByText("? 费")).toBeTruthy();
+  });
+
+  it("冻结从零起算并优先显示，无论何时施加", () => {
+    const { container } = render(<HealthBar currentHpPercent={75} preview={{ loss_percent: 20, items: [
+      { effect_id: "effect_burn", layers: 10, name: "灼烧", loss_percent: 20 },
+      { effect_id: "effect_freeze", layers: 4, name: "冻结", loss_percent: 0, threshold_percent: 20 },
+    ] }} />);
+    expect(screen.getByText(/异常预扣 ≈ −20%/)).toBeTruthy();
+    expect(screen.getByText("冻结线 20%").parentElement?.title).toBe("冻结 4 层 · ≤20% 力竭");
+    const [freeze, burn] = container.querySelectorAll<HTMLElement>("div[aria-hidden=true]");
+    expect([freeze.style.left, freeze.style.width]).toEqual(["0%", "20%"]);
+    expect([burn.style.left, burn.style.width]).toEqual(["20%", "20%"]);
+  });
+
+  it("冻结最左，其他异常按施加顺序从左到右，冻结力竭不重复扣血", () => {
+    const { container } = render(<HealthBar currentHpPercent={39} preview={{ loss_percent: 39, items: [
+      { effect_id: "effect_poison", name: "中毒", layers: 1, loss_percent: 3 },
+      { effect_id: "effect_burn", name: "灼烧", layers: 5, loss_percent: 10 },
+      { effect_id: "effect_leech_seed", name: "寄生", layers: 3, loss_percent: 6 },
+      { effect_id: "effect_freeze", name: "冻结", layers: 4, threshold_percent: 20, loss_percent: 20 },
+    ] }} />);
+    const segments = Array.from(container.querySelectorAll<HTMLElement>("div[aria-hidden=true]"));
+    expect(segments.map(s => [s.style.left, s.style.width, s.className.split(" ").pop()])).toEqual([
+      ["0%", "20%", "bg-sky-300"], ["20%", "3%", "bg-purple-300"],
+      ["23%", "10%", "bg-red-300"], ["33%", "6%", "bg-green-800"],
+    ]);
+    expect(screen.getByText("预计力竭")).toBeTruthy();
+  });
+
+  it("寄生回血与本方失血分行显示，回血以结算时的空缺为限", () => {
+    const { container } = render(<HealthBar currentHpPercent={98} preview={{
+      loss_percent: 2, gain_percent: 4, items: [
+        { effect_id: "effect_burn", name: "灼烧", layers: 1, loss_percent: 2 },
+        { effect_id: "effect_leech_seed", name: "寄生回血", layers: 5, loss_percent: 0, gain_percent: 4 },
+      ],
+    }} />);
+    const [loss, gain] = container.querySelectorAll<HTMLElement>("div[aria-hidden=true]");
+    expect(loss.style.left).toBe("0%");
+    expect(loss.className).toContain("top-0");
+    expect(gain.className).toContain("bottom-0");
+    expect(gain.className).toContain("h-1/2");
+    expect([gain.style.left, gain.style.width]).toEqual(["96%", "4%"]);
+    expect(screen.getByText("预计剩余 ≈ 100%")).toBeTruthy();
+    expect(screen.getByText("寄生回血 +4%")).toBeTruthy();
+  });
+
+  it.each([
+    [30, "直接斩杀"], [20, "冻结斩杀"], [14, "回合末斩杀"], [13, "预计剩余 11%"],
+  ] as const)("技能伤害 %s%% 在冻结与中毒下显示 %s", (percent, label) => {
+    const onHighlight = vi.fn();
+    const defender = { ...enemy, ailment_preview: { loss_percent: 6, items: [
+      { effect_id: "effect_poison", name: "中毒", layers: 2, loss_percent: 6 },
+      { effect_id: "effect_freeze", name: "冻结", layers: 2, loss_percent: 0, threshold_percent: 10 },
+    ] } };
+    const skill = { ...slot, damage_preview: { ...slot.damage_preview!, current_target: { ...active, damage_percent: percent } } };
+    render(<SkillDamagePreview slot={skill} view={{ defender, refreshing: false, onSelect: vi.fn(), onHighlight }}>
+      技能描述
+    </SkillDamagePreview>);
+    expect(screen.getByText(label)).toBeTruthy();
+    fireEvent.mouseEnter(screen.getByRole("article"));
+    expect(onHighlight).toHaveBeenCalledWith(slot.slot_id);
+    fireEvent.mouseLeave(screen.getByRole("article"));
+    expect(onHighlight).toHaveBeenLastCalledWith(null);
+  });
+
+  it("悬停临时覆盖已选槽，移开恢复，刷新改用新伤害，切人和取消均不残留", () => {
+    const temp = { ...slot, slot_id: "preview", damage_preview: {
+      ...slot.damage_preview!, current_target: { ...active, damage_percent: 12 },
+    } };
+    const choices = [slot, temp];
+    expect(highlightedAttack(choices, slot.elf_id, enemy, "preview", slot.skill_id, "slot1")?.percent).toBe(12);
+    expect(highlightedAttack(choices, slot.elf_id, enemy, null, slot.skill_id, "slot1")?.percent).toBe(30);
+    temp.damage_preview.current_target.damage_percent = 17;
+    expect(highlightedAttack(choices, slot.elf_id, enemy, null, slot.skill_id, "preview")?.percent).toBe(17);
+    expect(highlightedAttack(choices, "other", enemy, "preview", slot.skill_id)).toBeUndefined();
+    expect(highlightedAttack(choices, slot.elf_id, enemy, null, null, "preview")).toBeUndefined();
+  });
+
+  it("技能先扣血后重算可回血空间，扣至冻结线不能再回血", () => {
+    const preview = { loss_percent: 10, items: [
+      { effect_id: "effect_leech_seed", name: "寄生回血", layers: 5, loss_percent: 0, gain_percent: 0, heal_percent: 10 },
+      { effect_id: "effect_burn", name: "灼烧", layers: 5, loss_percent: 10 },
+      { effect_id: "effect_freeze", name: "冻结", layers: 4, loss_percent: 0, threshold_percent: 20 },
+    ] };
+    const attack = { name: "花火", percent: 79, uncertain: false };
+    expect(projectHealth(100, preview, attack).remaining).toBe(21);
+    expect(projectHealth(100, preview, { ...attack, percent: 80 }).kind).toBe("freeze");
+    const { container } = render(<HealthBar currentHpPercent={100} preview={preview} attack={attack} />);
+    const damage = container.querySelector<HTMLElement>('[title="花火 −79%"]');
+    expect(damage?.style.width).toBe("79%");
+    expect(screen.getByText("寄生回血 +10%")).toBeTruthy();
+    expect(minimumLethalDamage(100, preview, 500)).toMatchObject({ percent: 80, hp: 400 });
+  });
+
+  it("上下两条对齐，技能伤害只占主条，冻结和三种异常保留独立刻度", () => {
+    const preview = { loss_percent: 41, items: [
+      { effect_id: "effect_burn", name: "灼烧", layers: 10, loss_percent: 20 },
+      { effect_id: "effect_freeze", name: "冻结", layers: 4, loss_percent: 0, threshold_percent: 20 },
+      { effect_id: "effect_poison", name: "中毒", layers: 5, loss_percent: 15 },
+      { effect_id: "effect_leech_seed", name: "寄生", layers: 3, loss_percent: 6 },
+    ] };
+    const renderBar = (percent: number) => <HealthBar currentHpPercent={80} currentHpValue={400}
+      maxHp={500} preview={preview} attack={{ name: "花火", percent, uncertain: false }} />;
+    const { rerender } = render(renderBar(25));
+    const main = screen.getByRole("meter");
+    const effects = screen.getByRole("group", { name: "异常与寄生回血" });
+    expect(Array.from(main.children, e => (e as HTMLElement).style.width)).toEqual(["55%", "25%"]);
+    expect(main.getAttribute("aria-valuenow")).toBe("80");
+    expect(Array.from(effects.children, e => (e as HTMLElement).style.left)).toEqual(["0%", "20%", "40%", "55%"]);
+    expect(main.parentElement?.querySelector("span")?.style.left).toBe("55%");
+    expect(screen.getByText(/最低斩杀伤害/).textContent).toContain("19% · 95 HP");
+    rerender(renderBar(18));
+    expect(screen.getByText("预计剩余 21%")).toBeTruthy();
+    rerender(renderBar(19));
+    expect(screen.getByText("回合末斩杀")).toBeTruthy();
+    expect(screen.getByText(/命中后 61%/)).toBeTruthy();
+  });
+
+  it("最低斩杀伤害按整数 HP 向上找边界，资料不足时不报确定值", () => {
+    const frost = { effect_id: "effect_freeze", name: "冻结", layers: 4, loss_percent: 0, threshold_percent: 20 };
+    const preview = { loss_percent: 0, items: [frost] };
+    expect(minimumLethalDamage(100, preview, 499)?.hp).toBe(400);
+    expect(minimumLethalDamage(100, preview)?.percent).toBe(80);
+    expect(minimumLethalDamage(20, preview)?.percent).toBe(0);
+    expect(minimumLethalDamage(100, { ...preview, items: [{ ...frost, reason: "资料不足" }] })).toBeNull();
+  });
+
+  it("能量可归零，记录当前回合和目标，提交后刷新对局和时间线", async () => {
+    const client = new QueryClient();
+    const refresh = vi.spyOn(client, "invalidateQueries");
+    const save = vi.spyOn(api.battles, "createResourceEvent").mockResolvedValue({});
+    try {
+      render(<QueryClientProvider client={client}>
+        <EnergyEditor elf={{ ...enemy, energy: 8 }} battleId="battle" turn={3} disabled={false} />
+      </QueryClientProvider>);
+      fireEvent.click(screen.getByRole("button", { name: /调整能量/ }));
+      fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "0" } });
+      fireEvent.click(screen.getByRole("button", { name: "确定" }));
+      await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
+      expect(save).toHaveBeenCalledWith("battle", expect.objectContaining({
+        target_side: "enemy", target_elf_id: "enemy1", change_type: "manual_set", value: 0, turn_number: 3,
+      }));
+    } finally {
+      save.mockRestore();
+    }
+  });
+
   it("按整次行动的总伤害判断，恰好等于剩余血量也提示", () => {
     expect(damageDisplay(active, { current_hp_value: 60 }).knockout).toBe("estimated");
     expect(damageDisplay(active, { current_hp_value: 61 }).knockout).toBe("short");
@@ -68,7 +231,7 @@ describe("工作台伤害预览", () => {
     render(<SkillDamagePreview slot={slot} view={{ defender: enemy, refreshing: false, onSelect }}>
       技能描述
     </SkillDamagePreview>);
-    expect(screen.getByText("理论斩杀")).toBeTruthy();
+    expect(screen.getByText("直接斩杀")).toBeTruthy();
     expect(screen.getByText("30%")).toBeTruthy();
     expect(screen.getByText("60 HP")).toBeTruthy();
     expect(screen.queryByText("场下精灵")).toBeNull();

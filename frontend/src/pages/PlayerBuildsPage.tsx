@@ -10,6 +10,7 @@ import { EMPTY_TALENTS, STAT_KEYS, TalentGrid } from "@/components/battle/Talent
 import { bloodlines, type Bloodline, type ResonanceMagic } from "@/types/api";
 import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { ElfAbility } from "@/components/ElfAbility";
 import { AvatarImage } from "@/components/ui/avatar";
 import { SkillIcon } from "@/components/SkillIcon";
 import { ElementTypeChip } from "@/components/ElementTypeChip";
@@ -249,6 +250,7 @@ export function PlayerBuildsPage() {
                             {nature && <NatureModifiers nature={nature} />}
                           </span>
                         </div>
+                        <ElfAbility ability={build.ability} />
                         <div className="mt-1 text-xs text-muted-foreground">{compactId(build.build_id)}</div>
                       </div>
                     </div>
@@ -336,6 +338,7 @@ export function PlayerBuildsPage() {
                         onChange={(bloodline) => setForm({ ...form, bloodline })} />
                     </div>
                   </div>
+                  <ElfAbility ability={selectedElf.ability} />
                 </div>
               ) : selectedElfQuery.isError ? (
                 <Button type="button" variant="outline" onClick={() => selectedElfQuery.refetch()}>精灵资料读取失败，重试</Button>

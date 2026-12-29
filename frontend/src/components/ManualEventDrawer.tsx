@@ -1658,6 +1658,7 @@ function ResourceForm({ battleId, state, defaultSide, onDone }: { battleId: stri
   const [valueType, setValueType] = useState("value");
   const [value, setValue] = useState(1);
   const [afterValue, setAfterValue] = useState<number | "">("");
+  const settingEnergy = resourceType === "energy" && changeType === "manual_set";
   const targetElfId = targetSide === "self" ? state.battle.self_active_elf_id : state.battle.enemy_active_elf_id;
   const mutation = useMutation({ mutationFn: () => api.battles.createResourceEvent(battleId, {
     turn_number: state.battle.turn_number,
@@ -1665,9 +1666,9 @@ function ResourceForm({ battleId, state, defaultSide, onDone }: { battleId: stri
     change_type: changeType,
     target_side: targetSide,
     target_elf_id: targetElfId,
-    value_type: valueType,
+    value_type: resourceType === "energy" ? "value" : valueType,
     value,
-    after_value: afterValue === "" ? undefined : Number(afterValue),
+    after_value: settingEnergy || afterValue === "" ? undefined : Number(afterValue),
   }), onSuccess: onDone });
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); mutation.mutate(); }}>
@@ -1677,10 +1678,11 @@ function ResourceForm({ battleId, state, defaultSide, onDone }: { battleId: stri
         <div><label className="text-sm font-medium">变化类型</label><Select value={changeType} onChange={(e) => setChangeType(e.target.value)}><option value="gain">获得</option><option value="consume">消耗</option><option value="heal">治疗</option><option value="damage">扣除</option><option value="manual_set">手动设定</option></Select></div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div><label className="text-sm font-medium">数值类型</label><Select value={valueType} onChange={(e) => setValueType(e.target.value)}><option value="value">数值</option><option value="percent">百分比</option></Select></div>
-        <NumberField label="变化值" value={value} onChange={setValue} />
+        {resourceType !== "energy" && <div><label className="text-sm font-medium">数值类型</label><Select value={valueType} onChange={(e) => setValueType(e.target.value)}><option value="value">数值</option><option value="percent">百分比</option></Select></div>}
+        <NumberField label={settingEnergy ? "设定为多少能量" : "变化值"} value={value} onChange={setValue} />
       </div>
-      <NumberMaybeField label="变化后观测值（可空）" value={afterValue} onChange={setAfterValue} />
+      {!settingEnergy && <NumberMaybeField label="变化后观测值（可空）" value={afterValue} onChange={setAfterValue} />}
+      {mutation.error && <div role="alert" className="text-sm text-destructive">{mutation.error.message}</div>}
       <SubmitButton loading={mutation.isPending} />
     </form>
   );

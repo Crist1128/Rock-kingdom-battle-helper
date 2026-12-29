@@ -8,6 +8,7 @@
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.resonance import Bloodline
+from app.schemas.static import AbilityOut
 
 
 class IndividualTalentInput(BaseModel):
@@ -74,6 +75,7 @@ class PlayerElfBuildOut(BaseModel):
     build_name: str | None = None
     elf_id: str
     elf_name: str | None = None
+    ability: AbilityOut | None = Field(default=None, description="配置精灵的特性")
     avatar: str | None = None
     element_types_json: str | None = None
     nature_id: str

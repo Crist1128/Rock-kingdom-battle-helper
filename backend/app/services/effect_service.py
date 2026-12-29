@@ -18,6 +18,7 @@ from app.models.event import BattleEvent, EffectChangeEvent
 from app.models.static import EffectDefinition
 from app.schemas.effect import EffectApplyInput, EffectRemoveInput
 from app.services import weather_service
+from app.services.ailment_service import effective_definition
 from app.services.buff_service import CUTE, cute_increment, protected_buff, regress_leader
 from app.services.effect_operation_executor import EffectOperationExecutor
 from app.services.modifier_transfer import mirror_gain
@@ -173,6 +174,10 @@ class BattleEffectService:
         )
         if definition.effect_id == INDUCTION:
             weather_service.discharge(self.db, instance, battle_event, types)
+        if definition.effect_id == "effect_freeze":
+            from app.services.turn_settlement_service import TurnSettlementService
+
+            TurnSettlementService(self.db).check_freeze(battle_event, instance=instance)
         if definition.effect_id == CUTE and layers_after > (layers_before or 0):
             if change := regress_leader(self.db, instance, battle_event):
                 data = loads_json(battle_event.payload_json, {})
@@ -596,4 +601,4 @@ class BattleEffectService:
         definition = self.db.get(EffectDefinition, effect_id)
         if definition is None or definition.deleted_at is not None:
             raise LookupError(f"状态定义不存在：{effect_id}")
-        return definition
+        return effective_definition(definition)

@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-from app.battle_engine.mark_rules import group_skill
+from app.battle_engine.mark_rules import GroupSkill, group_skill
 from app.models.battle import Battle
 from app.models.event import BattleEvent
 from app.models.static import EffectDefinition
@@ -15,9 +15,10 @@ if TYPE_CHECKING:
 
 def complete(
     executor: "EffectOperationExecutor", event: BattleEvent, text: str, facts: dict,
+    *, kind: GroupSkill | None = None,
 ) -> list[dict]:
     """先冻结操作集合。转换奖励只计实际移除层数，不能使用请求移除量。"""
-    kind = group_skill(text)
+    kind = kind or group_skill(text)
     if not kind:
         return []
     battle = executor.db.get(Battle, event.battle_id)
@@ -118,6 +119,17 @@ def complete(
     )])
     removed = sum(row["cleared_layers"] for row in results[0].get("changed_effects", []))
     if removed:
+        if kind == "poison_buffs":
+            from app.services.ailment_service import opponent_immune
+
+            immune = opponent_immune(executor.db, event, facts, key)
+            if immune is not False:
+                results.append(dict(
+                    status="skipped" if immune else "unknown",
+                    reason="属性免疫" if immune else "目标中毒免疫未知",
+                    effect_id=key, operation="apply_effect", removed_layers=removed,
+                ))
+                return results
         reward = run(event, [dict(
             op_type="apply_effect", target=other.side, effect_id=key,
             layers=removed * (5 if kind == "burn_marks" else 1),
