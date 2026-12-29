@@ -57,6 +57,11 @@ it("双方只显示一个待选位，候选有头像，清空首发后自动递�
       await screen.findByLabelText(`${side}第 ${index + 1} 位`);
     }
     expect((await screen.findByText(new RegExp(side + " 2/6 · 首发 火神")))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "设为首发" }));
+    await screen.findByText(new RegExp(side + " 2/6 · 首发 水灵"));
+    expect(screen.getAllByText("当前首发")).toHaveLength(side === "己方" ? 1 : 2);
+    fireEvent.click(screen.getByRole("button", { name: "设为首发" }));
+    await screen.findByText(new RegExp(side + " 2/6 · 首发 火神"));
     fireEvent.click(screen.getAllByText("清空此槽")[side === "己方" ? 0 : 1]);
     await screen.findByText(new RegExp(side + " 1/6 · 首发 水灵"));
     expect(screen.queryByLabelText(`${side}第 3 位`)).toBeNull();

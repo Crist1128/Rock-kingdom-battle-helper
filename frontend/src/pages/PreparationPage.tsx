@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { Crown } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAppStore } from "@/store/useAppStore";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import { Select } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { AvatarImage } from "@/components/ui/avatar";
 import { BuildSearchSelect, ElfSearchSelect } from "@/components/EntitySearchSelect";
-import { compactId, elementTypeNames, parseElementTypes, phaseName } from "@/lib/utils";
+import { cn, compactId, elementTypeNames, parseElementTypes, phaseName } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
 import type {
   EnemyAvatarMatchedElfOut,
@@ -54,6 +55,13 @@ function leadText(slots: EnemySlot[], name?: string | null) {
 
 const isSelfSlotComplete = (slot: SelfSlot) => Boolean(slot.build_id && slot.elf_id);
 const isEnemySlotComplete = (slot: EnemySlot) => Boolean(slot.elf_id);
+
+function slotCardClass(active: boolean) {
+  return cn(
+    "space-y-2 rounded-xl border p-3 transition-colors motion-safe:animate-fade-in-up",
+    active ? "border-amber-500 bg-amber-400/10 ring-1 ring-amber-500" : "bg-raised/60",
+  );
+}
 
 // 保留预设与识别结果的原始位置，只开放一个空位。
 function visibleSlots<T extends EnemySlot>(slots: T[]) {
@@ -571,9 +579,15 @@ function PreparationForm({ battleId }: { battleId: string }) {
     <fieldset className="min-w-0 space-y-4" disabled={submitAndStartBattle.isPending}>
       <div className="sticky top-12 z-20 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 shadow-sm">
         <div className="flex-1 text-sm" aria-live="polite">
-          <div className="flex flex-wrap gap-x-5 font-medium">
-            <span>己方 {selfCount}/6 · {leadText(selfSlots, selfLeadName)}</span>
-            <span>敌方 {enemyCount}/6 · {leadText(enemySlots, enemyLead.data?.elf_name)}</span>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              {selfLead && <Crown aria-hidden className="h-4 w-4 fill-amber-400 text-amber-700 dark:text-amber-300" />}
+              己方 {selfCount}/6 · {leadText(selfSlots, selfLeadName)}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              {enemyLeadId && <Crown aria-hidden className="h-4 w-4 fill-amber-400 text-amber-700 dark:text-amber-300" />}
+              敌方 {enemyCount}/6 · {leadText(enemySlots, enemyLead.data?.elf_name)}
+            </span>
           </div>
           <div className={canSaveDraft ? "mt-1 text-xs text-muted-foreground" : "mt-1 text-xs text-warning"}>
             {!canSaveDraft ? "无法暂存阵容，请勿刷新或离开页面。" : selfCount + enemyCount ?
@@ -651,7 +665,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
                 setEditingSelf(null);
               };
               return (
-                <div key={index} className="space-y-2 rounded-xl border bg-raised/60 p-3 motion-safe:animate-fade-in-up">
+                <div key={index} className={slotCardClass(slot.active)}>
                   {filled && <>
                     <SlotActions index={index} active={slot.active} editing={editing}
                       onEdit={() => setEditingSelf(editing ? null : index)}
@@ -932,7 +946,7 @@ function PreparationForm({ battleId }: { battleId: string }) {
                 setEditingEnemy(null);
               };
               return (
-                <div key={index} className="space-y-2 rounded-xl border bg-raised/60 p-3 motion-safe:animate-fade-in-up">
+                <div key={index} className={slotCardClass(slot.active)}>
                   {filled && <>
                     <SlotActions index={index} active={slot.active} editing={editing}
                       onEdit={() => setEditingEnemy(editing ? null : index)}
@@ -1001,12 +1015,24 @@ function SlotActions({ index, active, editing, onEdit, onLead, onClear }: {
   onClear: () => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      <span className="mr-auto text-xs font-medium">第 {index + 1} 位</span>
-      {active ? <Badge>首发</Badge> :
-        <Button variant="outline" size="sm" onClick={onLead}>设为首发</Button>}
-      <Button variant="ghost" size="sm" onClick={onEdit}>{editing ? "取消更换" : "更换"}</Button>
-      <Button variant="ghost" size="sm" onClick={onClear}>清空此槽</Button>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex items-center gap-2">
+        <span className="text-xs font-medium">第 {index + 1} 位</span>
+        {active ? (
+          <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-400 px-3 text-sm font-bold text-amber-950 shadow-sm">
+            <Crown aria-hidden className="h-4 w-4 fill-current" />当前首发
+          </span>
+        ) : (
+          <Button variant="outline" size="sm" onClick={onLead}
+            className="h-9 gap-1.5 border-amber-500 bg-amber-400/10 text-sm font-semibold text-amber-900 hover:border-amber-500 hover:bg-amber-300 hover:text-amber-950 dark:text-amber-300 dark:hover:text-amber-950">
+            <Crown aria-hidden className="h-4 w-4" />设为首发
+          </Button>
+        )}
+      </div>
+      <div className="ml-auto flex items-center">
+        <Button variant="ghost" size="sm" className="px-2" onClick={onEdit}>{editing ? "取消更换" : "更换"}</Button>
+        <Button variant="ghost" size="sm" className="px-2" onClick={onClear}>清空此槽</Button>
+      </div>
     </div>
   );
 }
