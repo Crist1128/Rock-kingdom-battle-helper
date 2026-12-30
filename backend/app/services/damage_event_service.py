@@ -23,6 +23,7 @@ from app.battle_engine.completed_skill import (
 from app.calculation.attack_damage import merge_power_modifiers
 from app.calculation.damage_pipeline import calculate_formula
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
+from app.calculation.levels import vulnerability
 from app.calculation.rule_resolver import RuleResolver
 from app.calculation.switch_events import turn_switches
 from app.core.enums import BattleEventType, DamageDisplayType, EventSource
@@ -37,6 +38,7 @@ from app.services import mana_service, trait_service
 from app.services.action_link_service import damage_origin
 from app.services.battle_service import BattleService
 from app.services.effect_operation_executor import EffectOperationExecutor
+from app.services.entry_service import current_ability
 from app.services.estimate_service import EstimateService
 from app.services.snapshot_service import SnapshotService
 from app.services.turn_settlement_service import TurnSettlementService
@@ -331,6 +333,31 @@ class DamageEventService:
                 context.entry_attack_percent = bonus["attack_up"]
                 effective_payload["entry_damage_bonus"] = bonus
                 battle_event.payload_json = dumps_json(effective_payload)
+        if not origin and turn_number == battle.turn_number:
+            context.attacker_level = attacker_state.level if attacker_state else 60
+            context.defender_level = defender_state.level if defender_state else 60
+            if defender_state and formula_type in {"attack", "starfall"}:
+                context.level_vulnerability = vulnerability(
+                    current_ability(self.db, defender_state), defender_state.level,
+                )
+        if frozen.get("attacker_level"):
+            context.attacker_level = frozen["attacker_level"]
+            context.attacker_panel_stats = battle_service._panel_stats_from_json(
+                dumps_json(frozen.get("actor_panel", {}))
+            )
+            if frozen.get("defender_id") == payload.defender_elf_id:
+                context.defender_level = frozen.get("defender_level", 60)
+                context.level_vulnerability = Decimal(frozen.get("level_vulnerability", "1"))
+                context.defender_panel_stats = battle_service._panel_stats_from_json(
+                    dumps_json(frozen.get("defender_panel", {}))
+                )
+                panel = context.defender_panel_stats
+                context.defender_max_hp = panel.hp if panel else None
+        elif origin or turn_number != battle.turn_number:
+            if any(s and s.level != 60 for s in (attacker_state, defender_state)):
+                context.unknown_factors.append("历史等级缺失，无法复原当时面板")
+                payload = payload.model_copy(update={"sync_observation": False})
+                effective_payload["sync_observation"] = False
         # 首领化后仍以原 ID 关联事件，实际克制和本系按当时有效形态。
         if frozen.get("actor_elements"):
             context.attacker_element_types = frozen["actor_elements"]

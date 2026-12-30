@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.calculation.attack_damage import PVP_LEVEL_FACTOR, effective_power, stage_terms
+from app.calculation.attack_damage import effective_power, level_factor, stage_terms
 from app.calculation.formula_context import CalculationPlaceholderResult, DamageFormulaContext
 
 
@@ -45,6 +45,9 @@ class PowerLayer(BaseModel):
 
 class SettlementLayer(BaseModel):
     display_power: str = Field(description="含攻防状态、本系、克制及天气的显示威力")
+    attacker_level: int = Field(60, description="攻击方实际等级")
+    defender_level: int = Field(60, description="防御方实际等级")
+    level_vulnerability: str = Field("1", description="等级特性承伤倍率")
     level_factor: str = Field(description="等级系数分数")
     extra: str = Field(description="额外伤害倍率")
     reductions: list[str] = Field(description="逐项减伤比例")
@@ -110,7 +113,10 @@ def damage_layers(
             stage_terms=(str(terms[0]), str(terms[1])) if terms else None,
         ),
         settlement=SettlementLayer(
-            display_power=values["display_power"], level_factor=str(PVP_LEVEL_FACTOR),
+            display_power=values["display_power"],
+            level_factor=str(level_factor(context.attacker_level)),
+            attacker_level=context.attacker_level, defender_level=context.defender_level,
+            level_vulnerability=str(context.level_vulnerability),
             extra=values["unstable_multiplier"], reductions=values["damage_reductions"],
             reduction_product=values["reduction_product"], raw_single=values["raw_single_damage"],
             single=values["single_damage"], hits=values["hit_count"], total=values["total_damage"],

@@ -19,6 +19,7 @@ from app.schemas.battle import (
     BattleStateOut,
     EndTurnInput,
     EndTurnResult,
+    LevelChangeInput,
     LineupInput,
     LineupOut,
     RuntimeFormChangeInput,
@@ -153,6 +154,22 @@ def switch_elf(
     """切换当前上场精灵，并执行状态切换清除规则。"""
     try:
         return BattleService(db).switch_elf(battle_id, payload)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.patch("/{battle_id}/elves/{state_id}/level", response_model=BattleStateOut)
+def change_level(
+    battle_id: str,
+    state_id: str,
+    payload: LevelChangeInput,
+    db: Session = Depends(get_db),
+) -> BattleStateOut:
+    """修正任意一方本局实际等级，返回最新的速度与伤害预览。"""
+    try:
+        return BattleService(db).change_level(battle_id, state_id, payload.level)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:

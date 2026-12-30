@@ -15,6 +15,7 @@ from sqlalchemy import case, delete, literal_column, select
 from sqlalchemy.orm import Session
 
 from app.calculation.energy import recover_energy
+from app.calculation.levels import DRAGON, WISH
 from app.core.default_skills import DEFAULT_INITIAL_ENERGY
 from app.core.enums import BattleEventType, Side
 from app.db.base import utc_now
@@ -26,6 +27,8 @@ from app.services import slot_order_service
 from app.services.entry_service import valid_return_sources
 from app.services.estimate_service import EstimateService
 from app.services.event_dependency_service import EventDependencies
+from app.services.level_service import change as change_level
+from app.services.level_service import refresh_estimate
 from app.services.snapshot_service import SnapshotService
 from app.utils.json import dumps_json, loads_json
 
@@ -66,12 +69,12 @@ class EventReplayService:
             or not isinstance(data := loads_json(row.payload_json, {}), dict)
             or not data.get("induction_source") or data["induction_source"] in valid_ids
         ]
+        runtime_result = self._rebuild_runtime_state(battle, events)
         estimate_result = EstimateService(self.db).rebuild_battle_estimates_from_events(
             battle_id,
             from_event_id=event_id,
             commit=False,
         )
-        runtime_result = self._rebuild_runtime_state(battle, events)
 
         if commit:
             self.db.commit()
@@ -105,7 +108,7 @@ class EventReplayService:
         )
         state_by_key = {(state.side, state.elf_id): state for state in states}
         initial_active = self._initial_active_elf_ids(battle)
-        self._restore_panel_baseline(battle.battle_id, states)
+        levels = self._restore_panel_baseline(battle.battle_id, states)
         self._reset_runtime_states(battle, states, initial_active)
         skill_slots = list(
             self.db.scalars(
@@ -122,6 +125,7 @@ class EventReplayService:
         )
 
         event_ids = [event.event_id for event in events]
+        valid_ids = set(event_ids)
         sources = self._retire_event_snapshots(battle.battle_id, event_ids)
         resources_by_event_id: dict[str, list[ResourceChangeEvent]] = defaultdict(list)
         effect_changes_by_event_id: dict[str, list[EffectChangeEvent]] = defaultdict(list)
@@ -166,6 +170,26 @@ class EventReplayService:
             if self._apply_switch_event(battle, state_by_key, event):
                 switch_event_count += 1
             self._apply_panel_event(state_by_key, event)
+            for change in self._level_changes(event):
+                target = state_by_key.get((change["side"], change["elf_id"]))
+                if target and target.state_id == change["state_id"]:
+                    # 撤销三费出招不应一并撤销入场，只重算仍有效的增量。
+                    level = change["after"]
+                    if change["reason"] == WISH:
+                        sources = loads_json(event.payload_json, {})["wish_sources"]
+                        uses = sum(n for key, n in sources.items() if key in valid_ids)
+                        level = min(99, target.level + 2 * uses)
+                    elif change["reason"] == DRAGON:
+                        level = max(1, target.level - 10)
+                    if target.level != change["before"] or level != change["after"]:
+                        if level != target.level:
+                            change_level(self.db, target, level, change["reason"])
+                        continue
+                    target.level = change["after"]
+                    target.panel_stats_json = dumps_json(change["panel_after"])
+                    target.current_hp_value = change["hp_after"]
+                    target.current_hp_percent = change["percent_after"]
+                    target.is_defeated = change["defeated_after"]
             if event.event_type == BattleEventType.TURN_END.value:
                 replayed_turn_number = self._turn_number_after_event(event, replayed_turn_number)
             self._apply_turn_start_slot_order(skill_slot_by_id, event)
@@ -231,6 +255,10 @@ class EventReplayService:
             runtime_snapshot_id = snapshot.snapshot_id
             snapshot_rebuilt_count = 1
 
+        for state in states:
+            if state.state_id in levels:
+                refresh_estimate(self.db, state)
+        self.db.flush()
         battle.turn_number = replayed_turn_number
         active_effect_count = sum(
             1 for instance in effect_instances_by_id.values() if instance.is_active
@@ -350,23 +378,36 @@ class EventReplayService:
                 setattr(actor, field, dumps_json(original + extra))
             self.db.flush()
 
-    def _restore_panel_baseline(self, battle_id: str, states: list[BattleElfState]) -> None:
-        """包括已作废的首次变更，仅用其修改前快照还原基线。"""
-        events = self.db.scalars(
-            select(BattleEvent)
-            .where(
-                BattleEvent.battle_id == battle_id,
-                BattleEvent.event_type.in_([
-                    BattleEventType.RUNTIME_FORM_CHANGE.value,
-                    BattleEventType.SELF_BUILD_CHANGE.value,
-                ]),
-            )
-            .order_by(BattleEvent.turn_number, BattleEvent.action_order, BattleEvent.created_at)
-        )
+    @staticmethod
+    def _level_changes(event: BattleEvent) -> list[dict]:
+        if event.event_type not in {
+            BattleEventType.LEVEL_CHANGE, BattleEventType.TURN_END, BattleEventType.SWITCH_ELF,
+        }:
+            return []
+        payload = loads_json(event.payload_json, {})
+        return payload.get("level_changes", []) if isinstance(payload, dict) else []
+
+    def _restore_panel_baseline(self, battle_id: str, states: list[BattleElfState]) -> set[str]:
+        """包括已作废的首次变更。形态、培养和等级可在不同事件首次变化。"""
+        events = self._ordered_events(battle_id, include_invalid=True)
         state_by_id = {state.state_id: state for state in states}
         seen_state_ids: set[str] = set()
         reset_forms: set[str] = set()
+        first_panels = set()
+        levels = set()
         for event in events:
+            for change in self._level_changes(event):
+                key = change["state_id"]
+                if key in state_by_id and key not in levels:
+                    state_by_id[key].level = change["before"]
+                    levels.add(key)
+                    if key not in first_panels:
+                        state_by_id[key].panel_stats_json = dumps_json(change["panel_before"])
+                        first_panels.add(key)
+            if event.event_type not in {
+                BattleEventType.RUNTIME_FORM_CHANGE, BattleEventType.SELF_BUILD_CHANGE,
+            }:
+                continue
             payload = loads_json(event.payload_json, {}) or {}
             if not isinstance(payload, dict):
                 continue
@@ -396,7 +437,8 @@ class EventReplayService:
                         payload["individual_talent_distribution"]
                     )
             panel_before = payload.get("panel_before")
-            if isinstance(panel_before, dict):
+            if isinstance(panel_before, dict) and state_id not in first_panels:
+                first_panels.add(state_id)
                 state.panel_stats_json = dumps_json(panel_before)
             seen_state_ids.add(state.state_id)
         for state_id in reset_forms:
@@ -405,6 +447,7 @@ class EventReplayService:
             state.runtime_form_elf_name = None
             state.runtime_form_avatar = None
             state.runtime_form_reason = None
+        return levels
 
     def _initial_active_elf_ids(self, battle: Battle) -> dict[str, str | None]:
         snapshot = self.db.scalars(
@@ -910,6 +953,7 @@ class EventReplayService:
             BattleEventType.SELF_BUILD_CHANGE.value,
             BattleEventType.SKILL_SLOT_RUNTIME_CHANGE.value,
             "resource_change",
+            BattleEventType.LEVEL_CHANGE.value,
             BattleEventType.MANA_SET.value,
         }
 

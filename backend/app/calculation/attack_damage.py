@@ -11,7 +11,13 @@ from typing import Any
 
 from app.calculation.formula_context import CalculationPlaceholderResult, DamageFormulaContext
 
-PVP_LEVEL_FACTOR = Fraction(37, 41)
+
+def level_factor(level: int) -> Fraction:
+    """按出招等级计算，60 级恰好为 37/41。"""
+    return Fraction(level * 45 + 1000, 4100)
+
+
+PVP_LEVEL_FACTOR = level_factor(60)
 
 
 def as_decimal(value: Fraction) -> Decimal:
@@ -86,7 +92,8 @@ def attack_factor(context: DamageFormulaContext) -> Fraction:
             * Fraction(str(context.type_multiplier)) * Fraction(str(context.weather_multiplier))
         )
     return (
-        PVP_LEVEL_FACTOR * power * Fraction(str(context.unstable_multiplier))
+        level_factor(context.attacker_level) * power * Fraction(context.level_vulnerability)
+        * Fraction(str(context.unstable_multiplier))
         * prod(1 - Fraction(str(item)) for item in context.damage_reductions)
     )
 

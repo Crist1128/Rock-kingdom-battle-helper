@@ -455,6 +455,8 @@ export interface DamageCalculatorPanelInput {
 }
 
 export interface DamageCalculatorParticipantInput {
+  guard_peak?: number | null;
+  level?: number;
   elf_id: string;
   nature_id?: string | null;
   individual_talent_distribution?: DamageCalculatorTalentInput | null;
@@ -493,6 +495,8 @@ export interface DamageCalculatorCalculateInput {
 }
 
 export interface DamageCalculatorParticipantOut {
+  guard_peak?: number | null;
+  level?: number;
   elf_id: string;
   elf_name?: string | null;
   element_types: string[];
@@ -503,6 +507,8 @@ export interface DamageCalculatorParticipantOut {
 }
 
 export interface DamageCalculatorBattleOptionOut {
+  guard_peak?: number | null;
+  level?: number;
   side: Side;
   elf_id: string;
   elf_name: string;
@@ -573,6 +579,9 @@ export interface DamageLayers {
   } | null;
   settlement: {
     display_power: string;
+    attacker_level?: number;
+    defender_level?: number;
+    level_vulnerability?: string;
     level_factor: string;
     extra: string;
     reductions: string[];
@@ -668,6 +677,7 @@ export interface StarfallComboResultOut {
 
 
 export interface DamageCalculatorInferDefenderInput {
+  defender_level?: number;
   attacker: DamageCalculatorParticipantInput;
   defender_elf_id: string;
   skill_id: string;
@@ -720,6 +730,8 @@ export interface DamageCalculatorInferDefenderOut {
 }
 
 export interface DamageCalculatorInferAttackerInput {
+  attacker_level?: number;
+  attacker_guard_peak?: number | null;
   attacker_elf_id: string;
   defender: DamageCalculatorParticipantInput;
   skill_id: string;
@@ -818,6 +830,7 @@ export interface IndividualTalentInput {
 }
 
 export interface PlayerElfBuildCreate {
+  level?: number;
   elf_id: string;
   nature_id: string;
   bloodline?: Bloodline | null;
@@ -829,6 +842,7 @@ export interface PlayerElfBuildCreate {
 }
 
 export interface PlayerElfBuildOut {
+  level?: number;
   ability?: ElfAbilityInfo | null;
   build_id: string;
   build_name?: string | null;
@@ -1025,6 +1039,8 @@ export interface AilmentPreview {
 }
 
 export interface BattleElfStateDict {
+  pending_level_gain?: number;
+  level?: number;
   ability?: ElfAbilityInfo | null;
   ailment_preview?: AilmentPreview | null;
   leader_form_id?: string | null;

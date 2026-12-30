@@ -25,9 +25,10 @@ def revision(db: sqlite3.Connection) -> str:
 # 此处只覆盖按顺序追加私有字段的迁移，未知版本仍需精确匹配。
 _REVISIONS = (
     "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
-    "0013_resonance", "0014_lineup_order", "0015_player_build_bloodline",
+    "0013_resonance", "0014_lineup_order", "0015_player_build_bloodline", "0016_elf_level",
 )
 _ADDED_COLUMNS = {
+    "0016_elf_level": {"player_elf_build": ("level",), "battle_elf_state": ("level",)},
     "0012_self_build_source": {"battle_elf_state": ("source_build_id",)},
     "0013_resonance": {
         "battle": ("self_resonance", "enemy_resonance"),
@@ -141,6 +142,8 @@ def restore(db: sqlite3.Connection, path: Path) -> dict:
                 if k in expected_cols
                 else "0"
                 if table == "battle_elf_state" and k == "lineup_order"
+                else "60"
+                if k == "level"
                 else "NULL"
                 for k in cols
             )

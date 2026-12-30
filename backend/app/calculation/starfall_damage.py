@@ -4,7 +4,7 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Any
 
-from app.calculation.attack_damage import PVP_LEVEL_FACTOR, as_decimal
+from app.calculation.attack_damage import as_decimal, level_factor
 from app.calculation.formula_context import CalculationPlaceholderResult, DamageFormulaContext
 
 
@@ -57,7 +57,8 @@ class StarfallDamageCalculator:
                 context_id=context.damage_event_id,
             )
         exact = (
-            Fraction(offense) * PVP_LEVEL_FACTOR * starfall_power * Fraction(type_multiplier)
+            Fraction(offense) * level_factor(context.attacker_level)
+            * starfall_power * Fraction(type_multiplier) * Fraction(context.level_vulnerability)
             * Fraction(reduction_product) / Fraction(defense)
         )
         damage = max(0, exact // 1)
@@ -75,6 +76,10 @@ class StarfallDamageCalculator:
                 "effect_id": context.effect_id,
                 "layers": layers,
                 "starfall_power": starfall_power,
+                "attacker_level": context.attacker_level,
+                "defender_level": context.defender_level,
+                "level_factor": str(level_factor(context.attacker_level)),
+                "level_vulnerability": str(context.level_vulnerability),
                 "starfall_element_type": context.starfall_element_type,
                 "trigger_skill_id": context.trigger_skill_id,
                 "trigger_skill_category": self._trigger_category(context),

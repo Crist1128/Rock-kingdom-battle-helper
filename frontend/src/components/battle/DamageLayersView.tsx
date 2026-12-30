@@ -77,7 +77,10 @@ export function DamageLayersView({ layers, uses = 1, total }: {
       </Layer>
       <Layer title="结算层" color="text-success" value={(repeated ? total ?? "—" : s.total) + " HP"}>
         <div>攻防比 {attack.panel} ÷ {defense.panel}</div>
-        <div>× 等级系数 {s.level_factor}（60 级）</div>
+        <div>× 等级系数 {s.level_factor}（攻击方 {s.attacker_level ?? 60} 级 · 防御方 {s.defender_level ?? 60} 级）</div>
+        {Number(s.level_vulnerability ?? 1) > 1 && (
+          <div className="font-medium text-amber-600 dark:text-amber-400">× 等级特性承伤 {s.level_vulnerability}（低于 80 级）</div>
+        )}
         <div>× 显示威力 {fmt(s.display_power)}</div>
         {Number(s.extra) !== 1 && <div>额外伤害 ×{fmt(s.extra)}</div>}
         {s.reductions.length > 0 && <div>减伤 {s.reductions.map(r => Number((Number(r) * 100).toFixed(2)) + "%").join("、")} · 剩余 ×{fmt(s.reduction_product)}</div>}

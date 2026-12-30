@@ -6,6 +6,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Calculator, Crosshair, Shield, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import { CalculatorToolbar } from "@/components/CalculatorToolbar";
+import { canRebuildPanel, changeCalculatorLevel } from "@/lib/calculatorLevel";
+import { LevelField, initialLevel } from "@/components/LevelField";
 import { ElfAbility } from "@/components/ElfAbility";
 import { AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -45,6 +47,8 @@ type SideKey = "attacker" | "defender";
 type ModifierKey = keyof ModifierForm;
 
 interface ParticipantForm {
+  guard_peak?: number | null;
+  level: number;
   elf_id: string;
   elf_name?: string | null;
   avatar?: string | null;
@@ -53,6 +57,7 @@ interface ParticipantForm {
   talents: DamageCalculatorTalentInput;
   panel_stats: DamageCalculatorPanelInput | null;
   use_panel_stats: boolean;
+  imported_level?: number;
   imported_nature_id: string;
   imported_talents: DamageCalculatorTalentInput | null;
 }
@@ -118,6 +123,7 @@ const defaultModifiers: ModifierForm = {
 
 const emptyParticipant = (): ParticipantForm => ({
   elf_id: "",
+  level: 60,
   element_types: [],
   nature_id: "",
   talents: { ...emptyTalents },
@@ -189,6 +195,8 @@ function buildModifiers(form: ModifierForm, skillCategory?: string | null): Dama
 function participantPayload(form: ParticipantForm): DamageCalculatorParticipantInput {
   return {
     elf_id: form.elf_id,
+    level: form.level,
+    guard_peak: form.guard_peak,
     nature_id: form.nature_id || null,
     individual_talent_distribution: form.talents,
     panel_stats: form.use_panel_stats ? form.panel_stats : null,
@@ -200,6 +208,9 @@ function fillFromBattleOption(option: DamageCalculatorBattleOptionOut): Particip
   const importedTalents = { ...emptyTalents, ...(option.individual_talent_distribution ?? {}) };
   return {
     elf_id: option.elf_id,
+    level: option.level ?? 60,
+    imported_level: option.panel_stats ? option.level ?? 60 : undefined,
+    guard_peak: option.guard_peak,
     elf_name: option.elf_name,
     avatar: option.avatar,
     element_types: [],
@@ -208,7 +219,7 @@ function fillFromBattleOption(option: DamageCalculatorBattleOptionOut): Particip
     panel_stats: option.panel_stats ?? null,
     use_panel_stats: Boolean(option.panel_stats),
     imported_nature_id: importedNatureId,
-    imported_talents: importedTalents,
+    imported_talents: option.individual_talent_distribution ? importedTalents : null,
   };
 }
 
@@ -221,6 +232,11 @@ function fillFromElf(
   return {
     ...current,
     elf_id: elf.elf_id,
+    level: initialLevel(elf), guard_peak: null, imported_level: undefined,
+    panel_stats: null,
+    use_panel_stats: false,
+    imported_nature_id: "",
+    imported_talents: null,
     elf_name: elf.elf_name,
     avatar: elf.avatar,
     element_types: parseElementTypes(elf.element_types_json),
@@ -286,6 +302,7 @@ export function StarfallCalculatorPage() {
   const bootstrapQuery = useQuery({
     queryKey: ["damage-calculator", "starfall-bootstrap"],
     queryFn: () => api.damageCalculator.bootstrap(),
+    refetchOnMount: "always",
     retry: false,
   });
   const naturesQuery = useQuery({ queryKey: ["natures", "starfall-calculator"], queryFn: () => api.natures.list({ limit: 100 }) });
@@ -313,6 +330,9 @@ export function StarfallCalculatorPage() {
     [defender.element_types, defenderElf?.element_types_json],
   );
   const layers = clampInteger(starfallLayers, 0, 99);
+  useEffect(() => {
+    mutation.reset();
+  }, [attacker.elf_id, attacker.level, defender.elf_id, defender.level, mutation.reset]);
   const result = mutation.data;
   const resultPercent = Math.max(0, Math.min(100, result?.damage_percent ?? 0));
   const latestBattle = bootstrapQuery.data?.latest_battle ?? null;
@@ -359,7 +379,7 @@ export function StarfallCalculatorPage() {
   const setPanelValue = (side: SideKey, key: StatKey, rawValue: string) => {
     const parsed = Math.max(1, Math.floor(Number(rawValue) || 1));
     const setter = side === "attacker" ? setAttacker : setDefender;
-    setter((current) => ({ ...current, panel_stats: { ...(current.panel_stats ?? defaultPanel), [key]: parsed } }));
+    setter((current) => ({ ...current, imported_level: undefined, panel_stats: { ...(current.panel_stats ?? defaultPanel), [key]: parsed } }));
   };
   const updateTalent = (side: SideKey, key: StatKey, value: number) => {
     const setter = side === "attacker" ? setAttacker : setDefender;
@@ -373,7 +393,12 @@ export function StarfallCalculatorPage() {
   };
   const togglePanelStats = (side: SideKey, enabled: boolean) => {
     const setter = side === "attacker" ? setAttacker : setDefender;
-    setter((current) => ({ ...current, use_panel_stats: enabled, panel_stats: enabled ? current.panel_stats ?? { ...defaultPanel } : current.panel_stats }));
+    setter(current => ({
+      ...current,
+      use_panel_stats: enabled,
+      level: enabled && canRebuildPanel(current) ? current.imported_level! : current.level,
+      panel_stats: enabled ? current.panel_stats ?? { ...defaultPanel } : current.panel_stats,
+    }));
   };
   const updateModifier = (key: ModifierKey, value: string) => {
     setManualModifierFields((current) => ({ ...current, [key]: true }));
@@ -384,7 +409,7 @@ export function StarfallCalculatorPage() {
     if (!participant.elf_id) return `${label}：请选择精灵`;
     if (participant.use_panel_stats) return participant.panel_stats ? null : `${label}：请填写手动面板，或关闭“使用面板”`;
     if (!participant.nature_id) return `${label}：请选择性格`;
-    if (!hasAnyPositiveTalent(participant.talents)) return `${label}：请选择至少一项资质`;
+    if (!participant.imported_talents && !hasAnyPositiveTalent(participant.talents)) return `${label}：请选择至少一项资质`;
     return null;
   };
   const validationError = useMemo(() => {
@@ -467,7 +492,7 @@ export function StarfallCalculatorPage() {
         <Card>
           <CardHeader>
             <CardTitle>最近战斗快捷导入</CardTitle>
-            <CardDescription>导入后默认使用战斗面板；也可以关闭面板，改用性格和资质重新计算。</CardDescription>
+            <CardDescription>导入后调整等级会按已有性格和资质重算六维。重新勾选可恢复导入等级，手动编辑的面板保持固定。</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 lg:grid-cols-2">
             <BattleImportGroup
@@ -496,6 +521,7 @@ export function StarfallCalculatorPage() {
           title="我方精灵"
           icon={<Crosshair className="h-4 w-4 text-self" />}
           participant={attacker}
+          onLevelChange={level => setAttacker(prev => changeCalculatorLevel(prev, level))}
           elfDetail={attackerElf}
           natureOptions={natureOptions}
           onElfChange={(elf) => setAttacker((current) => fillFromElf(elf, current, natureOptions))}
@@ -509,6 +535,7 @@ export function StarfallCalculatorPage() {
           title="敌方精灵"
           icon={<Shield className="h-4 w-4 text-enemy" />}
           participant={defender}
+          onLevelChange={level => setDefender(prev => changeCalculatorLevel(prev, level))}
           elfDetail={defenderElf}
           natureOptions={natureOptions}
           onElfChange={(elf) => setDefender((current) => fillFromElf(elf, current, natureOptions))}
@@ -592,9 +619,9 @@ function BattleImportGroup({
         {options.length > 0 ? options.map((option) => (
           <div key={`${title}-${option.elf_id}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-card/60 p-2">
             <AvatarImage src={option.avatar} alt={option.elf_name} fallback={option.elf_name} className="h-8 w-8" />
-            <span className="min-w-28 flex-1 text-sm">{option.elf_name}</span>
+            <span className="min-w-28 flex-1 text-sm">{option.elf_name} · {option.level ?? 60} 级</span>
             {option.nature_name ? <Badge variant="secondary">{option.nature_name}</Badge> : null}
-            {option.panel_stats ? <Badge variant="outline">面板</Badge> : null}
+            {option.panel_stats ? <Badge variant="outline">{option.panel_source === "enemy_estimated_panel" ? "估算面板" : "面板"}</Badge> : null}
             <Button type="button" size="sm" variant="secondary" onClick={() => onDefaultImport(option)}>
               {defaultTargetLabel}
             </Button>
@@ -620,6 +647,7 @@ function ParticipantPanel({
   elfDetail,
   natureOptions,
   onElfChange,
+  onLevelChange,
   onNatureChange,
   onTalentChange,
   onPanelToggle,
@@ -631,6 +659,7 @@ function ParticipantPanel({
   participant: ParticipantForm;
   elfDetail?: ElfDefinitionOut | null;
   natureOptions: NatureDefinitionOut[];
+  onLevelChange: (level: number) => void;
   onElfChange: (elf: ElfDefinitionOut) => void;
   onNatureChange: (natureId: string) => void;
   onTalentChange: (key: StatKey, value: number) => void;
@@ -661,13 +690,14 @@ function ParticipantPanel({
             </div>
           </div>
           <ElfSearchSelect label="精灵" value={participant.elf_id} resultsMode="focus" onChange={(_, elf) => onElfChange(elf)} />
+          <LevelField value={participant.level} onChange={onLevelChange} fixedPanel={participant.use_panel_stats && !canRebuildPanel(participant)} />
           <ElfAbility ability={elfDetail?.ability} />
         </div>
 
         <div className="rounded-2xl border border-border/70 bg-raised/40 p-3">
           <label className="flex items-center justify-between gap-3 text-sm">
             <span>
-              <span className="font-medium">使用面板值</span>
+              <span className="font-medium">使用面板值{canRebuildPanel(participant) && `（导入时 ${participant.imported_level} 级）`}</span>
             </span>
             <input type="checkbox" checked={participant.use_panel_stats} onChange={(event) => onPanelToggle(event.target.checked)} className="h-4 w-4 accent-primary" />
           </label>
@@ -859,18 +889,14 @@ function ResultItem({ label, value }: { label: string; value: string }) {
 }
 
 function FormulaBlock({ title, data }: { title: string; data: Record<string, unknown> }) {
-  const rows = Object.entries(data).filter(([key]) => [
-    "display_power",
-    "single_damage",
-    "hit_count",
-    "total_damage",
-    "starfall_power",
-    "type_multiplier",
-    "reduction_product",
-    "final_damage",
-    "trigger_skill_element_type",
-    "trigger_skill_category",
-  ].includes(key));
+  const labels: Record<string, string> = {
+    display_power: "显示威力", single_damage: "单段伤害", hit_count: "段数", total_damage: "总伤害",
+    starfall_power: "星陨威力", type_multiplier: "克制", reduction_product: "减伤后倍率",
+    attacker_level: "攻击方等级", defender_level: "防御方等级", level_factor: "等级系数",
+    level_vulnerability: "等级特性承伤", final_damage: "最终伤害",
+    trigger_skill_element_type: "触发系别", trigger_skill_category: "触发类别",
+  };
+  const rows = Object.entries(data).filter(([key]) => Object.prototype.hasOwnProperty.call(labels, key));
   return (
     <div className="rounded-xl border border-border/60 bg-raised/40 p-3">
       <div className="mb-2 text-xs font-semibold text-muted-foreground">{title}</div>
@@ -878,7 +904,7 @@ function FormulaBlock({ title, data }: { title: string; data: Record<string, unk
         <div className="grid gap-2 sm:grid-cols-2">
           {rows.map(([key, value]) => (
             <div key={key} className="flex items-center justify-between gap-3 rounded-lg bg-background/50 px-2 py-1 text-xs">
-              <span className="text-muted-foreground">{key}</span>
+              <span className="text-muted-foreground">{labels[key]}</span>
               <span className="font-medium">{String(value)}</span>
             </div>
           ))}

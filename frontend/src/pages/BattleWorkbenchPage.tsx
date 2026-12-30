@@ -22,6 +22,7 @@ import { BattleEffectBar } from "@/components/battle/BattleEffectBar";
 import { SkillDamagePreview, type SkillView } from "@/components/battle/SkillDamagePreview";
 import { ElementTypeChip } from "@/components/ElementTypeChip";
 import { EnergyPips } from "@/components/EnergyPips";
+import { LevelEditor } from "@/components/battle/LevelEditor";
 import { EnergyEditor } from "@/components/battle/EnergyEditor";
 import { highlightedAttack, skillCost } from "@/components/battle/damageDisplay";
 import type { AttackPreview } from "@/components/battle/healthProjection";
@@ -1081,6 +1082,7 @@ function TeamRosterItem({
         </span>
       </summary>
       <div className="space-y-1 border-t p-1">
+        {!active && <LevelEditor key={`${elf.state_id}-${elf.level}`} elf={elf} disabled={disabled} />}
         <div className="text-[10px] text-muted-foreground"><EnergyPips compact value={elf.energy ?? 0} /></div>
         <div className="grid gap-1">
           {!active ? <Button disabled={disabled} className="h-7 px-1 text-xs" size="sm" variant="outline" onClick={onSwitch}>切换上场</Button> : null}
@@ -1635,6 +1637,7 @@ function ActiveSide({
                 <div className="text-xs text-muted-foreground">原始精灵：{originalName}</div>
               ) : null}
             </div>
+            <LevelEditor key={`${elf.state_id}-${elf.level}-${battle.turn_number}`} elf={elf} disabled={!view.canAct} />
             <EnergyEditor key={`${battleId}-${elf.state_id ?? elf.elf_id}-${battle.turn_number}-${elf.energy}`}
               battleId={battleId} elf={elf} turn={battle.turn_number} disabled={!view.canAct} />
           </div>

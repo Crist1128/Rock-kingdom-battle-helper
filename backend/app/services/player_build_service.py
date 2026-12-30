@@ -11,6 +11,7 @@ from uuid import uuid4
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.calculation.levels import initial_level
 from app.calculation.stat_calculator import (
     BaseTalentBlock,
     IndividualTalentDistribution,
@@ -70,7 +71,9 @@ class PlayerElfBuildService:
         individual = IndividualTalentDistribution(
             **payload.individual_talent_distribution.model_dump()
         )
+        level = payload.level or initial_level(elf.ability)
         final_stats = StatCalculator.calculate_panel_stats(
+            level=level,
             base=self._elf_to_base_talent_block(elf),
             individual=individual,
             nature=self._nature_to_rule(nature),
@@ -84,6 +87,7 @@ class PlayerElfBuildService:
             build_name=payload.build_name,
             elf_id=payload.elf_id,
             nature_id=payload.nature_id,
+            level=level,
             bloodline=payload.bloodline or self.default_bloodline(elf),
             individual_talent_distribution_json=dumps_json(individual),
             final_stats_json=dumps_json(final_stats),
@@ -139,7 +143,11 @@ class PlayerElfBuildService:
         individual = IndividualTalentDistribution(
             **payload.individual_talent_distribution.model_dump()
         )
+        level = payload.level or (
+            build.level if build.elf_id == elf.elf_id else initial_level(elf.ability)
+        )
         final_stats = StatCalculator.calculate_panel_stats(
+            level=level,
             base=self._elf_to_base_talent_block(elf),
             individual=individual,
             nature=self._nature_to_rule(nature),
@@ -150,6 +158,7 @@ class PlayerElfBuildService:
 
         build.elf_id = payload.elf_id
         build.nature_id = payload.nature_id
+        build.level = level
         build.bloodline = payload.bloodline or self.default_bloodline(elf)
         build.build_name = payload.build_name
         build.individual_talent_distribution_json = dumps_json(individual)
@@ -179,6 +188,7 @@ class PlayerElfBuildService:
             raise ValueError("原始精灵不存在或已停用")
         # 全局配置按原始精灵计算，不能带入局内退化形态和临时技能。
         panel = StatCalculator.calculate_panel_stats(
+            level=build.level,
             base=self._elf_to_base_talent_block(elf),
             individual=individual,
             nature=self._nature_to_rule(nature),
@@ -270,7 +280,7 @@ class PlayerElfBuildService:
             rule = self._nature_to_rule(nature)
         except (ValueError, TypeError):
             return saved
-        current = StatCalculator.calculate_panel_stats(base, individual, rule)
+        current = StatCalculator.calculate_panel_stats(base, individual, rule, build.level)
         if current.model_dump() != panel and StatCalculator.matches_legacy_panel(
             panel, base, individual, rule,
         ):
@@ -299,6 +309,7 @@ class PlayerElfBuildService:
             avatar=elf.avatar if elf is not None else None,
             element_types_json=elf.element_types_json if elf is not None else None,
             nature_id=build.nature_id,
+            level=build.level,
             bloodline=build.bloodline or self.default_bloodline(elf),
             individual_talent_distribution_json=build.individual_talent_distribution_json,
             final_stats_json=self.current_panel_json(build, elf),

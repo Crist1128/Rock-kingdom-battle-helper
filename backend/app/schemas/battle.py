@@ -186,6 +186,10 @@ class SwitchElfInput(BaseModel):
     notes: str | None = Field(default=None, description="备注")
 
 
+class LevelChangeInput(BaseModel):
+    level: int = Field(ge=1, le=99, description="局内实际等级，不修改配置")
+
+
 class SelfBuildChangeInput(BaseModel):
     """修正本局己方精灵的培养快照，使用玩家看到的资质数值。"""
 

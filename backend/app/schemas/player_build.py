@@ -44,6 +44,7 @@ class PlayerElfBuildCreate(BaseModel):
 
     elf_id: str = Field(..., description="精灵 ID")
     nature_id: str = Field(..., description="性格 ID")
+    level: int | None = Field(None, ge=1, le=99, description="配置等级")
     bloodline: Bloodline | None = Field(default=None, description="血脉，留空时默认精灵本系")
     individual_talent_distribution: IndividualTalentInput = Field(..., description="个体资质")
     skill_ids: list[str] = Field(default_factory=list, description="按槽位顺序排列的技能 ID")
@@ -79,6 +80,7 @@ class PlayerElfBuildOut(BaseModel):
     avatar: str | None = None
     element_types_json: str | None = None
     nature_id: str
+    level: int = Field(60, ge=1, le=99, description="配置等级")
     bloodline: Bloodline = Field(description="配置保存的血脉，缺省按图鉴本系解析")
     individual_talent_distribution_json: str
     final_stats_json: str | None = None

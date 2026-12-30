@@ -96,6 +96,7 @@ class BattleElfState(TimestampMixin, Base):
     elf_id: Mapped[str] = mapped_column(ForeignKey("elf_definition.elf_id"), nullable=False)
     elf_name: Mapped[str] = mapped_column(String, nullable=False)
     avatar: Mapped[str] = mapped_column(String, nullable=False)
+    level: Mapped[int] = mapped_column(Integer, default=60, server_default="60")
     bloodline: Mapped[str | None] = mapped_column(String)
     leader_form_id: Mapped[str | None] = mapped_column(String)
     runtime_form_elf_id: Mapped[str | None] = mapped_column(

@@ -12,6 +12,7 @@ from app.battle_engine.weather_rules import INDUCTION
 from app.calculation.damage_calculator import DamageCalculator
 from app.calculation.energy import recover_energy
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
+from app.calculation.levels import vulnerability
 from app.calculation.rule_resolver import RuleResolver
 from app.calculation.status_damage import freeze_limit
 from app.core.element_aliases import element_type_matches
@@ -79,6 +80,7 @@ class TurnSettlementService:
         self, context: DamageFormulaContext, target: BattleElfState, rule: dict,
     ) -> None:
         """实际结算与血条预览均按目标当前形态解析属性，显式指定系别优先。"""
+        context.defender_level = target.level
         if not rule.get("uses_type_effectiveness"):
             return
         types = rule.get("defender_element_types")
@@ -1120,6 +1122,8 @@ class TurnSettlementService:
             damage_event_id=damage_event_id,
             battle_event_id=battle_event_id,
             formula_type="starfall",
+            attacker_level=attacker.level, defender_level=defender.level,
+            level_vulnerability=vulnerability(current_ability(self.db, defender), defender.level),
             attacker_side=attacker.side,
             attacker_elf_id=attacker.elf_id,
             defender_side=defender.side,
@@ -2160,6 +2164,7 @@ class TurnSettlementService:
         """把自动结算伤害写入敌方实时面板估计。"""
         if target.side != "enemy":
             return None
+        payload = dict(payload, defender_level=target.level)
         observation = ObservationEventInput(
             battle_id=battle_id,
             enemy_elf_id=target.elf_id,

@@ -37,6 +37,7 @@ from app.calculation.damage_pipeline import calculate_formula
 from app.calculation.energy import recover_energy
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
 from app.calculation.hit_rule_resolver import HitRuleResolver
+from app.calculation.levels import DRAGON, WISH, initial_level, vulnerability
 from app.calculation.modifier_resolver import ModifierResolver
 from app.calculation.rule_resolver import RuleResolver
 from app.calculation.stat_calculator import (
@@ -91,6 +92,7 @@ from app.schemas.event import (
 from app.services import (
     formation_service,
     group_skill_service,
+    level_service,
     mana_service,
     modifier_transfer,
     resonance_service,
@@ -273,6 +275,7 @@ class BattleService:
                 returns.append(dict(side=side, status="returned", switch_event_id=switch.event_id,
                                     plan=plan))
         self.db.flush()
+        level_changes = []
         settlement_events = []
         trait_results = []
         end_turn_skill_runtime_results = []
@@ -288,6 +291,20 @@ class BattleService:
             )
             for state in active_states(self.db, battle).values():
                 for _ in range(count):
+                    if state.is_defeated:
+                        break
+                    if state.level > 1 and current_ability(self.db, state).get("name") == DRAGON:
+                        try:
+                            change = level_service.change(
+                                self.db, state, max(1, state.level - 10), DRAGON,
+                            )
+                        except ValueError as exc:
+                            trait_results.append(dict(status="unknown", reason=str(exc)))
+                            break
+                        level_changes.append(change)
+                        mana_service.record_defeat(self.db, event, state, False, hostile=False)
+                        if state.is_defeated:
+                            break
                     trait_results.extend(trait_service.trigger(self.db, event, state, "turn_end"))
                     self.db.flush()
         weather_ticks = TurnSettlementService(self.db).tick_weather(event)
@@ -308,6 +325,7 @@ class BattleService:
         transmission = self._apply_turn_start_transmission(battle, next_turn_number)
         event.payload_json = dumps_json({
             **loads_json(event.payload_json, {}), "scheduled_returns": returns,
+            "level_changes": level_changes,
             "weather_ticks": weather_ticks,
             "timed_effect_ticks": timed_effect_ticks,
             "expired_survival": expired_survival,
@@ -896,6 +914,17 @@ class BattleService:
         if switch_out_skill_runtime_results:
             event_payload["switch_out_skill_runtime_results"] = switch_out_skill_runtime_results
             event.payload_json = dumps_json(event_payload)
+        if battle.phase == BattlePhase.BATTLE and turn_number == battle.turn_number:
+            incoming = active_states(self.db, battle).get(payload.side)
+            if incoming and (sources := level_service.pending_wish(self.db, incoming)):
+                level = min(99, incoming.level + 2 * sum(sources.values()))
+                try:
+                    event_payload["level_changes"] = [
+                        level_service.change(self.db, incoming, level, WISH)
+                    ] if level != incoming.level else []
+                    event_payload["wish_sources"] = sources
+                except ValueError as exc:
+                    traits.append(dict(status="unknown", reason=str(exc)))
         switch_in_settlement_events = TurnSettlementService(self.db).settle_switch_in(
             battle=battle,
             turn_number=turn_number,
@@ -1363,6 +1392,24 @@ class BattleService:
                 )
         return results
 
+    def change_level(self, battle_id: str, state_id: str, level: int) -> BattleStateOut:
+        """双方均可校正本局等级，配置记录始终保持原样。"""
+        battle = self.require_battle(battle_id)
+        if battle.phase != BattlePhase.BATTLE.value:
+            raise ValueError("只能在战斗中修改等级")
+        if not 1 <= level <= 99:
+            raise ValueError("等级应在 1 至 99 之间")
+        state = self.db.get(BattleElfState, state_id)
+        if not state or state.deleted_at is not None or state.battle_id != battle_id:
+            raise LookupError("本局没有这只精灵")
+        if state.level == level:
+            return self.get_state(battle)
+        change = level_service.change(self.db, state, level, "manual")
+        return self._record_panel_change(
+            battle, state, BattleEventType.LEVEL_CHANGE, {"level_changes": [change]},
+            f"{state.elf_name} · {change['before']} → {level} 级",
+        )
+
     def change_self_build(
         self, battle_id: str, state_id: str, payload: SelfBuildChangeInput
     ) -> BattleStateOut:
@@ -1402,6 +1449,7 @@ class BattleService:
         elf = self._require_elf(self._effective_elf_id_for_state(state))
         before = loads_json(state.panel_stats_json, {}) or {}
         panel = StatCalculator.calculate_panel_stats(
+            level=state.level,
             base=self._elf_to_base_talent_block(elf),
             individual=individual,
             nature=self._nature_to_rule(nature),
@@ -1488,6 +1536,7 @@ class BattleService:
 
         nature, individual, source = self._runtime_form_build_inputs(state)
         panel_after = StatCalculator.calculate_panel_stats(
+            level=state.level,
             base=self._elf_to_base_talent_block(target_elf),
             individual=individual,
             nature=nature,
@@ -1561,6 +1610,11 @@ class BattleService:
         )
         self.db.add(event)
         self.db.flush()
+        if event_type == BattleEventType.LEVEL_CHANGE:
+            mana_service.record_defeat(
+                self.db, event, state, event_payload["level_changes"][0]["defeated_before"],
+                hostile=False,
+            )
         replacement = None
         if leader_activation:
             replacement = resonance_service.replace_first(self.db, state, event)
@@ -1834,6 +1888,9 @@ class BattleService:
             # 首领化后即使被萌化，仍使用首领特性。
             form = forms.get(state.leader_form_id or item["effective_elf_id"])
             item["ability"] = form.ability if form else None
+            if form and form.ability.get("name") == WISH:
+                uses = sum(level_service.pending_wish(self.db, state).values())
+                item["pending_level_gain"] = min(99 - state.level, 2 * uses)
             item["effective_elf_name"] = state.runtime_form_elf_name or state.elf_name
             item["effective_avatar"] = item["runtime_form_avatar"] or item["avatar"]
             item["effective_form_source"] = (
@@ -2459,12 +2516,12 @@ class BattleService:
             neutral_base_speed = self._assumed_speed_for_elf(
                 elf_definition,
                 nature_multiplier=Decimal("1.0"),
-                speed_individual=10,
+                speed_individual=10, level=target_state.level,
             )
             positive_base_speed = self._assumed_speed_for_elf(
                 elf_definition,
                 nature_multiplier=Decimal("1.2"),
-                speed_individual=10,
+                speed_individual=10, level=target_state.level,
             )
             rows.extend(
                 [
@@ -2546,11 +2603,12 @@ class BattleService:
         *,
         nature_multiplier: Decimal,
         speed_individual: int,
+        level: int = 60,
     ) -> int:
         return StatCalculator.calculate_non_hp(
             elf.base_speed_talent,
             speed_individual,
-            nature_multiplier,
+            nature_multiplier, level,
         )
 
     def _effect_definitions_for_instances(
@@ -2863,6 +2921,11 @@ class BattleService:
             BattleElfState.elf_id == context.attacker_elf_id,
             BattleElfState.deleted_at.is_(None),
         ))
+        context.attacker_level = actor.level if actor else 60
+        context.defender_level = target_state.level
+        context.level_vulnerability = vulnerability(
+            current_ability(self.db, target_state), target_state.level,
+        )
         context.rule_resolution_details["conditional_trait_stats"] = pair(
             self.db, battle, actor, target_state, snapshot_payload,
         )
@@ -3114,11 +3177,10 @@ class BattleService:
     ) -> dict:
         """独立伤害录入与工作台共享当时的首回合和迸发威力。"""
         timing = entry_timing(self.db, actor, event.turn_number, created=event.created_at)
-        frozen = {}
+        frozen = {"attacker_level": actor.level}
         if actor.leader_form_id:
             form = self.db.get(ElfDefinition, self._effective_elf_id_for_state(actor))
             frozen["actor_elements"] = self._element_types_from_definition(form)
-            frozen["actor_panel"] = loads_json(actor.panel_stats_json, {})
         if skill.skill_id.startswith((resonance_service.TEAM, resonance_service.SLOT)):
             category = resonance_service.wish_category(
                 self, actor, self._active_effect_snapshot_payload(event.battle_id)
@@ -3191,6 +3253,15 @@ class BattleService:
             )),
             BattleElfState.deleted_at.is_(None),
         ))
+        frozen["actor_panel"] = loads_json(actor.panel_stats_json, {})
+        if opponent:
+            frozen.update(
+                defender_id=opponent.elf_id, defender_level=opponent.level,
+                defender_panel=loads_json(opponent.panel_stats_json, {}),
+                level_vulnerability=str(vulnerability(
+                    current_ability(self.db, opponent), opponent.level,
+                )),
+            )
         frozen["conditional_trait_stats"] = pair(
             self.db, battle, actor, opponent,
             self._active_effect_snapshot_payload(battle.battle_id),
@@ -4203,6 +4274,8 @@ class BattleService:
 
     def create_event(self, battle_id: str, payload: BattleEventCreate) -> BattleEvent:
         """创建通用战斗事件。"""
+        if payload.event_type == BattleEventType.LEVEL_CHANGE.value:
+            raise ValueError("请通过等级接口调整本局等级")
         if payload.event_type == BattleEventType.SELF_BUILD_CHANGE.value:
             raise ValueError("请通过本局培养接口调整性格与资质")
         self.require_battle(battle_id)
@@ -4264,6 +4337,8 @@ class BattleService:
         event_payload.pop("self_leave_battlefield", None)
         event_payload.pop("mirror_power_results", None)
         event_payload.pop("slot_order_changes", None)
+        for key in ("level_changes", "wish_uses", "wish_sources"):
+            event_payload.pop(key, None)
         event_payload.pop("entry_damage_bonus", None)
         event.payload_json = dumps_json(event_payload)
         if event.event_type == BattleEventType.EFFECT_TRIGGER and (
@@ -4443,6 +4518,8 @@ class BattleService:
         if not actor or actor.elf_id != event.actor_elf_id:
             return
         skill = self.db.get(SkillDefinition, event.skill_id)
+        if runtime.get("unit_energy_cost") == 3:
+            payload["wish_uses"] = runtime["effective_use_count"]
         payload["completed_use"] = dict(
             element=skill.element_type, count=runtime["effective_use_count"],
         )
@@ -6734,6 +6811,7 @@ class BattleService:
             elf_id=item.elf_id,
             elf_name=elf.elf_name,
             avatar=elf.avatar,
+            level=build.level,
             source_build_id=build.build_id,
             bloodline=build.bloodline or PlayerElfBuildService.default_bloodline(elf),
             nature_id=build.nature_id,
@@ -6767,6 +6845,7 @@ class BattleService:
             elf_id=item.elf_id,
             elf_name=elf.elf_name,
             avatar=elf.avatar,
+            level=initial_level(elf.ability),
             nature_id=None,
             individual_talent_distribution_json=None,
             panel_stats_json=dumps_json(

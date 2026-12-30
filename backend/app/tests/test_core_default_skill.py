@@ -5338,3 +5338,127 @@ def test_power_preview_retains_dynamic_rule_multiplier(session_factory):
         assert slot["power_preview"]["multipliers"]["skill_power"] == "1.5"
         layers = slot["damage_preview"]["current_target"]["damage_layers"]
         assert float(layers["power"]["effective"]) == 1.5 * skill.base_power
+
+
+def _level_match(db: Session):
+    from app.schemas.player_build import PlayerElfBuildCreate
+    from app.services.player_build_service import PlayerElfBuildService
+
+    _seed_static_rules(db)
+    ensure_core_skills(db)
+    db.flush()
+    for side, name in (("self", "恶龙的奢望"), ("enemy", "圣龙的心愿")):
+        db.get(ElfDefinition, f"elf_{side}").forms_json = dumps_json({"ability": {"name": name}})
+    db.get(SkillDefinition, "skill_attack").base_energy_cost = 3
+    db.add(NatureDefinition(
+        nature_id="auto", nature_name="测试", positive_stat="physical_attack",
+        negative_stat="magic_attack", positive_multiplier=1, neutral_multiplier=1,
+        negative_multiplier=1,
+    ))
+    db.add(Battle(battle_id="levels", phase="preparation", turn_number=0))
+    db.commit()
+    builds = PlayerElfBuildService(db)
+    saved = builds.create_build(PlayerElfBuildCreate(
+        elf_id="elf_self", nature_id="nature_test", skill_ids=["skill_attack"],
+        individual_talent_distribution={},
+    ))
+    assert builds.get_build(saved.build_id).level == 99
+    service = BattleService(db)
+    service.setup_lineup("levels", LineupInput(elves=[
+        dict(side="self", elf_id="elf_self", build_id=saved.build_id, is_active_elf=True),
+        dict(side="enemy", elf_id="elf_enemy", is_active_elf=True),
+    ]))
+    service.start_battle("levels")
+    states = {s.side: s for s in db.scalars(select(BattleElfState))}
+    return service, states["self"], states["enemy"]
+
+
+def test_level_changes_and_replay(session_factory: sessionmaker[Session]) -> None:
+    """配置实际等级、换级保持已损血量、临界承伤、自动降级、回放与力竭。"""
+    from app.services.mana_service import points
+
+    with session_factory() as db:
+        service, own, enemy = _level_match(db)
+        assert (own.level, enemy.level) == (99, 60)
+        assert own.current_hp_value == 457
+        own.current_hp_value -= 25
+        own.current_hp_percent = own.current_hp_value * 100 / 457
+        state = service.change_level("levels", own.state_id, 89)
+        assert own.current_hp_value == 427 - 25
+        assert db.get(PlayerElfBuild, own.source_build_id).level == 99
+        attack = next(s for s in state.skill_slots if s["skill_id"] == "skill_attack")
+        result = attack["damage_preview"]["current_target"]["damage_layers"]["settlement"]
+        assert result["attacker_level"] == 89
+        assert result["level_vulnerability"] == "1.3"
+        updated = service.change_level("levels", enemy.state_id, 80)
+        attack = next(s for s in updated.skill_slots if s["skill_id"] == "skill_attack")
+        result = attack["damage_preview"]["current_target"]["damage_layers"]["settlement"]
+        assert result["defender_level"] == 80 and result["level_vulnerability"] == "1"
+        service.end_turn("levels", EndTurnInput())
+        assert own.level == 79 and own.current_hp_value == 397 - 25
+        last = db.scalar(select(BattleEvent).where(BattleEvent.event_type == "turn_end"))
+        service.replay_from_event("levels", last.event_id)
+        assert own.level == 79 and own.current_hp_value == 397 - 25 and enemy.level == 80
+        own.current_hp_value = 10
+        service.end_turn("levels", EndTurnInput())
+        assert own.is_defeated and own.current_hp_value == 0
+        assert points(db, "levels")["self"] == 3
+
+
+def test_level_wish_delayed_once(session_factory: sessionmaker[Session]) -> None:
+    with session_factory() as db:
+        service, own, _ = _level_match(db)
+        db.get(ElfDefinition, own.elf_id).forms_json = dumps_json(
+            {"ability": {"name": "圣龙的心愿"}}
+        )
+        db.commit()
+        service.change_level("levels", own.state_id, 60)
+        service.create_event("levels", BattleEventCreate(
+            event_type="skill_use", turn_number=1, actor_side="self", actor_elf_id=own.elf_id,
+            target_side="enemy", target_elf_id="elf_enemy", skill_id="skill_attack",
+            skill_confirmed=True,
+        ))
+        assert own.level == 60
+        state = service.get_state(db.get(Battle, "levels"))
+        assert next(s for s in state.elves if s["side"] == "self")["pending_level_gain"] == 2
+        service.end_turn("levels", EndTurnInput())
+        service.switch_elf("levels", SwitchElfInput(side="self", elf_id=own.elf_id))
+        assert own.level == 62
+        service.end_turn("levels", EndTurnInput())
+        service.switch_elf("levels", SwitchElfInput(side="self", elf_id=own.elf_id))
+        assert own.level == 62
+        source = db.scalar(select(BattleEvent).where(BattleEvent.event_type == "skill_use"))
+        source.is_voided = True
+        db.commit()
+        service.replay_from_event("levels", source.event_id)
+        assert own.level == 60
+
+
+def test_level_guard_bonus_survives_drop(session_factory: sessionmaker[Session]) -> None:
+    from app.services.standalone_damage_service import StandaloneDamageService
+
+    with session_factory() as db:
+        service, own, enemy = _level_match(db)
+        service.change_level("levels", own.state_id, 80)
+        db.get(ElfDefinition, own.elf_id).forms_json = dumps_json(
+            {"ability": {"name": "圣龙的守护"}}
+        )
+        db.commit()
+        after = service.change_level("levels", own.state_id, 79)
+        attack = next(s for s in after.skill_slots if s["skill_id"] == "skill_attack")
+        result = attack["damage_preview"]["current_target"]["damage_layers"]
+        assert {"name": "圣龙的守护", "value": "1"} in result["attack"]["sources"]
+        latest = StandaloneDamageService(db).bootstrap().latest_battle
+        assert latest.self_lineup[0].level == 79
+        assert latest.self_lineup[0].guard_peak == 80
+        assert latest.enemy_lineup[0].level == enemy.level
+        assert latest.enemy_lineup[0].panel_source == "enemy_estimated_panel"
+        from app.schemas.damage_calculator import DamageCalculatorCalculateInput
+
+        imported = StandaloneDamageService(db).calculate(DamageCalculatorCalculateInput(
+            attacker=latest.self_lineup[0].model_dump(),
+            defender=latest.enemy_lineup[0].model_dump(),
+            skill_id="skill_attack",
+        ))
+        assert imported.damage_layers.power.stage == "2"
+        assert imported.damage_layers.settlement.total == result["settlement"]["total"]

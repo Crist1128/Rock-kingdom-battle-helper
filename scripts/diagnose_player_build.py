@@ -144,6 +144,10 @@ def diagnose(*, fix_readonly: bool = False) -> int:
                     if "bloodline" not in columns:
                         print("请重启后端完成血脉字段迁移，再重新自检。不要手工修改迁移版本。")
                         return 1
+                    runtime = {r[1] for r in copy.execute("PRAGMA table_info(battle_elf_state)")}
+                    if "level" not in columns or "level" not in runtime:
+                        print("配置或战斗等级字段缺失，请重启后端完成迁移后再自检。")
+                        return 1
                     stage = "读取图鉴和性格"
                     elf = copy.execute(
                         "SELECT elf_id FROM elf_definition WHERE deleted_at IS NULL LIMIT 1"

@@ -36,6 +36,9 @@ class DamageFormulaContext(BaseModel):
 
     # 事件追踪字段。为兼容旧调用，除 battle_id 外均允许为空。
     battle_id: str
+    attacker_level: int = Field(60, ge=1, le=99, description="出招时攻击方实际等级")
+    defender_level: int = Field(60, ge=1, le=99, description="受击时防御方实际等级")
+    level_vulnerability: Decimal = Field(Decimal(1), description="等级特性承伤倍率")
     damage_event_id: str | None = None
     battle_event_id: str | None = None
     snapshot_id: str | None = None

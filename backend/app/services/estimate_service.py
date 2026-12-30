@@ -83,7 +83,7 @@ class EstimateService:
         if existing is not None:
             return existing
 
-        auto_default = self._build_auto_default_config(state.elf_id)
+        auto_default = self._build_auto_default_config(state.elf_id, state.level or 60)
         estimate = EnemyPanelEstimate(
             estimate_id=f"enemy_panel_estimate_{uuid4().hex}",
             battle_id=battle_id,
@@ -134,12 +134,15 @@ class EstimateService:
         """保存玩家选择的默认配置，并用它计算当前展示面板。"""
         estimate = self._require_estimate(battle_id, elf_id)
         elf = self._require_elf(elf_id)
+        state = self.db.get(BattleElfState, estimate.battle_elf_state_id)
+        level = state.level if state else 60
         nature = self._require_nature(payload.nature_id)
 
         individual = IndividualTalentDistribution(
             **payload.individual_talent_distribution.model_dump()
         )
         panel = StatCalculator.calculate_panel_stats(
+            level=level,
             base=self._elf_to_base_talent_block(elf),
             individual=individual,
             nature=self._nature_to_rule(nature),
@@ -175,13 +178,10 @@ class EstimateService:
         estimate.default_panel_json = dumps_json(panel)
         estimate.estimated_panel_json = dumps_json(panel)
         # 推算仍以原图鉴为基准，局内已变形的对手另按有效形态重算展示面板。
-        state = self.db.scalar(select(BattleElfState).where(
-            BattleElfState.battle_id == battle_id, BattleElfState.side == Side.ENEMY.value,
-            BattleElfState.elf_id == elf_id, BattleElfState.deleted_at.is_(None),
-        ))
-        if state and state.leader_form_id:
+        if state and (state.leader_form_id or state.runtime_form_elf_id):
             effective = self._require_elf(state.runtime_form_elf_id or elf_id)
             runtime = StatCalculator.calculate_panel_stats(
+                level=level,
                 base=self._elf_to_base_talent_block(effective),
                 individual=individual, nature=self._nature_to_rule(nature),
             )
@@ -351,6 +351,13 @@ class EstimateService:
             payload=payload,
             observed_value=getattr(observation, "observed_value", None),
         )
+        role = payload.get("enemy_role")
+        if role in {"attacker", "defender"}:
+            state = self.db.get(BattleElfState, estimate.battle_elf_state_id)
+            if state and state.level != payload.get(f"{role}_level", 60):
+                inferred_stats = {}
+                constraint_delta["affected_stats"] = []
+                reverse_unknowns.append("历史等级不同，保留证据但不收窄当前面板")
         if inferred_stats:
             constraint_delta["status"] = "formula_constraint_derived"
             constraint_delta["derived_by"] = "minimal_attack_formula_reverse_v1"
@@ -605,6 +612,7 @@ class EstimateService:
     def _build_auto_default_config(
         self,
         elf_id: str,
+        level: int = 60,
     ) -> tuple[dict[str, Any], dict[str, Any]] | None:
         """按已确认的敌方默认配置文档生成未知面板的默认展示配置。"""
         elf = self.db.get(ElfDefinition, elf_id)
@@ -618,6 +626,7 @@ class EstimateService:
 
         individual = IndividualTalentDistribution(**rule["talents"])
         panel = StatCalculator.calculate_panel_stats(
+            level=level,
             base=self._elf_to_base_talent_block(elf),
             individual=individual,
             nature=self._nature_to_rule(nature),
@@ -797,6 +806,7 @@ class EstimateService:
         self,
         elf: ElfDefinition,
         stat_constraints: dict[str, Any],
+        level: int = 60,
     ) -> tuple[dict[str, Any], dict[str, Any]] | None:
         base_rule = self._heuristic_default_config_rule_for_elf(elf)
         talents = self._recommended_talents_for_elf(elf) or base_rule["talents"]
@@ -808,6 +818,7 @@ class EstimateService:
                 continue
             individual = IndividualTalentDistribution(**talents)
             panel = StatCalculator.calculate_panel_stats(
+                level=level,
                 base=self._elf_to_base_talent_block(elf),
                 individual=individual,
                 nature=self._nature_to_rule(nature),
@@ -1749,6 +1760,8 @@ class EstimateService:
         try:
             context = DamageFormulaContext(
                 battle_id="observation",
+                attacker_level=payload.get("attacker_level", 60),
+                level_vulnerability=payload.get("level_vulnerability", 1),
                 **{key: Decimal(str(payload[key])) for key in fields
                    if payload.get(key) is not None},
                 damage_reductions=[Decimal(str(item))
@@ -2005,6 +2018,9 @@ class EstimateService:
         factor = cls._attack_formula_factor(payload)
         reduction_items = cls._damage_reduction_summary(payload)
         return {
+            "attacker_level": payload.get("attacker_level", 60),
+            "defender_level": payload.get("defender_level", 60),
+            "level_vulnerability": cls._string_decimal(payload.get("level_vulnerability"), "1"),
             "base_power": cls._string_decimal(payload.get("base_power")),
             "display_power": cls._string_decimal(payload.get("display_power")),
             "response_multiplier": cls._string_decimal(payload.get("response_multiplier"), "1"),
@@ -2232,18 +2248,20 @@ class EstimateService:
             )
             return
 
+        state = self.db.get(BattleElfState, estimate.battle_elf_state_id)
+        level = state.level if state else 60
         preferred_stat = self._preferred_repair_stat(inferred_stats)
         elf = self.db.get(ElfDefinition, estimate.elf_id)
         replacement = (
-            self._build_recommended_default_config_for_constraints(elf, stat_constraints)
+            self._build_recommended_default_config_for_constraints(elf, stat_constraints, level)
             if elf is not None and elf.deleted_at is None
             else None
         )
         if replacement is None:
             replacement = (
-                self._build_repair_default_config(estimate.elf_id, preferred_stat)
+                self._build_repair_default_config(estimate.elf_id, preferred_stat, level)
                 if preferred_stat is not None
-                else self._build_auto_default_config(estimate.elf_id)
+                else self._build_auto_default_config(estimate.elf_id, level)
             )
         if replacement is None:
             existing_unknowns = loads_json(estimate.unknown_factors_json, []) or []
@@ -2293,6 +2311,7 @@ class EstimateService:
         self,
         elf_id: str,
         preferred_stat: str,
+        level: int = 60,
     ) -> tuple[dict[str, Any], dict[str, Any]] | None:
         elf = self.db.get(ElfDefinition, elf_id)
         if elf is None or elf.deleted_at is not None:
@@ -2336,6 +2355,7 @@ class EstimateService:
 
         individual = IndividualTalentDistribution(**talents)
         panel = StatCalculator.calculate_panel_stats(
+            level=level,
             base=self._elf_to_base_talent_block(elf),
             individual=individual,
             nature=self._nature_to_rule(nature),

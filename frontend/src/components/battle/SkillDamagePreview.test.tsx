@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EnergyPips } from "@/components/EnergyPips";
 import { HealthBar } from "@/components/HealthBar";
 import { api } from "@/lib/api";
+import { LevelEditor } from "./LevelEditor";
 import { EnergyEditor } from "./EnergyEditor";
 import { minimumLethalDamage, projectHealth } from "./healthProjection";
 import type { BattleElfStateDict, BattleSkillSlotDict, SkillDamageTargetPreview } from "@/types/api";
@@ -211,6 +212,27 @@ describe("工作台伤害预览", () => {
     expect(minimumLethalDamage(100, preview)?.percent).toBe(80);
     expect(minimumLethalDamage(20, preview)?.percent).toBe(0);
     expect(minimumLethalDamage(100, { ...preview, items: [{ ...frost, reason: "资料不足" }] })).toBeNull();
+  });
+
+  it("可以校正敌方本局等级，禁止超出 1 至 99", async () => {
+    const client = new QueryClient();
+    const save = vi.spyOn(api.battles, "changeLevel").mockRejectedValue(new Error("测试错误"));
+    try {
+      render(<QueryClientProvider client={client}>
+        <LevelEditor elf={{ ...enemy, battle_id: "b", state_id: "e", level: 89 }} disabled={false} />
+      </QueryClientProvider>);
+      fireEvent.click(screen.getByRole("button", { name: /调整等级，当前 89 级/ }));
+      const input = screen.getByRole("spinbutton");
+      fireEvent.change(input, { target: { value: "100" } });
+      fireEvent.click(screen.getByRole("button", { name: "确定" }));
+      expect(save).not.toHaveBeenCalled();
+      fireEvent.change(input, { target: { value: "79" } });
+      fireEvent.click(screen.getByRole("button", { name: "确定" }));
+      await screen.findByRole("alert");
+      expect(save).toHaveBeenCalledWith("b", "e", 79);
+    } finally {
+      save.mockRestore();
+    }
   });
 
   it("能量可归零，记录当前回合和目标，提交后刷新对局和时间线", async () => {

@@ -7,7 +7,7 @@
 - 取整规则处理
 
 计算规则基于需求文档中的 PVP 简化公式：
-- 等级固定 60
+- 等级默认 60
 - 生命成长值 100，非生命成长值 50
 - 生命属性基础段四舍五入，性格修正后再四舍五入，最后加 100
 - 非生命属性基础段四舍五入，性格修正后再四舍五入，最后加 50
@@ -139,7 +139,7 @@ class StatCalculator:
     PVP 面板属性计算器。
 
     根据种族资质、个体资质和性格计算最终面板属性。
-    使用 PVP 简化公式，等级固定 60，成长值固定（生命 100，非生命 50）。
+    使用 PVP 简化公式，等级默认 60，成长值固定（生命 100，非生命 50）。
 
     说明：玩家录入的是展示个体资质；PVP 公式中的有效个体资质按展示值 * 6 带入。
     面板取整采用分段 ROUND_HALF_UP，避免 Python round 的 bankers rounding。
@@ -154,6 +154,7 @@ class StatCalculator:
         base: BaseTalentBlock,
         individual: IndividualTalentDistribution,
         nature: NatureRule,
+        level: int = 60,
     ) -> PanelStats:
         """
         计算完整六维面板属性。
@@ -171,31 +172,37 @@ class StatCalculator:
                 base.hp,
                 individual.hp,
                 nature.multiplier_for(StatKey.HP),
+                level,
             ),
             physical_attack=StatCalculator.calculate_non_hp(
                 base.physical_attack,
                 individual.physical_attack,
                 nature.multiplier_for(StatKey.PHYSICAL_ATTACK),
+                level,
             ),
             physical_defense=StatCalculator.calculate_non_hp(
                 base.physical_defense,
                 individual.physical_defense,
                 nature.multiplier_for(StatKey.PHYSICAL_DEFENSE),
+                level,
             ),
             magic_attack=StatCalculator.calculate_non_hp(
                 base.magic_attack,
                 individual.magic_attack,
                 nature.multiplier_for(StatKey.MAGIC_ATTACK),
+                level,
             ),
             magic_defense=StatCalculator.calculate_non_hp(
                 base.magic_defense,
                 individual.magic_defense,
                 nature.multiplier_for(StatKey.MAGIC_DEFENSE),
+                level,
             ),
             speed=StatCalculator.calculate_non_hp(
                 base.speed,
                 individual.speed,
                 nature.multiplier_for(StatKey.SPEED),
+                level,
             ),
         )
 
@@ -219,17 +226,19 @@ class StatCalculator:
         return True
 
     @staticmethod
-    def _base_stat(base: int, talent: int, *, hp: bool) -> int:
-        """60 级基础段逐步保留单精度。先除后乘，避免 core=210 的半点偏差。"""
+    def _base_stat(base: int, talent: int, *, hp: bool, level: int) -> int:
+        """基础段逐步保留单精度。先除后乘，避免 core=210 的半点偏差。"""
         core = 2 * base + int(StatCalculator.effective_individual_talent(talent))
         ratio = c_float(core / (100 if hp else 200)).value
-        scaled = c_float(ratio * (85 if hp else 110)).value
-        return floor(c_float(scaled + (70 if hp else 10)).value + 0.5)
+        scaled = c_float(ratio * (level + (25 if hp else 50))).value
+        return floor(c_float(c_float(scaled + (level if hp else 0)).value + 10).value + 0.5)
 
     @staticmethod
-    def calculate_hp(base_talent: int, individual_talent: int, nature_multiplier: Decimal) -> int:
+    def calculate_hp(
+        base_talent: int, individual_talent: int, nature_multiplier: Decimal, level: int = 60,
+    ) -> int:
         """生命与非生命均先对基础段取整，再修正性格，最后加成长值。"""
-        base = StatCalculator._base_stat(base_talent, individual_talent, hp=True)
+        base = StatCalculator._base_stat(base_talent, individual_talent, hp=True, level=level)
         return StatCalculator.round_half_up(base * nature_multiplier) + 100
 
     @staticmethod
@@ -237,9 +246,10 @@ class StatCalculator:
         base_talent: int,
         individual_talent: int,
         nature_multiplier: Decimal,
+        level: int = 60,
     ) -> int:
         """物攻、物防、魔攻、魔防、速度使用同一基础段。"""
-        base = StatCalculator._base_stat(base_talent, individual_talent, hp=False)
+        base = StatCalculator._base_stat(base_talent, individual_talent, hp=False, level=level)
         return StatCalculator.round_half_up(base * nature_multiplier) + 50
 
     @staticmethod

@@ -536,14 +536,14 @@ def test_archive_retention_is_opt_in_and_protects_latest(catalog: PackageService
 
 @pytest.mark.parametrize("version", [
     "0010_elf_source_identity", "0011_package_versions", "0012_self_build_source",
-    "0013_resonance", "0014_lineup_order",
+    "0013_resonance", "0014_lineup_order", "0015_player_build_bloodline",
 ])
 def test_restore_before_build_source(catalog: PackageService, version: str) -> None:
     """旧库仅补缺失列，保留已有的阵容顺序和本机迁移版本。"""
     old = catalog.db_path.with_name("previous.db")
     snapshot(catalog.db_path, old)
     with closing(connect(old, "rw")) as source, source:
-        if version not in {"0013_resonance", "0014_lineup_order"}:
+        if version not in {"0013_resonance", "0014_lineup_order", "0015_player_build_bloodline"}:
             for table, names in {
                 "battle": ("self_resonance", "enemy_resonance"),
                 "battle_elf_state": ("bloodline", "leader_form_id"),
@@ -553,9 +553,13 @@ def test_restore_before_build_source(catalog: PackageService, version: str) -> N
                     source.execute(f"ALTER TABLE {table} DROP COLUMN {name}")
         if version in {"0010_elf_source_identity", "0011_package_versions"}:
             source.execute("ALTER TABLE battle_elf_state DROP COLUMN source_build_id")
-        if version != "0014_lineup_order":
+        has_order = version in {"0014_lineup_order", "0015_player_build_bloodline"}
+        if not has_order:
             source.execute("ALTER TABLE battle_elf_state DROP COLUMN lineup_order")
-        source.execute("ALTER TABLE player_elf_build DROP COLUMN bloodline")
+        if version != "0015_player_build_bloodline":
+            source.execute("ALTER TABLE player_elf_build DROP COLUMN bloodline")
+        source.execute("ALTER TABLE player_elf_build DROP COLUMN level")
+        source.execute("ALTER TABLE battle_elf_state DROP COLUMN level")
         source.execute("""INSERT INTO nature_definition(
             nature_id,nature_name,positive_stat,negative_stat,positive_multiplier,
             negative_multiplier,neutral_multiplier,created_at,updated_at)
@@ -574,18 +578,20 @@ def test_restore_before_build_source(catalog: PackageService, version: str) -> N
             state_id,battle_id,side,elf_id,elf_name,avatar,panel_stats_json,
             is_active_elf,is_defeated,manual_override,created_at,updated_at)
             VALUES('s','b','self','a','测试','','{}',1,0,0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)""")
-        if version == "0014_lineup_order":
+        if has_order:
             source.execute("UPDATE battle_elf_state SET lineup_order=3")
     with closing(connect(catalog.db_path, "rw")) as db, db:
         db.execute("BEGIN")
         diff = restore(db, old)
         assert diff["battle_elf_state"]["added"] == 1
+        for table in ("battle_elf_state", "player_elf_build"):
+            assert db.execute(f"SELECT level FROM {table}").fetchone()[0] == 60
         assert db.execute("SELECT bloodline FROM player_elf_build").fetchone()[0] is None
         order = db.execute("SELECT lineup_order FROM battle_elf_state").fetchone()[0]
-        assert order == (3 if version == "0014_lineup_order" else 0)
+        assert order == (3 if has_order else 0)
         assert db.execute("SELECT source_build_id FROM battle_elf_state").fetchone()[0] is None
         assert (
             db.execute("SELECT * FROM alembic_version").fetchone()[0]
-            == "0015_player_build_bloodline"
+            == "0016_elf_level"
         )
         assert not db.execute("PRAGMA foreign_key_check").fetchall()

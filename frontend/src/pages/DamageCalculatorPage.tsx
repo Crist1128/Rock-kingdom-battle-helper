@@ -13,6 +13,8 @@ import { CalculatorToolbar } from "@/components/CalculatorToolbar";
 import { CalculatorTraining, defaultTalentsForNature, hasAnyPositiveTalent } from "@/components/CalculatorTraining";
 import { EMPTY_TALENTS as emptyTalents, STAT_KEYS as statKeys } from "@/components/battle/TalentGrid";
 import { Badge } from "@/components/ui/badge";
+import { canRebuildPanel, changeCalculatorLevel } from "@/lib/calculatorLevel";
+import { LevelField, initialLevel } from "@/components/LevelField";
 import { ElfAbility } from "@/components/ElfAbility";
 import { AvatarImage } from "@/components/ui/avatar";
 import { ElfSearchSelect, SkillSearchSelect } from "@/components/EntitySearchSelect";
@@ -38,11 +40,14 @@ type StatKey = (typeof statKeys)[number];
 type CalculatorMode = "calculate" | "infer_defender" | "infer_attacker";
 
 interface ParticipantForm {
+  guard_peak?: number | null;
+  level: number;
   elf_id: string;
   nature_id: string;
   talents: DamageCalculatorTalentInput;
   panel_stats: DamageCalculatorPanelInput | null;
   use_panel_stats: boolean;
+  imported_level?: number;
   imported_nature_id: string;
   imported_talents: DamageCalculatorTalentInput | null;
 }
@@ -72,6 +77,7 @@ interface ModifierForm {
 
 const emptyParticipant = (): ParticipantForm => ({
   elf_id: "",
+  level: 60,
   nature_id: "",
   talents: { ...emptyTalents },
   panel_stats: null,
@@ -174,6 +180,8 @@ function panelText(panel?: DamageCalculatorPanelInput | null) {
 function participantPayload(form: ParticipantForm) {
   return {
     elf_id: form.elf_id,
+    level: form.level,
+    guard_peak: form.guard_peak,
     nature_id: form.nature_id || null,
     individual_talent_distribution: form.talents,
     panel_stats: form.use_panel_stats ? form.panel_stats : null,
@@ -185,12 +193,15 @@ function fillFromBattleOption(option: DamageCalculatorBattleOptionOut): Particip
   const importedTalents = { ...emptyTalents, ...(option.individual_talent_distribution ?? {}) };
   return {
     elf_id: option.elf_id,
+    level: option.level ?? 60,
+    imported_level: option.panel_stats ? option.level ?? 60 : undefined,
+    guard_peak: option.guard_peak,
     nature_id: importedNatureId,
     talents: { ...importedTalents },
     panel_stats: option.panel_stats ?? null,
     use_panel_stats: Boolean(option.panel_stats),
     imported_nature_id: importedNatureId,
-    imported_talents: { ...importedTalents },
+    imported_talents: option.individual_talent_distribution ? importedTalents : null,
   };
 }
 
@@ -239,6 +250,7 @@ export function DamageCalculatorPage() {
   const bootstrap = useQuery({
     queryKey: ["damage-calculator", "bootstrap"],
     queryFn: () => api.damageCalculator.bootstrap(),
+    refetchOnMount: "always",
   });
   const natures = useQuery({ queryKey: ["natures", "damage-calculator"], queryFn: () => api.natures.list({ limit: 100 }) });
   const attackerDetail = useQuery({
@@ -290,6 +302,12 @@ export function DamageCalculatorPage() {
   const inferAttackerMutation = useMutation({
     mutationFn: (payload: DamageCalculatorInferAttackerInput) => api.damageCalculator.inferAttacker(payload),
   });
+  useEffect(() => {
+    calculateMutation.reset();
+    inferMutation.reset();
+    inferAttackerMutation.reset();
+  }, [attacker.elf_id, attacker.level, defender.elf_id, defender.level,
+      calculateMutation.reset, inferMutation.reset, inferAttackerMutation.reset]);
   const voiceMutation = useMutation({
     mutationFn: (text: string) => api.damageCalculator.voiceCommand({ transcript: text, auto_calculate: true }),
     onSuccess: (data) => {
@@ -298,6 +316,7 @@ export function DamageCalculatorPage() {
       const resolved = data.resolved_form;
       const toForm = (participant: typeof resolved.attacker): ParticipantForm => ({
         elf_id: participant.elf_id,
+        level: participant.level ?? 60,
         nature_id: participant.nature_id ?? "",
         talents: { ...emptyTalents, ...(participant.individual_talent_distribution ?? {}) },
         panel_stats: participant.panel_stats ?? null,
@@ -423,7 +442,7 @@ export function DamageCalculatorPage() {
       if (!participant.nature_id) {
         errors.push(`${label}：请选择性格`);
       }
-      if (!hasAnyPositiveTalent(participant.talents)) {
+      if (!participant.imported_talents && !hasAnyPositiveTalent(participant.talents)) {
         errors.push(`${label}：请填写/确认资质，当前六维都是“不点/0”`);
       }
     }
@@ -530,6 +549,7 @@ export function DamageCalculatorPage() {
       inferMutation.mutate({
         attacker: participantPayload(attacker),
         defender_elf_id: defender.elf_id,
+        defender_level: defender.level,
         skill_id: skillId,
         formula_type: "attack",
         modifiers: buildModifiers(modifiers, effectiveSkill?.skill_category),
@@ -558,6 +578,8 @@ export function DamageCalculatorPage() {
       setFormError(null);
       inferAttackerMutation.mutate({
         attacker_elf_id: attacker.elf_id,
+        attacker_level: attacker.level,
+        attacker_guard_peak: attacker.guard_peak,
         defender: participantPayload(defender),
         skill_id: skillId,
         formula_type: "attack",
@@ -660,7 +682,7 @@ export function DamageCalculatorPage() {
         <CardHeader>
           <CardTitle>最近战斗快捷导入</CardTitle>
           <CardDescription>
-            可把最新一场战斗中的己方/敌方精灵带入表单。导入后默认优先使用当时面板，避免重新配置性格资质。
+            导入时沿用战斗面板。有性格和资质时，调整等级会自动重算六维，重新勾选导入面板可恢复原等级。
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -966,7 +988,7 @@ function BattleImportSelect({
             <option value="">请选择要导入的精灵</option>
             {items.map((item) => (
               <option key={`${item.side}:${item.elf_id}`} value={`${item.side}:${item.elf_id}`}>
-                {item.is_active_elf ? "【场上】" : ""}{item.elf_name} · {panelText(item.panel_stats)}
+                {item.is_active_elf ? "【场上】" : ""}{item.elf_name} · {item.level ?? 60} 级 · {item.panel_source === "enemy_estimated_panel" && "估算 "}{panelText(item.panel_stats)}
               </option>
             ))}
           </Select>
@@ -1021,6 +1043,7 @@ function ParticipantCard({
       return {
         ...prev,
         use_panel_stats: true,
+        level: canRebuildPanel(prev) ? prev.imported_level! : prev.level,
         nature_id: prev.imported_nature_id || prev.nature_id,
         talents: prev.imported_talents ? { ...emptyTalents, ...prev.imported_talents } : prev.talents,
       };
@@ -1047,10 +1070,11 @@ function ParticipantCard({
           label={`${title}精灵`}
           value={form.elf_id}
           resultsMode="focus"
-          onChange={(id) =>
+          onChange={(id, elf) =>
             setForm((prev) => ({
               ...prev,
               elf_id: id,
+              level: initialLevel(elf), guard_peak: null, imported_level: undefined,
               panel_stats: null,
               use_panel_stats: false,
               imported_nature_id: "",
@@ -1058,6 +1082,8 @@ function ParticipantCard({
             }))
           }
         />
+        <LevelField value={form.level} fixedPanel={form.use_panel_stats && !canRebuildPanel(form)}
+          onChange={level => setForm(prev => changeCalculatorLevel(prev, level))} />
         <ElfAbility ability={selectedElf.data?.ability} />
         {form.panel_stats ? (
           <label className="flex items-start gap-2 rounded-xl border bg-raised/60 p-3 text-sm">
@@ -1068,7 +1094,7 @@ function ParticipantCard({
               onChange={(event) => toggleImportedPanel(event.target.checked)}
             />
             <span>
-              <span className="block font-medium">使用导入面板</span>
+              <span className="block font-medium">使用导入面板{canRebuildPanel(form) && `（${form.imported_level} 级）`}</span>
               <span className="mt-1 block text-xs text-muted-foreground">{panelText(form.panel_stats)}</span>
             </span>
           </label>

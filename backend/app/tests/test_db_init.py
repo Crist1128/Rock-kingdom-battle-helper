@@ -41,7 +41,7 @@ def test_readonly_upgrade_requires_explicit_repair_and_backup(tmp_path, monkeypa
         assert os.access(path, os.W_OK)
         ensure_database_schema_current()
         backup, = tmp_path.glob("before-readonly-fix-*.db")
-        for db, expected in ((path, "0015_player_build_bloodline"), (backup, "0014_lineup_order")):
+        for db, expected in ((path, "0016_elf_level"), (backup, "0014_lineup_order")):
             with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
                 assert conn.execute("PRAGMA quick_check").fetchone() == ("ok",)
                 assert conn.execute("SELECT version_num FROM alembic_version").fetchone() == (
@@ -138,7 +138,7 @@ def test_ensure_database_schema_current_creates_empty_sqlite_db(tmp_path, monkey
     assert "package_module_version" in tables
     assert "lineup_order" in columns
     assert "bloodline" in build_columns
-    assert version == "0015_player_build_bloodline"
+    assert version == "0016_elf_level"
 
 
 def test_ensure_database_schema_current_rejects_unversioned_non_empty_db(tmp_path) -> None:

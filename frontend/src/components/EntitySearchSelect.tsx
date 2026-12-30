@@ -108,7 +108,7 @@ export function BuildSearchSelect({ builds, ...props }: BaseProps<PlayerElfBuild
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{name} {build.build_name && `· ${build.build_name}`}</span>
             <span className="block truncate text-xs text-muted-foreground">
-              {elementTypeNames(parseElementTypes(build.element_types_json))} · {build.bloodline}血脉
+              {elementTypeNames(parseElementTypes(build.element_types_json))} · {build.bloodline}血脉 · {build.level ?? 60} 级
             </span>
           </span>
           {build.is_default && <Badge variant="outline">默认</Badge>}

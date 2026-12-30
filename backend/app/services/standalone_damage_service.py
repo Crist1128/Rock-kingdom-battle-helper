@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.calculation.damage_calculator import DamageCalculator
 from app.calculation.damage_pipeline import calculate_resolved_damage
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
+from app.calculation.levels import GUARD, WISH, guard_bonus, initial_level, vulnerability
 from app.calculation.rule_resolver import RuleResolver
 from app.calculation.stat_calculator import (
     BaseTalentBlock,
@@ -49,7 +50,9 @@ from app.schemas.damage_calculator import (
     StarfallComboResultOut,
 )
 from app.schemas.damage_layers import damage_layers
+from app.services.entry_service import current_ability
 from app.services.estimate_service import EstimateService
+from app.services.level_service import guard_peak
 from app.utils.json import loads_json
 
 
@@ -153,8 +156,13 @@ class StandaloneDamageService:
             battle_id="standalone_damage_calculator",
             formula_type=payload.formula_type,
             attacker_side="self",
+            attacker_level=attacker.level,
             attacker_elf_id=attacker.elf_id,
             defender_side="enemy",
+            defender_level=defender.level,
+            level_vulnerability=vulnerability(
+                self._require_elf(defender.elf_id).ability, defender.level,
+            ),
             defender_elf_id=defender.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
@@ -172,7 +180,7 @@ class StandaloneDamageService:
             notes=payload.notes,
         )
         resolver_payload = self._resolver_payload(payload)
-        self._apply_manual_modifiers(context, payload)
+        self._apply_modifier_values(context, payload.modifiers, attacker.guard_peak)
         result, resolved_context = calculate_resolved_damage(self.db, context, resolver_payload)
         damage_percent = self._damage_percent(result.damage_value, defender_panel.hp)
         observed_comparison = self._observed_comparison(
@@ -304,8 +312,13 @@ class StandaloneDamageService:
             battle_id="standalone_starfall_calculator",
             formula_type="starfall",
             attacker_side="self",
+            attacker_level=attacker.level,
             attacker_elf_id=attacker.elf_id,
             defender_side="enemy",
+            defender_level=defender.level,
+            level_vulnerability=vulnerability(
+                self._require_elf(defender.elf_id).ability, defender.level,
+            ),
             defender_elf_id=defender.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
@@ -361,6 +374,10 @@ class StandaloneDamageService:
         if skill.battle_category not in {"physical", "magic"}:
             raise ValueError("当前反推只支持物理/魔法攻击技能")
         defender_elf = self._require_elf(payload.defender_elf_id)
+        if "defender_level" not in payload.model_fields_set:
+            payload = payload.model_copy(update={
+                "defender_level": initial_level(defender_elf.ability),
+            })
         attacker = self._build_participant(payload.attacker)
         attacker_panel = PanelStats(**attacker.panel_stats.model_dump())
         natures = list(
@@ -381,6 +398,7 @@ class StandaloneDamageService:
             skill=skill,
             attacker=attacker,
             attacker_panel=attacker_panel,
+            defender_level=payload.defender_level,
             defender_elf=defender_elf,
             modifiers=modifiers,
             notes=payload.notes,
@@ -402,7 +420,9 @@ class StandaloneDamageService:
                 searched_count += 1
                 hp_talent = int(talents.hp)
                 defense_talent = int(getattr(talents, relevant_defense_stat))
-                defender_panel = self._calculate_panel(defender_elf, nature, talents)
+                defender_panel = self._calculate_panel(
+                    defender_elf, nature, talents, payload.defender_level,
+                )
                 cache_key = (nature.nature_id, hp_talent, defense_talent)
                 cached = calculation_cache.get(cache_key)
                 if cached is None:
@@ -547,6 +567,10 @@ class StandaloneDamageService:
         if skill.battle_category not in {"physical", "magic"}:
             raise ValueError("当前反推只支持物理/魔法攻击技能")
         attacker_elf = self._require_elf(payload.attacker_elf_id)
+        if "attacker_level" not in payload.model_fields_set:
+            payload = payload.model_copy(update={
+                "attacker_level": initial_level(attacker_elf.ability),
+            })
         defender = self._build_participant(payload.defender)
         defender_panel = PanelStats(**defender.panel_stats.model_dump())
         natures = list(
@@ -563,6 +587,8 @@ class StandaloneDamageService:
         modifiers = payload.modifiers
         resolved_context_template = self._resolved_attacker_infer_context_template(
             skill=skill,
+            attacker_level=payload.attacker_level,
+            attacker_guard_peak=payload.attacker_guard_peak,
             attacker_elf=attacker_elf,
             defender=defender,
             defender_panel=defender_panel,
@@ -581,7 +607,9 @@ class StandaloneDamageService:
             ):
                 searched_count += 1
                 attack_talent = int(getattr(talents, relevant_attack_stat))
-                attacker_panel = self._calculate_panel(attacker_elf, nature, talents)
+                attacker_panel = self._calculate_panel(
+                    attacker_elf, nature, talents, payload.attacker_level,
+                )
                 result = self._calculate_with_resolved_attacker_context(
                     calculator=calculator,
                     resolved_context_template=resolved_context_template,
@@ -676,6 +704,7 @@ class StandaloneDamageService:
     ) -> DamageCalculatorParticipantOut:
         elf = self._require_elf(payload.elf_id)
         nature: NatureDefinition | None = None
+        level = payload.level if "level" in payload.model_fields_set else initial_level(elf.ability)
         panel_source = "manual_panel"
         if payload.panel_stats is not None:
             panel = PanelStats(**payload.panel_stats.model_dump())
@@ -684,7 +713,7 @@ class StandaloneDamageService:
                 raise ValueError("未手动提供面板时必须选择性格")
             nature = self._require_nature(payload.nature_id)
             talents = payload.individual_talent_distribution or IndividualTalentDistribution()
-            panel = self._calculate_panel(elf, nature, talents)
+            panel = self._calculate_panel(elf, nature, talents, level)
             panel_source = "calculated_from_elf_nature_talents"
 
         if nature is None and payload.nature_id:
@@ -693,6 +722,7 @@ class StandaloneDamageService:
                 nature = None
 
         return DamageCalculatorParticipantOut(
+            level=level, guard_peak=payload.guard_peak,
             elf_id=elf.elf_id,
             elf_name=elf.elf_name,
             element_types=self._element_types(elf),
@@ -707,6 +737,7 @@ class StandaloneDamageService:
         elf: ElfDefinition,
         nature: NatureDefinition,
         talents: IndividualTalentDistribution | Any,
+        level: int = 60,
     ) -> PanelStats:
         if not isinstance(talents, IndividualTalentDistribution):
             talents = IndividualTalentDistribution(**talents.model_dump())
@@ -728,6 +759,7 @@ class StandaloneDamageService:
                 negative_multiplier=Decimal(str(nature.negative_multiplier)),
                 neutral_multiplier=Decimal(str(nature.neutral_multiplier)),
             ),
+            level=level,
         )
         return PanelStats(**calculated.model_dump())
 
@@ -737,6 +769,7 @@ class StandaloneDamageService:
         skill: SkillDefinition,
         attacker: DamageCalculatorParticipantOut,
         attacker_panel: PanelStats,
+        defender_level: int = 60,
         defender_elf: ElfDefinition,
         defender_nature: NatureDefinition,
         defender_panel: PanelStats,
@@ -747,8 +780,11 @@ class StandaloneDamageService:
             battle_id="standalone_damage_calculator",
             formula_type="attack",
             attacker_side="self",
+            attacker_level=attacker.level,
             attacker_elf_id=attacker.elf_id,
             defender_side="enemy",
+            defender_level=defender_level,
+            level_vulnerability=vulnerability(defender_elf.ability, defender_level),
             defender_elf_id=defender_elf.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
@@ -765,7 +801,7 @@ class StandaloneDamageService:
             response_status_success=modifiers.response_status_success,
             notes=notes,
         )
-        self._apply_modifier_values(context, modifiers)
+        self._apply_modifier_values(context, modifiers, attacker.guard_peak)
         resolver_payload = self._resolver_payload_from_modifiers(modifiers)
         result, resolved_context = calculate_resolved_damage(self.db, context, resolver_payload)
         result.explanation.setdefault(
@@ -783,6 +819,7 @@ class StandaloneDamageService:
         skill: SkillDefinition,
         attacker: DamageCalculatorParticipantOut,
         attacker_panel: PanelStats,
+        defender_level: int = 60,
         defender_elf: ElfDefinition,
         modifiers: Any,
         notes: str | None,
@@ -800,8 +837,11 @@ class StandaloneDamageService:
             battle_id="standalone_damage_calculator",
             formula_type="attack",
             attacker_side="self",
+            attacker_level=attacker.level,
             attacker_elf_id=attacker.elf_id,
             defender_side="enemy",
+            defender_level=defender_level,
+            level_vulnerability=vulnerability(defender_elf.ability, defender_level),
             defender_elf_id=defender_elf.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
@@ -818,7 +858,7 @@ class StandaloneDamageService:
             response_status_success=modifiers.response_status_success,
             notes=notes,
         )
-        self._apply_modifier_values(context, modifiers)
+        self._apply_modifier_values(context, modifiers, attacker.guard_peak)
         resolver_payload = self._resolver_payload_from_modifiers(modifiers)
         return RuleResolver(self.db).resolve_damage_context(context, resolver_payload)
 
@@ -826,6 +866,8 @@ class StandaloneDamageService:
         self,
         *,
         skill: SkillDefinition,
+        attacker_level: int,
+        attacker_guard_peak: int | None = None,
         attacker_elf: ElfDefinition,
         defender: DamageCalculatorParticipantOut,
         defender_panel: PanelStats,
@@ -845,8 +887,13 @@ class StandaloneDamageService:
             battle_id="standalone_damage_calculator",
             formula_type="attack",
             attacker_side="enemy",
+            attacker_level=attacker_level,
             attacker_elf_id=attacker_elf.elf_id,
             defender_side="self",
+            defender_level=defender.level,
+            level_vulnerability=vulnerability(
+                self._require_elf(defender.elf_id).ability, defender.level,
+            ),
             defender_elf_id=defender.elf_id,
             skill_id=skill.skill_id,
             skill_element_type=skill.element_type,
@@ -863,7 +910,7 @@ class StandaloneDamageService:
             response_status_success=modifiers.response_status_success,
             notes=notes,
         )
-        self._apply_modifier_values(context, modifiers)
+        self._apply_modifier_values(context, modifiers, attacker_guard_peak)
         resolver_payload = self._resolver_payload_from_modifiers(modifiers)
         return RuleResolver(self.db).resolve_damage_context(context, resolver_payload)
 
@@ -1049,7 +1096,20 @@ class StandaloneDamageService:
         panel = self._panel_from_json(state.panel_stats_json)
         nature = self.db.get(NatureDefinition, state.nature_id) if state.nature_id else None
         individual = loads_json(state.individual_talent_distribution_json, None)
+        source = "battle_state_panel" if panel else None
+        if not panel and state.side == "enemy":
+            estimate = EstimateService(self.db)._find_estimate(state.battle_id, state.elf_id)
+            if estimate and estimate.default_config_json:
+                config = loads_json(estimate.default_config_json, {}) or {}
+                individual = config.get("individual_talent_distribution")
+                if config.get("nature_id"):
+                    nature = self.db.get(NatureDefinition, config["nature_id"])
+                panel = self._panel_from_json(estimate.estimated_panel_json)
+                source = "enemy_estimated_panel" if panel else None
         return DamageCalculatorBattleOptionOut(
+            level=state.level,
+            guard_peak=guard_peak(self.db, state)
+            if current_ability(self.db, state).get("name") == GUARD else None,
             side=state.side,
             elf_id=state.runtime_form_elf_id or state.elf_id,
             elf_name=state.runtime_form_elf_name or state.elf_name,
@@ -1060,7 +1120,7 @@ class StandaloneDamageService:
             nature_name=nature.nature_name if nature and nature.deleted_at is None else None,
             individual_talent_distribution=individual if isinstance(individual, dict) else None,
             panel_stats=DamageCalculatorPanelOut(**panel.model_dump()) if panel else None,
-            panel_source="battle_state_panel" if panel else None,
+            panel_source=source,
             skill_ids=skill_ids,
         )
 
@@ -1143,18 +1203,23 @@ class StandaloneDamageService:
         """读取自填技能威力；留空时使用静态技能威力。"""
         return modifiers.base_power_override or skill.base_power
 
-    @staticmethod
-    def _apply_manual_modifiers(
-        context: DamageFormulaContext,
-        payload: DamageCalculatorCalculateInput,
-    ) -> None:
-        StandaloneDamageService._apply_modifier_values(context, payload.modifiers)
-
-    @staticmethod
     def _apply_modifier_values(
+        self,
         context: DamageFormulaContext,
         modifiers: Any,
+        peak: int | None,
     ) -> None:
+        if context.attacker_elf_id and context.attacker_side:
+            actor = self._require_elf(context.attacker_elf_id)
+            if actor.ability.get("name") == GUARD or (
+                actor.ability.get("name") == WISH and peak is not None
+            ):
+                context.snapshot_payload = []
+                context.rule_resolution_details["conditional_trait_stats"] = [
+                    guard_bonus(
+                        context.attacker_side, actor.elf_id, max(context.attacker_level, peak or 0),
+                    )
+                ]
         for field in (
             "weather_multiplier",
             "power_multiplier",

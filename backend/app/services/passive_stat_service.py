@@ -5,10 +5,12 @@ from sqlalchemy.orm import Session
 
 from app.battle_engine.conditions import MissingFact
 from app.battle_engine.passive_stats import passive_stat_rule
+from app.calculation.levels import GUARD, guard_bonus
 from app.models.battle import Battle, BattleElfState
 from app.models.event import BattleEvent
 from app.services.entry_service import current_ability, precedes, resolve_entry
 from app.services.event_dependency_service import EventDependencies
+from app.services.level_service import guard_peak
 from app.utils.json import loads_json
 
 
@@ -78,6 +80,8 @@ def capture(
     if actor is None:
         return {}
     ability = current_ability(db, actor)
+    if ability.get("name") == GUARD and role == "attacker":
+        return guard_bonus(actor.side, actor.elf_id, guard_peak(db, actor))
     rule = passive_stat_rule(str(ability.get("description") or "").strip())
     if rule is None:
         return {}

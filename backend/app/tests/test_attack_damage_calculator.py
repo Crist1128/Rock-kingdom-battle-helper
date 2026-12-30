@@ -131,3 +131,28 @@ def test_same_direction_stat_stacking_keeps_estimate_open():
     assert EstimateService._infer_attack_or_defense_range(
         payload=context.model_dump(mode="json"), observed_damage=135,
     ) == ({}, ["stat_stacking_unverified"])
+
+
+@pytest.mark.parametrize("level", [1, 37, 60, 79, 80, 99])
+def test_level_damage_and_reverse(level):
+    from fractions import Fraction
+
+    context = _attack(
+        skill_category="physical", base_power=80, attacker_level=level,
+        defender_level=79, level_vulnerability="1.4", hit_count=3,
+    )
+    expected = Fraction(123 * (45 * level + 1000) * 7, 105 * 4100 * 5)
+    value = DamageCalculator().calculate(context).damage_value
+    assert value == int(expected * 80) * 3
+    for role, key, original in [
+        ("attacker", "physical_attack", 123), ("defender", "physical_defense", 105),
+    ]:
+        stats, reasons = EstimateService._infer_attack_or_defense_range(
+            payload=dict(context.model_dump(mode="json"), enemy_role=role), observed_damage=value,
+        )
+        assert not reasons and stats[key]["integer_min"] <= original <= stats[key]["integer_max"]
+    context.formula_type = "starfall"
+    context.trigger_skill_category = "physical"
+    context.trigger_skill_element_type = "火"
+    context.effect_layers = 3
+    assert DamageCalculator().calculate(context).damage_value == int(expected * 57)

@@ -7,7 +7,15 @@ import { StarfallCalculatorPage } from "./StarfallCalculatorPage";
 
 vi.mock("@/lib/api", () => ({
   api: {
-    damageCalculator: { bootstrap: async () => ({ latest_battle: null }) },
+    elves: { get: async () => ({ elf_id: "dragon", elf_name: "冥古龙", ability: { name: "恶龙的奢望" } }) },
+    damageCalculator: { bootstrap: async () => ({ latest_battle: {
+      self_lineup: [{
+        side: "self", elf_id: "dragon", elf_name: "冥古龙", level: 89, nature_id: "strong",
+        individual_talent_distribution: { speed: 8 }, skill_ids: [],
+        panel_stats: { hp: 623, physical_attack: 221, physical_defense: 150, magic_attack: 100, magic_defense: 100, speed: 176 },
+      }],
+      enemy_lineup: [],
+    } }) },
     natures: { list: async () => [
       { nature_id: "strong", nature_name: "固执", positive_stat: "physical_attack" },
       { nature_id: "fast", nature_name: "开朗", positive_stat: "speed" },
@@ -26,6 +34,9 @@ it.each([
 ] as const)("%s 两侧独立选择性格、快捷加点与细调", async (_, Page) => {
   render(<QueryClientProvider client={new QueryClient()}><Page /></QueryClientProvider>);
   fireEvent.click((await screen.findAllByRole("button", { name: "速度 ↑" }))[0]);
+  const levels = screen.getAllByLabelText<HTMLSelectElement>("实际等级");
+  fireEvent.change(levels[0], { target: { value: "99" } });
+  expect(levels.map(level => level.value)).toEqual(["99", "60"]);
   const fast = screen.getByRole("button", { name: "开朗，加速度减魔攻" });
   fireEvent.click(fast);
   expect(screen.getByText("速度 +20%")).toBeTruthy();
@@ -50,6 +61,28 @@ it.each([
   expect(speeds.map(input => input.value)).toEqual(["10", "0"]);
 });
 
+
+it.each([
+  ["伤害计算器", DamageCalculatorPage],
+  ["星陨计算器", StarfallCalculatorPage],
+] as const)("%s 改级后按原培养重算，重新使用导入面板时恢复原等级", async (_, Page) => {
+  render(<QueryClientProvider client={new QueryClient()}><Page /></QueryClientProvider>);
+  if (Page === DamageCalculatorPage) {
+    const option = await screen.findByRole("option", { name: /冥古龙 · 89 级/ });
+    fireEvent.change(option.closest("select")!, { target: { value: "self:dragon" } });
+  } else {
+    fireEvent.click(await screen.findByText("导入到我方"));
+  }
+  const level = screen.getAllByLabelText<HTMLSelectElement>("实际等级")[0];
+  const imported = screen.getByRole<HTMLInputElement>("checkbox", { name: /使用.*89 级/ });
+  expect(level.value).toBe("89");
+  expect(imported.checked).toBe(true);
+  fireEvent.change(level, { target: { value: "79" } });
+  expect(imported.checked).toBe(false);
+  expect(screen.getAllByLabelText<HTMLSelectElement>("速度资质数值")[0].value).toBe("8");
+  fireEvent.click(imported);
+  expect(level.value).toBe("89");
+});
 
 it("工具包只提交技能对应通道的整数层数", () => {
   const form = {

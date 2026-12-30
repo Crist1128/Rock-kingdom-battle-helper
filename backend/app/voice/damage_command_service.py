@@ -6,6 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.calculation.levels import initial_level
 from app.models.static import NatureDefinition
 from app.schemas.damage_calculator import (
     DamageCalculatorCalculateInput,
@@ -212,7 +213,9 @@ class DamageCommandService:
                 warnings.append(f"{role}性格未能确定，已使用数据库首个可用性格作为默认值")
             else:
                 warnings.append(f"{role}性格未能确定")
+        elf = EstimateService(self.db)._require_elf(elf_id)
         return DamageCalculatorParticipantInput(
+            level=initial_level(elf.ability),
             elf_id=elf_id,
             nature_id=nature_id,
             individual_talent_distribution=talents,

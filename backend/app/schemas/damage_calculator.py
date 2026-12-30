@@ -35,6 +35,8 @@ class DamageCalculatorPanelInput(BaseModel):
 class DamageCalculatorParticipantInput(BaseModel):
     """计算参与方输入。"""
 
+    level: int = Field(60, ge=1, le=99, description="实际等级")
+    guard_peak: int | None = Field(None, ge=1, le=99, description="圣龙的守护已达等级")
     elf_id: str = Field(..., description="精灵 ID")
     nature_id: str | None = Field(default=None, description="性格 ID；未提供面板时必填")
     individual_talent_distribution: DamageCalculatorTalentInput | None = Field(
@@ -130,6 +132,8 @@ class DamageCalculatorPanelOut(BaseModel):
 class DamageCalculatorParticipantOut(BaseModel):
     """参与方输出。"""
 
+    level: int = Field(60, ge=1, le=99, description="实际等级")
+    guard_peak: int | None = Field(None, ge=1, le=99, description="圣龙的守护已达等级")
     elf_id: str
     elf_name: str | None = None
     element_types: list[str] = Field(default_factory=list)
@@ -143,6 +147,8 @@ class DamageCalculatorBattleOptionOut(BaseModel):
     """最近战斗可快捷导入的精灵摘要。"""
 
     side: str
+    level: int = Field(60, ge=1, le=99, description="实际等级")
+    guard_peak: int | None = Field(None, ge=1, le=99, description="圣龙的守护已达等级")
     elf_id: str
     elf_name: str
     avatar: str | None = None
@@ -271,6 +277,7 @@ class DamageCalculatorInferDefenderInput(BaseModel):
     """根据扣血百分比/真实伤害反推防御方配置候选的请求。"""
 
     attacker: DamageCalculatorParticipantInput = Field(..., description="攻击方")
+    defender_level: int = Field(60, ge=1, le=99, description="实际等级")
     defender_elf_id: str = Field(..., description="防御方精灵 ID")
     skill_id: str = Field(..., description="技能 ID")
     formula_type: Literal["attack"] = Field(default="attack", description="P2 最小版仅支持攻击伤害")
@@ -365,6 +372,8 @@ class DamageCalculatorInferDefenderOut(BaseModel):
 class DamageCalculatorInferAttackerInput(BaseModel):
     """根据已知防御方面板和真实伤害反推攻击方配置候选的请求。"""
 
+    attacker_guard_peak: int | None = Field(None, ge=1, le=99, description="攻击方守护已达等级")
+    attacker_level: int = Field(60, ge=1, le=99, description="实际等级")
     attacker_elf_id: str = Field(..., description="攻击方精灵 ID；通常是敌方精灵")
     defender: DamageCalculatorParticipantInput = Field(..., description="防御方；通常是己方配置")
     skill_id: str = Field(..., description="攻击方使用的技能 ID")

@@ -4,6 +4,7 @@ import { api, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
+import { LevelField, initialLevel } from "@/components/LevelField";
 import { MagicSelect, BloodlineSelect, magicNames } from "@/components/battle/ResonancePanel";
 import { NatureModifiers, SelfNaturePicker } from "@/components/battle/SelfNaturePicker";
 import { EMPTY_TALENTS, STAT_KEYS, TalentGrid } from "@/components/battle/TalentGrid";
@@ -94,7 +95,11 @@ export function PlayerBuildsPage() {
 
   const mutation = useMutation({
     mutationFn: () => {
-      const payload = { ...form, bloodline: form.bloodline ?? (selectedElf ? nativeLine : null) };
+      const payload = {
+        ...form,
+        level: form.level ?? (selectedElf ? initialLevel(selectedElf) : undefined),
+        bloodline: form.bloodline ?? (selectedElf ? nativeLine : null),
+      };
       return editingBuildId ? api.playerBuilds.update(editingBuildId, payload) : api.playerBuilds.create(payload);
     },
     onError: (error) => {
@@ -243,7 +248,7 @@ export function PlayerBuildsPage() {
                         <div className="mt-1 truncate text-sm text-muted-foreground">{elfName}{buildElementTypes.length > 0 ? ` · ${elementTypeNames(buildElementTypes)}` : ""}</div>
                         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                           <span className="inline-flex items-center gap-1">
-                            <BloodlineIcon line={build.bloodline} />{build.bloodline}血脉
+                            <BloodlineIcon line={build.bloodline} />{build.bloodline}血脉 · {build.level ?? 60} 级
                           </span>
                           <span className="inline-flex flex-wrap items-center gap-x-2">
                             {nature?.nature_name ?? compactId(build.nature_id)}
@@ -264,6 +269,7 @@ export function PlayerBuildsPage() {
                         setForm({
                           elf_id: build.elf_id,
                           nature_id: build.nature_id,
+                          level: build.level ?? 60,
                           bloodline: build.bloodline,
                           individual_talent_distribution: {
                             ...EMPTY_TALENTS,
@@ -319,7 +325,7 @@ export function PlayerBuildsPage() {
                   resultsMode="focus"
                   value={form.elf_id}
                   onChange={(id) => {
-                    if (id !== form.elf_id) setForm({ ...form, elf_id: id, bloodline: undefined, skill_ids: [] });
+                    if (id !== form.elf_id) setForm({ ...form, elf_id: id, level: undefined, bloodline: undefined, skill_ids: [] });
                   }}
                 />
               </div>
@@ -331,6 +337,8 @@ export function PlayerBuildsPage() {
                       <div className="font-semibold text-primary">已选择：{selectedElf.elf_name}</div>
                       <div className="text-xs text-muted-foreground">{elementTypeNames(elfElementTypes(selectedElf))} · 速度种族 {selectedElf.base_speed_talent}</div>
                     </div>
+                    <LevelField value={form.level ?? initialLevel(selectedElf)}
+                      onChange={level => setForm({ ...form, level })} />
                     <div className="flex min-w-44 flex-1 items-center gap-2">
                       <BloodlineIcon line={form.bloodline ?? nativeLine} />
                       <BloodlineSelect label="血脉" placeholder={`恢复本系（${nativeLine}）`}
@@ -338,6 +346,7 @@ export function PlayerBuildsPage() {
                         onChange={(bloodline) => setForm({ ...form, bloodline })} />
                     </div>
                   </div>
+                  {initialLevel(selectedElf) === 99 && <p className="mt-2 text-xs text-muted-foreground">默认 99 级已含初始 +39，开战时不会重复加级。</p>}
                   <ElfAbility ability={selectedElf.ability} />
                 </div>
               ) : selectedElfQuery.isError ? (
@@ -637,7 +646,7 @@ function TeamPresetManager({ builds }: { builds: PlayerElfBuildOut[] }) {
                       </option>}
                       {builds.map((build) => (
                         <option key={build.build_id} value={build.build_id}>
-                          {build.build_name || build.elf_name || compactId(build.elf_id)} · {build.bloodline}血脉
+                          {build.build_name || build.elf_name || compactId(build.elf_id)} · {build.bloodline}血脉 · {build.level ?? 60} 级
                         </option>
                       ))}
                     </Select>

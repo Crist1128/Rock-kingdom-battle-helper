@@ -356,6 +356,10 @@ export const api = {
       request<BattleOut>(`/battles/${battleId}/start`, { method: "POST", body: JSON.stringify(payload) }),
     switchElf: (battleId: string, payload: SwitchElfInput) =>
       request<BattleOut>(`/battles/${battleId}/switch`, { method: "POST", body: JSON.stringify(payload) }),
+    changeLevel: (battleId: string, stateId: string, level: number) =>
+      request<BattleStateOut>(`/battles/${battleId}/elves/${stateId}/level`, {
+        method: "PATCH", body: JSON.stringify({ level }),
+      }),
     changeSelfBuild: (battleId: string, stateId: string, payload: SelfBuildChangeInput) =>
       request<BattleStateOut>(`/battles/${battleId}/elves/${stateId}/self-build`, {
         method: "PATCH", body: JSON.stringify(payload),
