@@ -5,6 +5,7 @@ import { cn, elementTypeName, skillCategoryName } from "@/lib/utils";
 import { SkillIcon } from "@/components/SkillIcon";
 import type { BattleElfStateDict, BattleSkillSlotDict, BurstInheritance } from "@/types/api";
 import { BenchDamagePreview, KnockoutBadge } from "./BenchDamagePreview";
+import { DamageLayersView } from "./DamageLayersView";
 import { SkillPowerEditor } from "./SkillPowerEditor";
 import { attackPreview, damageBreakdown, damageDisplay, previewFor, skillCost } from "./damageDisplay";
 import { projectHealth, projectionColor } from "./healthProjection";
@@ -214,11 +215,19 @@ export function SkillDamagePreview({ slot, view, children }: {
             <div className="space-y-1 text-[11px] text-muted-foreground">
               <div>{view.defender?.effective_elf_name ?? target.elf_name ?? target.elf_id} · 最大 HP {target.defender_max_hp ?? "—"}</div>
               <div>{reason}</div>
-              <div>{damageBreakdown(target)}</div>
+              {target.damage_layers && target.status === "calculated" ? <>
+                <DamageLayersView layers={target.damage_layers} uses={target.effective_use_count} total={total} />
+                {target.wish_response_layers && <details>
+                  <summary className="cursor-pointer py-1 font-medium text-primary">应对状态 · {target.wish_response_damage} HP</summary>
+                  <DamageLayersView layers={target.wish_response_layers} uses={target.effective_use_count} total={target.wish_response_damage} />
+                </details>}
+                {!!target.unknown_factors?.length && <div className="text-warning">待确认 · {target.unknown_factors.join("、")}</div>}
+              </> : target.status === "calculated" ? <div>{damageBreakdown(target)}</div>
+                : <div className="text-warning">伤害待确认 · {target.unknown_factors?.join("、") || reason}</div>}
               {!!sources?.length && <div>继承来源 · {sources.join("、")}</div>}
               {!!slot.trait_hit_delta && <div>特性加成 · 连击 +{slot.trait_hit_delta}</div>}
               {!!slot.trait_power_add && <div>特性加成 · 威力 +{slot.trait_power_add}</div>}
-              {!!slot.trait_power_percent && <div>特性加成 · 威力 +{slot.trait_power_percent}%</div>}
+              {!target.damage_layers && !!slot.trait_power_percent && <div>特性加成 · 威力 +{slot.trait_power_percent}%</div>}
             </div>
           )}
           {children}

@@ -32,6 +32,7 @@ from app.battle_engine.transmission import (
     skill_transmission_layers,
 )
 from app.battle_engine.weather_rules import DREAM, ELECTRIFY, INDUCTION
+from app.calculation.attack_damage import display_power, merge_power_modifiers
 from app.calculation.damage_pipeline import calculate_formula
 from app.calculation.energy import recover_energy
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
@@ -78,6 +79,7 @@ from app.schemas.battle import (
     StepChoiceInput,
     SwitchElfInput,
 )
+from app.schemas.damage_layers import damage_layers
 from app.schemas.event import (
     BattleEventCorrectInput,
     BattleEventCreate,
@@ -2874,15 +2876,9 @@ class BattleService:
             str(slot.get("slot_id") or ""),
         )
         burst_inheritance = entry_preview["inheritance"]
-        resolved_context.power_multiplier = (
-            Decimal(str(resolved_context.power_multiplier)) * skill_modifier["multiplier"]
-            * trait_service.power_multiplier(entry_preview)
-        )
-        resolved_context.flat_power_bonus = (
-            Decimal(str(resolved_context.flat_power_bonus))
-            + skill_modifier["flat_power_bonus"]
-            + entry_preview["power_add"]
-            + Decimal(str(burst_inheritance.get("power_add") or 0))
+        merge_power_modifiers(
+            resolved_context, skill_modifier, trait_service.power_multiplier(entry_preview),
+            entry_preview["power_add"] + Decimal(str(burst_inheritance.get("power_add") or 0)),
         )
         base_hit_count = int(resolved_context.hit_count or 1) + int(
             skill_modifier["hit_count_delta"]
@@ -2906,11 +2902,14 @@ class BattleService:
         result = calculate_formula(resolved_context)
         response_preview = {}
         if slot.get("wish_attack"):
-            response = calculate_formula(resolved_context.model_copy(
+            wish_context = resolved_context.model_copy(
                 update={"response_multiplier": Decimal("2.5")}
-            ))
+            )
+            response = calculate_formula(wish_context)
             if response.damage_value is not None:
                 response_preview["wish_response_damage"] = response.damage_value
+                if wish_layers := damage_layers(wish_context, response):
+                    response_preview["wish_response_layers"] = wish_layers.model_dump(mode="json")
         dynamic_power_rule = self._dynamic_power_rule_for_skill(skill)
         unknown_factors = list(result.unknown_factors)
         missing_parts = list(result.missing_parts)
@@ -2950,6 +2949,7 @@ class BattleService:
         if not isinstance(rule_details, dict):
             rule_details = resolved_context.rule_resolution_details
         dynamic_power_unresolved = dynamic_power_rule is not None
+        layers = None if dynamic_power_unresolved else damage_layers(resolved_context, result)
         return {
             **base_result,
             "status": "formula_unavailable" if dynamic_power_unresolved else result.status,
@@ -2982,6 +2982,7 @@ class BattleService:
                 None if dynamic_power_unresolved else effective_percent
             ),
             "hit_rule": rule_details.get("hit_rule") if isinstance(rule_details, dict) else None,
+            "damage_layers": layers.model_dump(mode="json") if layers else None,
             "stat_modifiers": (rule_details.get("stat_stage_multiplier") or {}).get("items", []),
             "multipliers": {
                 "display_power": explanation.get("display_power"),
@@ -3070,21 +3071,12 @@ class BattleService:
             str(slot.get("slot_id") or ""),
         )
         burst_inheritance = entry_preview["inheritance"]
-        context.power_multiplier = (
-            skill_modifier["multiplier"] * trait_service.power_multiplier(entry_preview)
+        merge_power_modifiers(
+            context, skill_modifier, trait_service.power_multiplier(entry_preview),
+            entry_preview["power_add"] + Decimal(str(burst_inheritance.get("power_add") or 0)),
         )
-        flat_power_bonus = (
-            Decimal(str(context.flat_power_bonus)) + skill_modifier["flat_power_bonus"]
-            + entry_preview["power_add"] + Decimal(str(burst_inheritance.get("power_add") or 0))
-        )
-
-        effective_power = (
-            (Decimal(str(base_power)) + flat_power_bonus)
-            * Decimal(str(context.power_multiplier))
-            * Decimal(str(context.stat_stage_multiplier))
-            * Decimal(str(context.stab_multiplier))
-            * Decimal(str(context.weather_multiplier))
-        )
+        flat_power_bonus = context.flat_power_bonus
+        effective_power = display_power(context)
         dynamic_power_rule = self._dynamic_power_rule_for_skill(skill)
         return {
             "status": "formula_unavailable" if dynamic_power_rule else "resolved",
@@ -6729,7 +6721,8 @@ class BattleService:
         if build.elf_id != item.elf_id:
             raise ValueError("build_id 对应精灵与 lineup.elf_id 不一致")
 
-        final_stats = loads_json(build.final_stats_json, {})
+        panel_json = PlayerElfBuildService(self.db).current_panel_json(build, elf)
+        final_stats = loads_json(panel_json, {})
         build_skill_ids = self._load_build_skill_ids(build.build_id)
         skill_ids = self._with_available_default_skill_ids(build_skill_ids)
         self._create_battle_skill_slots(battle_id, item.side, item.elf_id, build_skill_ids)
@@ -6745,7 +6738,7 @@ class BattleService:
             bloodline=build.bloodline or PlayerElfBuildService.default_bloodline(elf),
             nature_id=build.nature_id,
             individual_talent_distribution_json=build.individual_talent_distribution_json,
-            panel_stats_json=build.final_stats_json or dumps_json({}),
+            panel_stats_json=panel_json,
             current_hp_value=final_stats.get("hp") if isinstance(final_stats, dict) else None,
             current_hp_percent=100.0,
             energy=DEFAULT_INITIAL_ENERGY,

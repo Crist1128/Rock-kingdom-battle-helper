@@ -1190,7 +1190,8 @@ function SkillSlotCard({
       <span className="text-muted-foreground">{label}{slot.slot_kind !== "preview" && (slot.is_virtual ? " · 补齐" : " · 运行")}</span>
       <SkillBasics slot={slot} />
       <SkillSlotEffectBadges effects={slot.skill_slot_effects ?? []} />
-      <SkillPowerPreviewLine preview={slot.power_preview} fallbackPower={slot.current_power ?? slot.static_base_power} />
+      {!slot.damage_preview?.current_target?.damage_layers &&
+        <SkillPowerPreviewLine preview={slot.power_preview} fallbackPower={slot.current_power ?? slot.static_base_power} />}
     </SkillDamagePreview>
   );
 }
@@ -1268,6 +1269,9 @@ function SkillPowerPreviewLine({
   const [expanded, setExpanded] = useState(false);
   if (!preview || preview.status === "skill_definition_missing") {
     return <div className="mt-2 text-[10px] text-muted-foreground">威力预览 --</div>;
+  }
+  if (preview.status === "formula_unavailable") {
+    return <div className="mt-2 text-warning">威力待确认</div>;
   }
   if (preview.status === "no_power") {
     return <div className="mt-2 text-[10px] text-muted-foreground">

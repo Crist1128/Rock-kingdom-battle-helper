@@ -346,6 +346,8 @@ def test_starfall_combo_calculates_skill_and_mark_damage(
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["status"] == "calculated"
+    assert body["skill_result"]["damage_layers"]["settlement"]["total"] == 225
+    assert body["starfall_result"]["damage_layers"] is None
     assert body["skill_damage_value"] == 225
     assert body["starfall_damage_value"] == 205
     assert body["total_damage_value"] == 430
@@ -1156,3 +1158,29 @@ def test_infer_defender_integer_percent_uses_floor_display_rule() -> None:
         after=79.42,
         predicted_damage_percent_exact=Decimal("20.57"),
     )
+
+
+def test_calculator_stat_layers_preserve_fraction_and_manual_override(api_client):
+    client, factory = api_client
+    with factory() as session:
+        seed_static_data(session)
+    panel = dict(hp=500, physical_attack=123, physical_defense=100,
+                 magic_attack=110, magic_defense=100, speed=100)
+    modifiers = dict(base_power_override=80, type_multiplier=1, stab_multiplier=1,
+                     stat_layers={"defense_up": 2}, power_multiplier=1.5)
+    payload = dict(attacker=dict(elf_id="elf_attacker", panel_stats=panel),
+                   defender=dict(elf_id="elf_defender", panel_stats=panel),
+                   skill_id="skill_test", modifiers=modifiers)
+    url = "/api/v1/damage-calculator/calculate"
+    body = client.post(url, json=payload).json()
+    assert body["damage_value"] == 111
+    assert body["damage_layers"]["defense"]["sources"] == [
+        {"name": "手录提升", "value": "0.2"},
+    ]
+    assert body["damage_layers"]["power"]["stage_terms"] == ["1", "1.2"]
+    assert not body["unknown_factors"]
+    modifiers["stat_stage_multiplier"] = 1
+    body = client.post(url, json=payload).json()
+    assert body["damage_value"] == 133
+    assert body["damage_layers"]["defense"]["sources"] == []
+    assert body["damage_layers"]["power"]["stage_terms"] is None

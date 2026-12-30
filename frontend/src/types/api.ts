@@ -462,6 +462,7 @@ export interface DamageCalculatorParticipantInput {
 }
 
 export interface DamageCalculatorModifierInput {
+  stat_layers?: { attack_up: number; attack_down: number; defense_up: number; defense_down: number } | null;
   weather_multiplier?: number | null;
   base_power_override?: number | null;
   power_multiplier?: number | null;
@@ -547,7 +548,45 @@ export interface DamageCalculatorObservedComparisonOut {
   message: string;
 }
 
+export interface DamageStatLayer {
+  stat: string;
+  panel: number;
+  sources: { name: string; value: string }[];
+}
+
+export interface DamageLayers {
+  attack: DamageStatLayer;
+  defense: DamageStatLayer;
+  power: {
+    sources?: { name: string; flat: string; multiplier: string }[];
+    base: string;
+    response: string;
+    flat: string;
+    skill: string;
+    trait: string;
+    effective: string;
+    stab: string;
+    type: string;
+    weather: string;
+    stage: string;
+    stage_terms: [string, string] | null;
+  } | null;
+  settlement: {
+    display_power: string;
+    level_factor: string;
+    extra: string;
+    reductions: string[];
+    reduction_product: string;
+    raw_single: string;
+    single: number;
+    hits: number;
+    total: number;
+    rounding: "floor_per_hit";
+  };
+}
+
 export interface DamageCalculatorResultOut {
+  damage_layers?: DamageLayers | null;
   status: string;
   formula_type: string;
   attacker: DamageCalculatorParticipantOut;
@@ -1139,6 +1178,8 @@ export interface BattleSkillSlotDict {
 }
 
 export interface SkillDamageTargetPreview {
+  damage_layers?: DamageLayers | null;
+  wish_response_layers?: DamageLayers | null;
   stat_modifiers?: {
     source?: string;
     effect_name?: string | null;

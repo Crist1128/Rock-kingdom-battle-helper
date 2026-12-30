@@ -197,7 +197,13 @@ def test_energy_adjustment_refreshes_ability_damage_and_replays(session_factory)
             assert float(target["multipliers"]["stat_stage"]) == pytest.approx(
                 1 / (1 + energy / 10), abs=0.0001,
             ), target
+            layers = target["damage_layers"]
+            assert layers["settlement"]["total"] == target["damage_value"]
             if energy:
+                assert layers["defense"]["sources"] == [
+                    {"name": "囤积", "value": str(energy / 10)}
+                ]
+                assert float(layers["power"]["stage_terms"][1]) == pytest.approx(1 + energy / 10)
                 assert any(m["effect_name"] == "囤积" for m in target["stat_modifiers"])
         service.void_event("review", event.battle_event.event_id, BattleEventVoidInput())
         EventReplayService(db).replay_from_event("review", event.battle_event.event_id)

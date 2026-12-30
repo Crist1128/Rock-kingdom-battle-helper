@@ -44,6 +44,36 @@ describe("工作台伤害预览", () => {
     </SkillDamagePreview>;
   }
 
+  it("按当前目标展示四层、单段取整与额外使用，异常和刷新不复用旧结果", () => {
+    const target: SkillDamageTargetPreview = {
+      ...active, effective_use_count: 2, effective_total_damage: 150, effective_total_damage_percent: 75,
+      damage_layers: {
+        attack: { stat: "magic_attack", panel: 150, sources: [] },
+        defense: { stat: "magic_defense", panel: 150, sources: [{ name: "囤积", value: "0.8" }] },
+        power: { base: "60", response: "1", flat: "20", skill: "1", trait: "1.2", effective: "96",
+          stab: "1.25", type: "0.5", weather: "1", stage: "0.555555555555", stage_terms: ["1", "1.8"] },
+        settlement: { display_power: "33.33333333333", level_factor: "37/41", extra: "1",
+          reductions: ["0.15"], reduction_product: "0.85", raw_single: "25.5691",
+          single: 25, hits: 3, total: 75, rounding: "floor_per_hit" },
+      },
+    };
+    const skill = { ...slot, damage_preview: { current_target: target, status: "resolved" } };
+    const view = render(card(false, skill));
+    expect(screen.queryByText("攻击层")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "技能信息" }));
+    const detail = screen.getByLabelText("伤害计算明细");
+    for (const name of ["攻击层", "防御层", "威力层", "结算层", "魔攻 150", "囤积", "+80%",
+      "攻防状态 1 ÷ 1.8 ≈ 0.5556", "单段 25.5691 → 向下取整 25", "25 × 3 段 = 75 HP", "75 × 2 次 = 150 HP"]) {
+      expect(within(detail).getByText(name)).toBeTruthy();
+    }
+    view.rerender(card(true, skill));
+    expect(screen.queryByText("结算层")).toBeNull();
+    view.rerender(card(false, { ...slot, damage_preview: { status: "resolved",
+      current_target: { ...target, status: "formula_unavailable", unknown_factors: ["未知系数"] } } }));
+    expect(screen.getByText("伤害待确认 · 未知系数")).toBeTruthy();
+    expect(screen.queryByText("结算层")).toBeNull();
+  });
+
   it("技能名旁显示实际单次费用，明细解释囤积的攻防倍率", () => {
     const target = {
       ...active, multipliers: { type: 2, stab: "1.25", stat_stage: "0.555555555" },

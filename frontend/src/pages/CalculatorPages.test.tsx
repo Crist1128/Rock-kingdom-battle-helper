@@ -1,3 +1,4 @@
+import { statLayers, stagePreview } from "@/lib/damageModifiers";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -47,4 +48,17 @@ it.each([
   }
   fireEvent.click(screen.getAllByText("按性格重置资质")[0]);
   expect(speeds.map(input => input.value)).toEqual(["10", "0"]);
+});
+
+
+it("工具包只提交技能对应通道的整数层数", () => {
+  const form = {
+    attacker_magic_attack_up_layers: "2", attacker_magic_attack_down_layers: "",
+    defender_magic_defense_up_layers: "8", defender_magic_defense_down_layers: "1",
+    attacker_physical_attack_up_layers: "", attacker_physical_attack_down_layers: "",
+    defender_physical_defense_up_layers: "", defender_physical_defense_down_layers: "",
+  };
+  expect(statLayers(form, "physical")).toBeNull();
+  expect(statLayers(form, "magic")).toEqual({ attack_up: 2, attack_down: 0, defense_up: 8, defense_down: 1 });
+  expect(stagePreview(statLayers(form, "magic"))).toBeCloseTo(13 / 18);
 });

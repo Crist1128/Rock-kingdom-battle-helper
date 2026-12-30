@@ -9,12 +9,14 @@
 计算规则基于需求文档中的 PVP 简化公式：
 - 等级固定 60
 - 生命成长值 100，非生命成长值 50
-- 生命属性性格修正后四舍五入再加 100
+- 生命属性基础段四舍五入，性格修正后再四舍五入，最后加 100
 - 非生命属性基础段四舍五入，性格修正后再四舍五入，最后加 50
 """
 
+from ctypes import c_float
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
+from math import floor
 
 from pydantic import BaseModel
 
@@ -198,28 +200,37 @@ class StatCalculator:
         )
 
     @staticmethod
+    def matches_legacy_panel(
+        stored: dict, base: BaseTalentBlock, individual: IndividualTalentDistribution,
+        nature: NatureRule,
+    ) -> bool:
+        """仅识别按旧版十进制公式生成的完整六维缓存，保留手录或缺项面板。"""
+        for stat, talent in base.model_dump().items():
+            iv = StatCalculator.effective_individual_talent(getattr(individual, stat))
+            multiplier = nature.multiplier_for(StatKey(stat))
+            core = 2 * talent + iv
+            if stat == "hp":
+                old = StatCalculator.round_half_up((70 + core * Decimal("0.85")) * multiplier) + 100
+            else:
+                raw = StatCalculator.round_half_up(10 + core * Decimal("0.55"))
+                old = StatCalculator.round_half_up(raw * multiplier) + 50
+            if stored.get(stat) != old:
+                return False
+        return True
+
+    @staticmethod
+    def _base_stat(base: int, talent: int, *, hp: bool) -> int:
+        """60 级基础段逐步保留单精度。先除后乘，避免 core=210 的半点偏差。"""
+        core = 2 * base + int(StatCalculator.effective_individual_talent(talent))
+        ratio = c_float(core / (100 if hp else 200)).value
+        scaled = c_float(ratio * (85 if hp else 110)).value
+        return floor(c_float(scaled + (70 if hp else 10)).value + 0.5)
+
+    @staticmethod
     def calculate_hp(base_talent: int, individual_talent: int, nature_multiplier: Decimal) -> int:
-        """
-        计算生命属性。
-
-        公式：round((70 + 1.7 * 种族资质 + 0.85 * 有效个体资质) * 性格倍率) + 100
-
-        Args:
-            base_talent: 生命种族资质
-            individual_talent: 生命个体资质
-            nature_multiplier: 性格修正倍率
-
-        Returns:
-            int: 最终生命属性值（四舍五入）
-        """
-        effective_individual_talent = StatCalculator.effective_individual_talent(individual_talent)
-        base_value = (
-            Decimal("70")
-            + Decimal("1.7") * base_talent
-            + Decimal("0.85") * effective_individual_talent
-        )
-        modified_value = base_value * nature_multiplier
-        return StatCalculator.round_half_up(modified_value) + 100
+        """生命与非生命均先对基础段取整，再修正性格，最后加成长值。"""
+        base = StatCalculator._base_stat(base_talent, individual_talent, hp=True)
+        return StatCalculator.round_half_up(base * nature_multiplier) + 100
 
     @staticmethod
     def calculate_non_hp(
@@ -227,28 +238,9 @@ class StatCalculator:
         individual_talent: int,
         nature_multiplier: Decimal,
     ) -> int:
-        """
-        计算非生命属性（物攻、物防、魔攻、魔防、速度）。
-
-        公式：round(round(10 + 1.1 * 种族资质 + 0.55 * 有效个体资质) * 性格倍率) + 50
-
-        Args:
-            base_talent: 种族资质
-            individual_talent: 个体资质
-            nature_multiplier: 性格修正倍率
-
-        Returns:
-            int: 最终属性值（四舍五入）
-        """
-        effective_individual_talent = StatCalculator.effective_individual_talent(individual_talent)
-        base_value = (
-            Decimal("10")
-            + Decimal("1.1") * base_talent
-            + Decimal("0.55") * effective_individual_talent
-        )
-        rounded_base_value = StatCalculator.round_half_up(base_value)
-        modified_value = Decimal(rounded_base_value) * nature_multiplier
-        return StatCalculator.round_half_up(modified_value) + 50
+        """物攻、物防、魔攻、魔防、速度使用同一基础段。"""
+        base = StatCalculator._base_stat(base_talent, individual_talent, hp=False)
+        return StatCalculator.round_half_up(base * nature_multiplier) + 50
 
     @staticmethod
     def effective_individual_talent(individual_talent: int) -> Decimal:

@@ -254,6 +254,29 @@ class PlayerElfBuildService:
         for item in builds:
             item.is_default = False
 
+    def current_panel_json(self, build: PlayerElfBuild, elf: ElfDefinition | None) -> str:
+        """配置展示与新建对局共用，只读纠正旧公式缓存，不更新已开战面板。"""
+        saved = build.final_stats_json or "{}"
+        panel = loads_json(saved, {})
+        iv = loads_json(build.individual_talent_distribution_json, {})
+        if not elf or not isinstance(iv, dict) or not isinstance(panel, dict) or not panel:
+            return saved
+        nature = self.db.get(NatureDefinition, build.nature_id) if build.nature_id else None
+        if nature is None or nature.deleted_at is not None:
+            return saved
+        try:
+            base = self._elf_to_base_talent_block(elf)
+            individual = IndividualTalentDistribution(**iv)
+            rule = self._nature_to_rule(nature)
+        except (ValueError, TypeError):
+            return saved
+        current = StatCalculator.calculate_panel_stats(base, individual, rule)
+        if current.model_dump() != panel and StatCalculator.matches_legacy_panel(
+            panel, base, individual, rule,
+        ):
+            return dumps_json({**panel, **current.model_dump()})
+        return saved
+
     def _to_out(self, build: PlayerElfBuild) -> PlayerElfBuildOut:
         """将配置主体、精灵展示字段与技能槽合并为 API 输出结构。
 
@@ -278,7 +301,7 @@ class PlayerElfBuildService:
             nature_id=build.nature_id,
             bloodline=build.bloodline or self.default_bloodline(elf),
             individual_talent_distribution_json=build.individual_talent_distribution_json,
-            final_stats_json=build.final_stats_json,
+            final_stats_json=self.current_panel_json(build, elf),
             skill_ids=[row.skill_id for row in skill_rows],
             is_default=build.is_default,
             notes=build.notes,

@@ -649,7 +649,11 @@ class ModifierResolver:
                 "value": str(context.stat_stage_multiplier),
             }
             return
-        if self.db is None or not isinstance(context.snapshot_payload, list):
+        manual = (
+            payload.get("stat_layers") if context.battle_id == "standalone_damage_calculator"
+            else None
+        )
+        if manual is None and (self.db is None or not isinstance(context.snapshot_payload, list)):
             return
         stat_pair = self._stat_pair_for_skill_category(context.skill_category)
         if stat_pair is None:
@@ -661,6 +665,20 @@ class ModifierResolver:
         defense_up = Decimal("0")
         defense_down = Decimal("0")
         items: list[dict[str, Any]] = []
+        if manual:
+            attack_up, attack_down, defense_up, defense_down = (
+                Decimal(manual[key]) / 10
+                for key in ("attack_up", "attack_down", "defense_up", "defense_down")
+            )
+            for role, key, value in (
+                ("attacker", attack_stat, attack_up), ("attacker", attack_stat, -attack_down),
+                ("defender", defense_stat, defense_up), ("defender", defense_stat, -defense_down),
+            ):
+                if value:
+                    items.append({
+                        "role": role, "stat": key, "value": str(value),
+                        "effect_name": "手录提升" if value > 0 else "手录降低",
+                    })
         if context.entry_attack_percent:
             attack_up += Decimal(context.entry_attack_percent) / 100
             items.append({
@@ -668,7 +686,7 @@ class ModifierResolver:
                 "stat": attack_stat, "value": str(attack_up),
             })
 
-        for item in context.snapshot_payload:
+        for item in context.snapshot_payload or []:
             if not isinstance(item, dict):
                 continue
             effect_id = item.get("effect_id")
@@ -753,8 +771,10 @@ class ModifierResolver:
         context.stat_stage_multiplier = stat_stage_multiplier(
             attack_up, attack_down, defense_up, defense_down
         )
+        if (attack_up and defense_down) or (attack_down and defense_up):
+            context.unknown_factors.append("攻防同向叠加暂按加算，待实测")
         details["stat_stage_multiplier"] = {
-            "source": "snapshot_stat_modifiers",
+            "source": "manual_stat_layers" if manual else "snapshot_stat_modifiers",
             "attack_stat": attack_stat,
             "defense_stat": defense_stat,
             "attack_up": str(attack_up),

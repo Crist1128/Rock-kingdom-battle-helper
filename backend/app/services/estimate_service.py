@@ -1,12 +1,16 @@
 """敌方面板实时估计服务。"""
 
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal, InvalidOperation
+from fractions import Fraction
+from math import ceil, floor
 from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.calculation.attack_damage import as_decimal, attack_factor
+from app.calculation.formula_context import DamageFormulaContext
 from app.calculation.stat_calculator import (
     BaseTalentBlock,
     IndividualTalentDistribution,
@@ -1591,6 +1595,19 @@ class EstimateService:
         if skill_category not in {"physical", "magic"}:
             return {}, ["skill_category_missing_for_reverse_inference"]
 
+        details = payload.get("rule_resolution_details")
+        stage = details.get("stat_stage_multiplier") if isinstance(details, dict) else None
+        pairs = (("attack_up", "defense_down"), ("attack_down", "defense_up"))
+        if (payload.get("display_power") is None and isinstance(stage, dict)
+                and stage.get("source") == "snapshot_stat_modifiers"
+                and any(all(cls._decimal(stage.get(k), default=Decimal(0)) for k in pair)
+                        for pair in pairs)):
+            return {}, ["stat_stacking_unverified"]
+        factors = details.get("power_factors") if isinstance(details, dict) else None
+        if payload.get("display_power") is None and isinstance(factors, dict) and all(
+            cls._decimal(factors.get(key), default=Decimal(1)) != 1 for key in ("skill", "trait")
+        ):
+            return {}, ["power_stacking_unverified"]
         factor = cls._attack_formula_factor(payload)
         if factor is None or factor <= 0:
             return {}, ["attack_formula_factor_missing_for_reverse_inference"]
@@ -1604,111 +1621,42 @@ class EstimateService:
         if single_high < single_low or single_high <= 0:
             return {}, ["zero_or_invalid_damage_range_for_reverse_inference"]
 
-        ratio_min = Decimal(single_low) / factor
-        ratio_max_exclusive = Decimal(single_high + 1) / factor
-        if ratio_min <= 0 or ratio_max_exclusive <= 0:
+        # floor(x) ∈ [lo, hi] 等价于 lo ≤ x < hi+1，反推防御时不等号方向反转。
+        ratio_min = single_low / factor
+        ratio_max_exclusive = (single_high + 1) / factor
+        if ratio_min <= 0:
             return {}, ["invalid_attack_defense_ratio_for_reverse_inference"]
-
-        enemy_role = str(payload.get("enemy_role", "defender") or "defender")
-        if enemy_role == "attacker":
-            return cls._infer_enemy_offense_range(
-                payload=payload,
-                skill_category=skill_category,
-                ratio_min=ratio_min,
-                ratio_max_exclusive=ratio_max_exclusive,
-                observed_damage=observed_damage,
-                hit_count=hit_count,
-                factor=factor,
-            )
-        return cls._infer_enemy_defense_range(
-            payload=payload,
-            skill_category=skill_category,
-            ratio_min=ratio_min,
-            ratio_max_exclusive=ratio_max_exclusive,
+        attack_key = f"{skill_category}_attack"
+        defense_key = f"{skill_category}_defense"
+        if payload.get("enemy_role") == "attacker":
+            defense = cls._panel_stat(payload.get("defender_panel_stats"), defense_key)
+            if defense is None or defense <= 0:
+                return {}, ["known_defender_defense_missing_for_reverse_inference"]
+            lower = Fraction(defense) * ratio_min
+            upper = Fraction(defense) * ratio_max_exclusive
+            low, high = ceil(lower), ceil(upper) - 1
+            key, relation = attack_key, "offense_range_from_known_defense"
+        else:
+            offense = cls._panel_stat(payload.get("attacker_panel_stats"), attack_key)
+            if offense is None or offense <= 0:
+                return {}, ["known_attacker_offense_missing_for_reverse_inference"]
+            lower = Fraction(offense) / ratio_max_exclusive
+            upper = Fraction(offense) / ratio_min
+            low, high = floor(lower) + 1, floor(upper)
+            key, relation = defense_key, "defense_range_from_known_offense"
+        if low > high:
+            return {}, ["no_integer_stat_for_observed_damage"]
+        bounds = cls._range_payload(
+            lower=as_decimal(lower),
+            upper=as_decimal(upper),
+            source="observed_damage_reverse_attack_formula",
+            relation=relation,
             observed_damage=observed_damage,
             hit_count=hit_count,
-            factor=factor,
+            formula_factor=as_decimal(factor),
         )
-
-    @classmethod
-    def _infer_enemy_defense_range(
-        cls,
-        *,
-        payload: dict[str, Any],
-        skill_category: str,
-        ratio_min: Decimal,
-        ratio_max_exclusive: Decimal,
-        observed_damage: int,
-        hit_count: int,
-        factor: Decimal,
-    ) -> tuple[dict[str, Any], list[str]]:
-        offense_stat = (
-            StatKey.PHYSICAL_ATTACK.value
-            if skill_category == "physical"
-            else StatKey.MAGIC_ATTACK.value
-        )
-        defense_stat = (
-            StatKey.PHYSICAL_DEFENSE.value
-            if skill_category == "physical"
-            else StatKey.MAGIC_DEFENSE.value
-        )
-        offense = cls._panel_stat(payload.get("attacker_panel_stats"), offense_stat)
-        if offense is None or offense <= 0:
-            return {}, ["known_attacker_offense_missing_for_reverse_inference"]
-
-        lower = offense / ratio_max_exclusive
-        upper = offense / ratio_min
-        return {
-            defense_stat: cls._range_payload(
-                lower=lower,
-                upper=upper,
-                source="observed_damage_reverse_attack_formula",
-                relation="defense_range_from_known_offense",
-                observed_damage=observed_damage,
-                hit_count=hit_count,
-                formula_factor=factor,
-            )
-        }, []
-
-    @classmethod
-    def _infer_enemy_offense_range(
-        cls,
-        *,
-        payload: dict[str, Any],
-        skill_category: str,
-        ratio_min: Decimal,
-        ratio_max_exclusive: Decimal,
-        observed_damage: int,
-        hit_count: int,
-        factor: Decimal,
-    ) -> tuple[dict[str, Any], list[str]]:
-        offense_stat = (
-            StatKey.PHYSICAL_ATTACK.value
-            if skill_category == "physical"
-            else StatKey.MAGIC_ATTACK.value
-        )
-        defense_stat = (
-            StatKey.PHYSICAL_DEFENSE.value
-            if skill_category == "physical"
-            else StatKey.MAGIC_DEFENSE.value
-        )
-        defense = cls._panel_stat(payload.get("defender_panel_stats"), defense_stat)
-        if defense is None or defense <= 0:
-            return {}, ["known_defender_defense_missing_for_reverse_inference"]
-
-        lower = defense * ratio_min
-        upper = defense * ratio_max_exclusive
-        return {
-            offense_stat: cls._range_payload(
-                lower=lower,
-                upper=upper,
-                source="observed_damage_reverse_attack_formula",
-                relation="offense_range_from_known_defense",
-                observed_damage=observed_damage,
-                hit_count=hit_count,
-                formula_factor=factor,
-            )
-        }, []
+        bounds.update(integer_min=low, integer_max=high)
+        return {key: bounds}, []
 
     @classmethod
     def _infer_hp_range(
@@ -1791,35 +1739,27 @@ class EstimateService:
         return result
 
     @classmethod
-    def _attack_formula_factor(cls, payload: dict[str, Any]) -> Decimal | None:
-        display_power = cls._decimal(payload.get("display_power"), default=None)
-        if display_power is None:
-            base_power = cls._decimal(payload.get("base_power"), default=None)
-            if base_power is None:
-                return None
-            display_power = base_power * cls._decimal(
-                payload.get("response_multiplier"), default=Decimal("1")
-            ) + cls._decimal(payload.get("flat_power_bonus"), default=Decimal("0"))
-            display_power *= cls._decimal(payload.get("power_multiplier"), default=Decimal("1"))
-            display_power *= cls._decimal(
-                payload.get("stat_stage_multiplier"),
-                default=Decimal("1"),
+    def _attack_formula_factor(cls, payload: dict[str, Any]) -> Fraction | None:
+        """只消费本次观测冻结的公式输入，不读取现时状态。"""
+        fields = (
+            "display_power", "base_power", "response_multiplier", "flat_power_bonus",
+            "power_multiplier", "stat_stage_multiplier", "stab_multiplier",
+            "type_multiplier", "weather_multiplier", "unstable_multiplier",
+        )
+        try:
+            context = DamageFormulaContext(
+                battle_id="observation",
+                **{key: Decimal(str(payload[key])) for key in fields
+                   if payload.get(key) is not None},
+                damage_reductions=[Decimal(str(item))
+                                   for item in payload.get("damage_reductions") or []],
+                rule_resolution_details=payload.get("rule_resolution_details") or {},
             )
-            display_power *= cls._decimal(payload.get("stab_multiplier"), default=Decimal("1"))
-            display_power *= cls._decimal(payload.get("type_multiplier"), default=Decimal("1"))
-            display_power *= cls._decimal(
-                payload.get("weather_multiplier"),
-                default=Decimal("1"),
-            )
-
-        reduction_product = Decimal("1")
-        for item in payload.get("damage_reductions", []) or []:
-            reduction = cls._decimal(item, default=None)
-            if reduction is None:
+            if context.display_power is None and context.base_power is None:
                 return None
-            reduction_product *= Decimal("1") - reduction
-        unstable = cls._decimal(payload.get("unstable_multiplier"), default=Decimal("1"))
-        return display_power * unstable * reduction_product * Decimal(37) / Decimal(41)
+            return attack_factor(context)
+        except (ArithmeticError, ValueError, TypeError):
+            return None
 
     @staticmethod
     def _range_payload(
@@ -2080,7 +2020,7 @@ class EstimateService:
             "unstable_multiplier": cls._string_decimal(payload.get("unstable_multiplier"), "1"),
             "damage_reductions": reduction_items,
             "formula_factor": (
-                str(factor.quantize(Decimal("0.0001"))) if factor is not None else None
+                str(as_decimal(factor).quantize(Decimal("0.0001"))) if factor is not None else None
             ),
         }
 

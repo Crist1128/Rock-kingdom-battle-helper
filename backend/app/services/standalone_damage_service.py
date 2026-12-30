@@ -48,6 +48,7 @@ from app.schemas.damage_calculator import (
     StarfallComboCalculateInput,
     StarfallComboResultOut,
 )
+from app.schemas.damage_layers import damage_layers
 from app.services.estimate_service import EstimateService
 from app.utils.json import loads_json
 
@@ -192,6 +193,7 @@ class StandaloneDamageService:
             missing_parts=result.missing_parts,
             unknown_factors=result.unknown_factors,
             explanation=result.explanation,
+            damage_layers=damage_layers(resolved_context, result),
             multipliers=self._multipliers_from_result(result.explanation, resolved_context),
             observed_comparison=observed_comparison,
         )
@@ -1110,10 +1112,12 @@ class StandaloneDamageService:
             "resolve_rules": True,
             "condition_flags": modifiers.condition_flags,
         }
+        if modifiers.stat_layers is not None:
+            data["stat_layers"] = modifiers.stat_layers.model_dump()
+        # 普通威力覆盖已写入 context，不能当成应对成功倍率再传给应对解析器。
         manual_fields = (
             "base_power_override",
             "weather_multiplier",
-            "power_multiplier",
             "flat_power_bonus",
             "stat_stage_multiplier",
             "stab_multiplier",

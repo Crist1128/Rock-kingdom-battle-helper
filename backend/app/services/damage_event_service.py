@@ -20,6 +20,7 @@ from app.battle_engine.completed_skill import (
     completed_operation,
     infection_poison_mark,
 )
+from app.calculation.attack_damage import merge_power_modifiers
 from app.calculation.damage_pipeline import calculate_formula
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
 from app.calculation.rule_resolver import RuleResolver
@@ -376,13 +377,9 @@ class DamageEventService:
                 context.snapshot_payload,
                 str(slot_id or ""),
             )
-            context.power_multiplier = (
-                Decimal(str(context.power_multiplier)) * skill_modifier["multiplier"]
-                * trait_service.power_multiplier(frozen)
-            )
-            context.flat_power_bonus = (
-                Decimal(str(context.flat_power_bonus)) + skill_modifier["flat_power_bonus"]
-                + entry_power
+            merge_power_modifiers(
+                context, skill_modifier, trait_service.power_multiplier(frozen),
+                Decimal(str(entry_power)),
             )
             hit_rule_detail = context.rule_resolution_details.get("hit_rule", {})
             hit_rule_source = (

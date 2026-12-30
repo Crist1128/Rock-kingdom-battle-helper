@@ -303,6 +303,9 @@ def test_dedication_preview_runtime_and_snapshot(db_session: Session) -> None:
     assert boosted["power_preview"]["effective_display_power"] == 160
     target = boosted["damage_preview"]["current_target"]
     assert target["hit_count"] == 8
+    assert float(target["damage_layers"]["power"]["flat"]) == 140
+    assert float(target["damage_layers"]["power"]["sources"][0]["flat"]) == 140
+    assert float(target["damage_layers"]["power"]["effective"]) == 160
     assert target["effective_total_damage"] == target["single_damage"] * 8
     opposite = service.preview_skill("review", trial.model_copy(
         update={"side": "enemy", "elf_id": "elf_enemy"},

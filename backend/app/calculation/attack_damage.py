@@ -5,10 +5,90 @@
 """
 
 from decimal import Decimal
+from fractions import Fraction
+from math import prod
 from typing import Any
 
 from app.calculation.formula_context import CalculationPlaceholderResult, DamageFormulaContext
-from app.calculation.rounding import floor_damage
+
+PVP_LEVEL_FACTOR = Fraction(37, 41)
+
+
+def as_decimal(value: Fraction) -> Decimal:
+    """仅将精确比值转为展示或证据用的小数。"""
+    return Decimal(value.numerator) / value.denominator
+
+
+def stage_terms(context: DamageFormulaContext) -> tuple[Decimal, Decimal] | None:
+    """只有快照四项与实际倍率一致时才还原分子和分母，手动覆盖不能倒猜。"""
+    stage = context.rule_resolution_details.get("stat_stage_multiplier")
+    if not isinstance(stage, dict) or stage.get("source") not in {
+        "snapshot_stat_modifiers", "manual_stat_layers",
+    }:
+        return None
+    try:
+        top = 1 + Decimal(stage["attack_up"]) + Decimal(stage["defense_down"])
+        bottom = 1 + Decimal(stage["attack_down"]) + Decimal(stage["defense_up"])
+        if bottom > 0 and top / bottom == Decimal(str(context.stat_stage_multiplier)):
+            return top, bottom
+    except (KeyError, ArithmeticError, TypeError, ValueError):
+        return None
+    return None
+
+
+def merge_power_modifiers(
+    context: DamageFormulaContext, skill: dict[str, Any], trait: Decimal, extra: Decimal,
+) -> None:
+    """在规则解析结果上追加槽位、特性和固定加值，保留来源给预览与快照。"""
+    skill_factor = Decimal(str(context.power_multiplier)) * skill["multiplier"]
+    context.power_multiplier = skill_factor * trait
+    if skill_factor != 1 and trait != 1 and context.display_power is None:
+        context.unknown_factors.append("技能与特性威力倍率暂按相乘，叠加方式待实测")
+    context.flat_power_bonus = (
+        Decimal(str(context.flat_power_bonus)) + skill["flat_power_bonus"] + extra
+    )
+    context.rule_resolution_details["power_factors"] = {
+        "skill": str(skill_factor), "trait": str(trait),
+    }
+
+
+def effective_power(context: DamageFormulaContext) -> Decimal:
+    """威力倍率作用于应对后的基础威力与全部固定加值之和。"""
+    return (
+        Decimal(str(context.base_power)) * Decimal(str(context.response_multiplier))
+        + Decimal(str(context.flat_power_bonus))
+    ) * Decimal(str(context.power_multiplier))
+
+
+def display_power(context: DamageFormulaContext) -> Decimal:
+    """手填显示威力已经含本系、克制、攻防和天气。"""
+    if context.display_power is not None:
+        return Decimal(str(context.display_power))
+    return (
+        effective_power(context)
+        * Decimal(str(context.stat_stage_multiplier))
+        * Decimal(str(context.stab_multiplier))
+        * Decimal(str(context.type_multiplier))
+        * Decimal(str(context.weather_multiplier))
+    )
+
+
+def attack_factor(context: DamageFormulaContext) -> Fraction:
+    """正算、反推共享单段系数。循环小数在最终取整前保持精确比值。"""
+    if context.display_power is not None:
+        power = Fraction(str(context.display_power))
+    else:
+        terms = stage_terms(context)
+        stage = (Fraction(terms[0]) / Fraction(terms[1]) if terms
+                 else Fraction(str(context.stat_stage_multiplier)))
+        power = (
+            Fraction(effective_power(context)) * stage * Fraction(str(context.stab_multiplier))
+            * Fraction(str(context.type_multiplier)) * Fraction(str(context.weather_multiplier))
+        )
+    return (
+        PVP_LEVEL_FACTOR * power * Fraction(str(context.unstable_multiplier))
+        * prod(1 - Fraction(str(item)) for item in context.damage_reductions)
+    )
 
 
 class AttackDamageCalculator:
@@ -30,9 +110,8 @@ class AttackDamageCalculator:
             )
 
         offense, defense = self._select_offense_defense(context)
-        display_power = self._resolve_display_power(context)
-        reductions = [self._to_decimal(item) for item in context.damage_reductions]
-        reduction_product = self._product(Decimal("1") - item for item in reductions)
+        reductions = [Decimal(str(item)) for item in context.damage_reductions]
+        reduction_product = prod((1 - item for item in reductions), start=Decimal(1))
         hit_count = max(int(context.hit_count or 1), 1)
         hit_rule_details = context.rule_resolution_details.get("hit_rule", {})
         hit_count_source = (
@@ -40,19 +119,8 @@ class AttackDamageCalculator:
             if isinstance(hit_rule_details, dict)
             else "context"
         )
-        unstable_multiplier = self._to_decimal(context.unstable_multiplier)
-
-        # 按当前数学建模文档：
-        # raw = (A/D * 37/41) * (display_power * unstable) * H * reductions
-        raw_single = (
-            (offense / defense)
-            * Decimal(37)
-            / Decimal(41)
-            * display_power
-            * unstable_multiplier
-            * reduction_product
-        )
-        single_damage = floor_damage(raw_single)
+        raw_single = Fraction(offense) * attack_factor(context) / Fraction(defense)
+        single_damage = max(0, raw_single // 1)
         total_damage = single_damage * hit_count
 
         return CalculationPlaceholderResult(
@@ -66,11 +134,11 @@ class AttackDamageCalculator:
             explanation={
                 "offense_stat": str(offense),
                 "defense_stat": str(defense),
-                "display_power": str(display_power),
-                "unstable_multiplier": str(unstable_multiplier),
+                "display_power": str(display_power(context)),
+                "unstable_multiplier": str(context.unstable_multiplier),
                 "damage_reductions": [str(item) for item in reductions],
                 "reduction_product": str(reduction_product),
-                "raw_single_damage": str(raw_single),
+                "raw_single_damage": str(as_decimal(raw_single)),
                 "single_damage": single_damage,
                 "hit_count": hit_count,
                 "hit_count_source": hit_count_source or "context",
@@ -89,6 +157,9 @@ class AttackDamageCalculator:
             missing.append("attacker_panel_stats")
         if context.defender_panel_stats is None:
             missing.append("defender_panel_stats")
+        if context.defender_panel_stats and context.skill_category in self.SUPPORTED_CATEGORIES:
+            if getattr(context.defender_panel_stats, context.skill_category + "_defense") <= 0:
+                missing.append("positive_defense_stat")
         if context.skill_category not in self.SUPPORTED_CATEGORIES:
             missing.append("skill_category")
         if context.display_power is None and context.base_power is None:
@@ -108,34 +179,3 @@ class AttackDamageCalculator:
             Decimal(context.attacker_panel_stats.magic_attack),
             Decimal(context.defender_panel_stats.magic_defense),
         )
-
-    def _resolve_display_power(self, context: DamageFormulaContext) -> Decimal:
-        """计算显示威力；若调用方直接给 display_power，则优先使用。"""
-        if context.display_power is not None:
-            return self._to_decimal(context.display_power)
-        base_power = self._to_decimal(context.base_power)
-        return (
-            (base_power * self._to_decimal(context.response_multiplier)
-             + self._to_decimal(context.flat_power_bonus))
-            * self._to_decimal(context.power_multiplier)
-            * self._to_decimal(context.stat_stage_multiplier)
-            * self._to_decimal(context.stab_multiplier)
-            * self._to_decimal(context.type_multiplier)
-            * self._to_decimal(context.weather_multiplier)
-        )
-
-    @staticmethod
-    def _to_decimal(value: Decimal | int | float | str | None) -> Decimal:
-        """安全转 Decimal，避免 float 二进制误差扩散。"""
-        if value is None:
-            return Decimal("0")
-        if isinstance(value, Decimal):
-            return value
-        return Decimal(str(value))
-
-    @staticmethod
-    def _product(values: Any) -> Decimal:
-        result = Decimal("1")
-        for value in values:
-            result *= value
-        return result

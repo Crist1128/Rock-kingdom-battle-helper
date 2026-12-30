@@ -135,3 +135,11 @@ def test_panel_stat_formula_matches_real_dragon_breath_pal_case() -> None:
     assert result.magic_attack == 116
     assert result.magic_defense == 156
     assert result.speed == 203
+
+
+def test_float32_midpoint_before_nature_and_growth():
+    for base, talent in ((105, 0), (75, 10)):
+        assert StatCalculator.calculate_non_hp(base, talent, Decimal(1)) == 175
+        assert StatCalculator.calculate_hp(base, talent, Decimal(1)) == 348
+    assert StatCalculator.calculate_non_hp(115, 0, Decimal(1)) == 187
+    assert StatCalculator.calculate_hp(101, 0, Decimal("1.2")) == 390

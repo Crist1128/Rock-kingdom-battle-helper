@@ -1,3 +1,5 @@
+import { stagePreview, statLayers } from "@/lib/damageModifiers";
+import { DamageLayersView } from "@/components/battle/DamageLayersView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -158,16 +160,6 @@ function parseReductionList(value: string): number[] {
     .filter(Number.isFinite);
 }
 
-function computedStatStageMultiplier(form: ModifierForm, skillCategory?: string | null): number | null {
-  const isMagicSkill = skillCategory === "magic";
-  const attackUp = optionalLayer(isMagicSkill ? form.attacker_magic_attack_up_layers : form.attacker_physical_attack_up_layers) * 0.1;
-  const attackDown = optionalLayer(isMagicSkill ? form.attacker_magic_attack_down_layers : form.attacker_physical_attack_down_layers) * 0.1;
-  const defenseUp = optionalLayer(isMagicSkill ? form.defender_magic_defense_up_layers : form.defender_physical_defense_up_layers) * 0.1;
-  const defenseDown = optionalLayer(isMagicSkill ? form.defender_magic_defense_down_layers : form.defender_physical_defense_down_layers) * 0.1;
-  if (attackUp === 0 && attackDown === 0 && defenseUp === 0 && defenseDown === 0) return null;
-  return (1 + attackUp + defenseDown) / (1 + attackDown + defenseUp);
-}
-
 function computedFlatPowerBonus(form: ModifierForm): number | null {
   const manualFlat = optionalNumber(form.flat_power_bonus) ?? 0;
   const layerFlat = (optionalLayer(form.skill_power_up_layers) - optionalLayer(form.skill_power_down_layers)) * 10;
@@ -184,7 +176,8 @@ function buildModifiers(form: ModifierForm, skillCategory?: string | null): Dama
     base_power_override: optionalNumber(form.base_power_override),
     power_multiplier: optionalNumber(form.power_multiplier),
     flat_power_bonus: computedFlatPowerBonus(form),
-    stat_stage_multiplier: manualStatStage ?? computedStatStageMultiplier(form, skillCategory),
+    stat_stage_multiplier: manualStatStage,
+    stat_layers: manualStatStage === null ? statLayers(form, skillCategory) : null,
     stab_multiplier: optionalNumber(form.stab_multiplier),
     type_multiplier: optionalNumber(form.type_multiplier),
     weather_multiplier: optionalNumber(form.weather_multiplier),
@@ -556,7 +549,12 @@ export function StarfallCalculatorPage() {
             <CardDescription>保留触发技能与星陨印记两段计算的关键输入，方便后续核验。</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 text-sm lg:grid-cols-2">
-            <FormulaBlock title="触发技能伤害" data={result.skill_result.explanation} />
+            {result.skill_result.damage_layers ? (
+              <div className="space-y-2">
+                <h3 className="font-medium">触发技能伤害</h3>
+                <DamageLayersView layers={result.skill_result.damage_layers} />
+              </div>
+            ) : <FormulaBlock title="触发技能伤害" data={result.skill_result.explanation} />}
             <FormulaBlock title="星陨印记伤害" data={result.starfall_result.explanation} />
             <ResultItem label="我方面板" value={panelText(result.attacker.panel_stats)} />
             <ResultItem label="敌方面板" value={panelText(result.defender.panel_stats)} />
@@ -770,7 +768,7 @@ function TriggerParameterPanel({
   modifiers: ModifierForm;
   updateModifier: (key: ModifierKey, value: string) => void;
 }) {
-  const statStagePreview = optionalNumber(modifiers.stat_stage_multiplier) ?? computedStatStageMultiplier(modifiers, triggerSkill?.skill_category);
+  const statStagePreview = optionalNumber(modifiers.stat_stage_multiplier) ?? stagePreview(statLayers(modifiers, triggerSkill?.skill_category));
   const flatPowerPreview = computedFlatPowerBonus(modifiers);
   return (
     <Card>

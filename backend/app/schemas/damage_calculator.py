@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.schemas.damage_layers import DamageLayers
+
 
 class DamageCalculatorTalentInput(BaseModel):
     """六维个体资质输入。"""
@@ -45,6 +47,15 @@ class DamageCalculatorParticipantInput(BaseModel):
     )
 
 
+class StatLayerInput(BaseModel):
+    """当前攻击通道下的手录层数，每层 10%。"""
+
+    attack_up: int = Field(0, ge=0, description="攻方攻击提升层数")
+    attack_down: int = Field(0, ge=0, description="攻方攻击降低层数")
+    defense_up: int = Field(0, ge=0, description="守方防御提升层数")
+    defense_down: int = Field(0, ge=0, description="守方防御降低层数")
+
+
 class DamageCalculatorModifierInput(BaseModel):
     """公式修正项输入。"""
 
@@ -56,6 +67,9 @@ class DamageCalculatorModifierInput(BaseModel):
     )
     power_multiplier: float | None = Field(default=None, gt=0, description="威力倍率")
     flat_power_bonus: float | None = Field(default=None, description="固定威力修正")
+    stat_layers: StatLayerInput | None = Field(
+        None, description="普通攻击攻防层数，手动指定能力倍率时忽略",
+    )
     stat_stage_multiplier: float | None = Field(default=None, gt=0, description="能力倍率")
     stab_multiplier: float | None = Field(default=None, gt=0, description="本系倍率手动覆盖")
     type_multiplier: float | None = Field(default=None, ge=0, description="克制倍率手动覆盖")
@@ -200,6 +214,7 @@ class DamageCalculatorResultOut(BaseModel):
     unknown_factors: list[str] = Field(default_factory=list)
     explanation: dict[str, Any] = Field(default_factory=dict)
     multipliers: dict[str, Any] = Field(default_factory=dict)
+    damage_layers: DamageLayers | None = Field(default=None, description="普通攻击四层明细")
     observed_comparison: DamageCalculatorObservedComparisonOut | None = None
     side_effect_policy: str = "read_only_no_battle_mutation"
 

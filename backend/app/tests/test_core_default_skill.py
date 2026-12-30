@@ -4376,7 +4376,12 @@ def test_wish_action_and_damage_are_one_use(session_factory):
         ))
         slot = state.resonance["self"]["wish"]
         assert slot["skill_category"] == "physical"
-        assert slot["damage_preview"]["current_target"]["wish_response_percent"] > 0
+        target = slot["damage_preview"]["current_target"]
+        assert target["wish_response_percent"] > 0
+        assert target["damage_layers"]["power"]["response"] == "1"
+        assert target["wish_response_layers"]["power"]["response"] == "2.5"
+        response = target["wish_response_layers"]["settlement"]
+        assert response["total"] == target["wish_response_damage"]
         actor = db.get(BattleElfState, "state_review_self_elf_self")
         panel = loads_json(actor.panel_stats_json, {})
         actor.panel_stats_json = dumps_json(dict(panel, magic_attack=120))
@@ -5319,3 +5324,17 @@ def test_history_skill_base_and_bonus_are_completed_once(session_factory,ours,th
         db.commit()
         cast()
         assert _enemy_layers(db,"effect_burn")==20
+
+
+def test_power_preview_retains_dynamic_rule_multiplier(session_factory):
+    with session_factory() as db:
+        battle, service, _, _ = _review_battle(db, "")
+        skill = db.get(SkillDefinition, "skill_attack")
+        skill.damage_rule_json = dumps_json({"dynamic_power_rules": [{"power_multiplier": 1.5}]})
+        db.commit()
+        slot = service.preview_skill(battle.battle_id, SkillPreviewInput(
+            side="self", elf_id="elf_self", skill_id=skill.skill_id,
+        ))
+        assert slot["power_preview"]["multipliers"]["skill_power"] == "1.5"
+        layers = slot["damage_preview"]["current_target"]["damage_layers"]
+        assert float(layers["power"]["effective"]) == 1.5 * skill.base_power

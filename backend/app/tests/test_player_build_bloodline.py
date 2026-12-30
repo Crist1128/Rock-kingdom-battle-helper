@@ -113,3 +113,31 @@ def test_lineup_inherits_build_and_creates_matching_wish(
         assert lines == {"self": expected, "enemy": None}
         assert db.get(SkillDefinition, f"core_wish_team_{element}") is not None
         assert PlayerElfBuildService(db).get_build("build_alpha").bloodline == (saved or "火")
+
+
+def test_legacy_panel_is_corrected_only_on_read_and_new_lineup(session_factory):
+    from app.utils.json import dumps_json, loads_json
+
+    with session_factory() as db:
+        presets._seed_rules(db)
+        db.get(ElfDefinition, "elf_alpha").base_magic_attack_talent = 105
+        build = db.get(PlayerElfBuild, "build_alpha")
+        old = dict(hp=340, physical_attack=158, physical_defense=170,
+                   magic_attack=176, magic_defense=170, speed=194)
+        build.final_stats_json = dumps_json(old)
+        db.commit()
+        service = BattleService(db)
+        current = PlayerElfBuildService(db).get_build("build_alpha")
+        assert loads_json(current.final_stats_json)["magic_attack"] == 175
+        battle = service.create_battle(BattleCreate())
+        service.setup_lineup(battle.battle_id, LineupInput(elves=[
+            LineupElfInput(side="self", elf_id="elf_alpha", build_id="build_alpha",
+                           is_active_elf=True),
+            LineupElfInput(side="enemy", elf_id="elf_beta", is_active_elf=True),
+        ]))
+        state = db.scalar(select(BattleElfState).where(BattleElfState.side == "self"))
+        assert loads_json(state.panel_stats_json)["magic_attack"] == 175
+        assert loads_json(build.final_stats_json) == old
+        build.final_stats_json = dumps_json(dict(old, hp=333))
+        manual = PlayerElfBuildService(db).get_build("build_alpha")
+        assert manual.final_stats_json == build.final_stats_json

@@ -1,10 +1,11 @@
 """星陨印记伤害计算。"""
 
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any
 
+from app.calculation.attack_damage import PVP_LEVEL_FACTOR, as_decimal
 from app.calculation.formula_context import CalculationPlaceholderResult, DamageFormulaContext
-from app.calculation.rounding import floor_damage
 
 
 class StarfallDamageCalculator:
@@ -50,15 +51,17 @@ class StarfallDamageCalculator:
         reductions = [self._to_decimal(item) for item in context.damage_reductions]
         reduction_product = self._product(Decimal("1") - item for item in reductions)
 
-        raw_damage = (
-            (offense / defense)
-            * Decimal(37)
-            / Decimal(41)
-            * Decimal(starfall_power)
-            * type_multiplier
-            * reduction_product
+        if defense <= 0:
+            return CalculationPlaceholderResult(
+                formula_type="starfall", missing_parts=["positive_defense_stat"],
+                context_id=context.damage_event_id,
+            )
+        exact = (
+            Fraction(offense) * PVP_LEVEL_FACTOR * starfall_power * Fraction(type_multiplier)
+            * Fraction(reduction_product) / Fraction(defense)
         )
-        damage = floor_damage(raw_damage)
+        damage = max(0, exact // 1)
+        raw_damage = as_decimal(exact)
 
         return CalculationPlaceholderResult(
             status="calculated",
