@@ -67,12 +67,34 @@ describe("工作台伤害预览", () => {
       "攻防状态 1 ÷ 1.8 ≈ 0.5556", "单段 25.5691 → 向下取整 25", "25 × 3 段 = 75 HP", "75 × 2 次 = 150 HP"]) {
       expect(within(detail).getByText(name)).toBeTruthy();
     }
+    const layers = target.damage_layers!;
+    const second = { ...layers, power: { ...layers.power!, effective: "216" },
+      settlement: { ...layers.settlement, single: 56, total: 168, raw_single: "56.1" } };
+    view.rerender(card(false, { ...slot, damage_preview: { status: "resolved", current_target: {
+      ...target, effective_total_damage: 243, damage_by_use: [
+        { use_index: 1, damage: 75, layers }, { use_index: 2, damage: 168, layers: second },
+      ],
+    } } }));
+    expect(screen.getByText("75 + 168 = 243 HP")).toBeTruthy();
+    expect(screen.getByText("第 2 次 · 威力 216 · 168 HP")).toBeTruthy();
+    expect(screen.getAllByLabelText("伤害计算明细")).toHaveLength(2);
+    expect(screen.queryByText("75 × 2 次 = 150 HP")).toBeNull();
     view.rerender(card(true, skill));
     expect(screen.queryByText("结算层")).toBeNull();
     view.rerender(card(false, { ...slot, damage_preview: { status: "resolved",
       current_target: { ...target, status: "formula_unavailable", unknown_factors: ["未知系数"] } } }));
     expect(screen.getByText("伤害待确认 · 未知系数")).toBeTruthy();
     expect(screen.queryByText("结算层")).toBeNull();
+  });
+
+  it("技能卡按分支显示条件伤害，不覆盖基础预览", () => {
+    const target = { ...active, attack_options: [
+      { option_id: "option_1", label: "永久成长", damage: 60, percent: 30, requires_response: false, layers: null },
+      { option_id: "option_2", label: "威力翻倍", damage: 120, percent: 60, requires_response: true, layers: null },
+    ] };
+    render(card(false, { ...slot, damage_preview: { current_target: target, status: "resolved" } }));
+    expect(screen.getByText("选项 1 · 30%")).toBeTruthy();
+    expect(screen.getByText("选项 2 应对成功 · 60%")).toBeTruthy();
   });
 
   it("技能名旁显示实际单次费用，明细解释囤积的攻防倍率", () => {
@@ -214,22 +236,48 @@ describe("工作台伤害预览", () => {
     expect(minimumLethalDamage(100, { ...preview, items: [{ ...frost, reason: "资料不足" }] })).toBeNull();
   });
 
-  it("可以校正敌方本局等级，禁止超出 1 至 99", async () => {
+  it("工作台锁定时不能改级，解锁后满血可一键从 99 回到 60", async () => {
+    const client = new QueryClient();
+    const save = vi.spyOn(api.battles, "changeLevel").mockRejectedValue(new Error("测试错误"));
+    const editor = (disabled: boolean) => (
+      <QueryClientProvider client={client}>
+        <LevelEditor elf={{ ...enemy, state_id: "e", level: 99, current_hp_percent: 100 }} disabled={disabled} />
+      </QueryClientProvider>
+    );
+    try {
+      const { rerender } = render(editor(true));
+      const quick = screen.getByRole<HTMLButtonElement>("button", { name: /切换到 60 级/ });
+      expect(quick.disabled).toBe(true);
+      expect(screen.getByLabelText<HTMLSelectElement>("实际等级").disabled).toBe(true);
+      rerender(editor(false));
+      fireEvent.click(quick);
+      await screen.findByRole("alert");
+      expect(save).toHaveBeenCalledWith("battle", "e", 60);
+    } finally {
+      save.mockRestore();
+    }
+  });
+
+  it("等级主按钮一键升至 99，精确降级在受伤时先确认", async () => {
     const client = new QueryClient();
     const save = vi.spyOn(api.battles, "changeLevel").mockRejectedValue(new Error("测试错误"));
     try {
       render(<QueryClientProvider client={client}>
-        <LevelEditor elf={{ ...enemy, battle_id: "b", state_id: "e", level: 89 }} disabled={false} />
+        <LevelEditor elf={{ ...enemy, battle_id: "b", state_id: "e", level: 89, pending_level_gain: 2 }} disabled={false} />
       </QueryClientProvider>);
-      fireEvent.click(screen.getByRole("button", { name: /调整等级，当前 89 级/ }));
-      const input = screen.getByRole("spinbutton");
-      fireEvent.change(input, { target: { value: "100" } });
-      fireEvent.click(screen.getByRole("button", { name: "确定" }));
+      expect(screen.getByText("下次入场 +2")).toBeTruthy();
+      const input = screen.getByLabelText<HTMLSelectElement>("实际等级");
+      expect(input.options).toHaveLength(99);
+      fireEvent.change(input, { target: { value: "79" } });
+      expect(screen.getByText("降至 79 级可能力竭")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "取消" }));
       expect(save).not.toHaveBeenCalled();
       fireEvent.change(input, { target: { value: "79" } });
       fireEvent.click(screen.getByRole("button", { name: "确定" }));
       await screen.findByRole("alert");
       expect(save).toHaveBeenCalledWith("b", "e", 79);
+      fireEvent.click(screen.getByRole("button", { name: /调整等级，当前 89 级/ }));
+      await waitFor(() => expect(save).toHaveBeenLastCalledWith("b", "e", 99));
     } finally {
       save.mockRestore();
     }

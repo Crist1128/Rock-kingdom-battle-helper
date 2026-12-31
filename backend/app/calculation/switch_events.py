@@ -25,3 +25,17 @@ def turn_switches(db: Session, battle_id: str, turn: int) -> list[BattleEvent]:
             continue
         result.append(row)
     return result
+
+
+def opponent_switched(db: Session, event: BattleEvent) -> bool:
+    """手录换宠事实优先，缺失时只读本回合已记录的切换，不计回合末自动返场。"""
+    side = "enemy" if event.actor_side == "self" else "self"
+    data = loads_json(event.payload_json, {})
+    for key in ("target_switched_this_turn", "defender_switched_this_turn",
+                f"{side}_switched_this_turn"):
+        for source in (data, data.get("manual_flags"), data.get("condition_flags")):
+            if isinstance(source, dict) and type(source.get(key)) is bool:
+                return source[key]
+    return any(row.actor_side == side for row in turn_switches(
+        db, event.battle_id, event.turn_number,
+    ))

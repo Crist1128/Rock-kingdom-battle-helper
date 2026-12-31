@@ -1,0 +1,48 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "delayed.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_stun",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_fd147e99ca",
+      "kind": "skill",
+      "name": "焚身",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 5,
+          "hits": 1,
+          "power": 180,
+          "reduction": null
+        },
+        "description": "造成高额物理伤害，自己下回合获得眩晕。",
+        "source_key": "skill_000414",
+        "topics": [
+          "天气与回合"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/焚身"
+    }
+  ]
+}

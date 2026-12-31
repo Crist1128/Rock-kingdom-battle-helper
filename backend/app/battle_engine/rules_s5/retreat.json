@@ -1,0 +1,152 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "retreat.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "self_leave_battlefield",
+          "listen": "used_slot",
+          "operation": "self_leave_battlefield",
+          "params": {},
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_b6d7d15e59",
+      "kind": "skill",
+      "name": "高温回火",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 2,
+          "hits": 1,
+          "power": 40,
+          "reduction": null
+        },
+        "description": "造成魔伤，自己脱离。",
+        "source_key": "skill_000386",
+        "topics": []
+      },
+      "source": "https://wiki.biligame.com/nrc/高温回火"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "self_leave_battlefield",
+          "listen": "used_slot",
+          "operation": "self_leave_battlefield",
+          "params": {},
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_8d98af7451",
+      "kind": "skill",
+      "name": "闪光弹",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "light",
+          "energy": 2,
+          "hits": 1,
+          "power": 40,
+          "reduction": null
+        },
+        "description": "造成物伤，自己脱离。",
+        "source_key": "skill_000468",
+        "topics": []
+      },
+      "source": "https://wiki.biligame.com/nrc/闪光弹"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "self_leave_battlefield_1",
+          "listen": "used_slot",
+          "operation": "self_leave_battlefield",
+          "params": {},
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_8c41eeb18e",
+      "kind": "skill",
+      "name": "遁地",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": 50
+        },
+        "description": "减伤50%并脱离，应对攻击。",
+        "source_key": "skill_000512",
+        "topics": [
+          "应对与打断"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/遁地"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "self_leave_battlefield",
+          "listen": "used_slot",
+          "operation": "self_leave_battlefield",
+          "params": {},
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_1f16ee8b89",
+      "kind": "skill",
+      "name": "闪击折返",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "electric",
+          "energy": 5,
+          "hits": 2,
+          "power": 45,
+          "reduction": null
+        },
+        "description": "造成物伤，2连击，自己脱离。",
+        "source_key": "skill_000586",
+        "topics": [
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/闪击折返"
+    }
+  ]
+}

@@ -135,3 +135,32 @@ it("临时技能用真实身份试算场上和场下，改威力不写槽，刷�
   fireEvent.click(screen.getByLabelText("选为本回合行动 · 吹火"));
   expect(select).toHaveBeenCalledWith(expect.objectContaining({ skill_id: "fire" }));
 });
+
+it("过载回路补录按使用次数关联，威力有差异时未选次数暂停反推", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(["skill", "strike"], { ...skill, skill_id: "strike", skill_name: "触底强击" });
+  client.setQueryData(["rule-preview", "versions"], []);
+  client.setQueryData(["timeline", "b"], [{ turn_number: 2, events: [{ event: {
+    event_id: "attack", event_type: "skill_use", actor_side: "self", actor_elf_id: "a",
+    skill_id: "strike", skill_confirmed: true,
+    payload_json: JSON.stringify({ skill_runtime: { effective_hit_count: 1, live_rule: { uses: [
+      { use_index: 1, current_attack: null }, { use_index: 2, current_attack: { mode: "current_add", value: 120 } },
+    ] } } }),
+  } }] }]);
+  const submit = vi.spyOn(api.battles, "createDamageEvent").mockRejectedValue(new Error("停止试提交"));
+  useAppStore.getState().openDrawer("damage", "self");
+  render(<QueryClientProvider client={client}>
+    <ManualEventDrawer battleId="b" plannedActionBySide={{ self: { skillId: "strike" } }} state={{
+      battle: { battle_id: "b", phase: "battle", turn_number: 2,
+        self_active_elf_id: "a", enemy_active_elf_id: "target" }, elves: [], active_effects: [],
+    }} />
+  </QueryClientProvider>);
+  expect(await screen.findByText(/条件威力未确认，仅保存伤害/)).toBeTruthy();
+  expect(screen.getByText("第 2 次 · 威力 +120")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(/本次伤害对应第几次使用/), { target: { value: "2" } });
+  expect(screen.queryByText(/条件威力未确认，仅保存伤害/)).toBeNull();
+  fireEvent.click(screen.getByText("提交事件"));
+  await waitFor(() => expect(submit).toHaveBeenCalledWith("b", expect.objectContaining({
+    action_event_id: "attack", skill_use_index: 2, new_action: false,
+  })));
+});

@@ -100,6 +100,9 @@ export function skillCost(slot: BattleSkillSlotDict) {
 }
 
 export function damageBreakdown(target: SkillDamageTargetPreview) {
+  if (target.damage_by_use?.length) {
+    return target.damage_by_use.map(use => use.damage).join(" + ") + " = " + target.effective_total_damage + " HP";
+  }
   const parts: string[] = [];
   if ((target.hit_count ?? 1) > 1) {
     parts.push(`单段 ${target.single_damage ?? "—"} × ${target.hit_count} 段`);

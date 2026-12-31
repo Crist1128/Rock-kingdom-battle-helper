@@ -52,6 +52,16 @@ function setup(field = false) {
 }
 
 describe("常驻状态栏", () => {
+  it("仅本方当前精灵眩晕时提示仍可录入", () => {
+    effects.push({ ...attack, instance_id: "stun", effect_id: "effect_stun", layers: 1 });
+    try {
+      setup();
+      expect(screen.getByText(/本回合眩晕，仍可按实战录入行动/)).toBeTruthy();
+    } finally {
+      effects.pop();
+    }
+  });
+
   it("区分额外伤害、资源结算和天气施加的状态", () => {
     const hint = (hook: string, event: Record<string, unknown>, special?: string) =>
       effectRuleHint({

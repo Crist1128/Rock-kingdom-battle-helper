@@ -131,7 +131,12 @@ export function HoverPreview({
       {phase !== "closed" && createPortal(
         <div id={id} ref={panel} role={wide ? "region" : "tooltip"} aria-label={wide ? name : undefined}
           aria-hidden={!open} aria-busy={busy} data-open={open} tabIndex={-1}
-          className={cn("hover-preview fixed z-50 overflow-y-auto overscroll-contain rounded-xl border bg-card shadow-xl", panelClassName)}
+          className={cn(
+            "hover-preview fixed z-50 overflow-y-auto overscroll-contain rounded-xl border bg-card shadow-xl",
+            "data-[side=bottom]:rounded-t-none data-[side=bottom]:border-t-0",
+            "data-[side=top]:rounded-b-none data-[side=top]:border-b-0",
+            panelClassName,
+          )}
           onTransitionEnd={(event) => {
             if (!open && event.target === event.currentTarget && event.propertyName === "opacity") setPhase("closed");
           }}>

@@ -104,7 +104,8 @@ class ModifierResolver:
         elif isinstance(payload.get("dynamic_power_rule"), dict):
             rules.append(payload["dynamic_power_rule"])
 
-        if self.db is not None and context.skill_id:
+        if (self.db is not None and context.skill_id
+                and not context.rule_resolution_details.get("disable_skill_dynamic_power_rules")):
             skill = self.db.get(SkillDefinition, context.skill_id)
             if skill is not None and skill.deleted_at is None:
                 damage_rule = loads_json(skill.damage_rule_json, {})
@@ -888,7 +889,9 @@ class ModifierResolver:
         skill = self.db.get(SkillDefinition, str(skill_id))
         if skill is None or skill.deleted_at is not None:
             return None
-        rule = loads_json(skill.damage_rule_json, {})
+        from app.services.live_rule_service import battle_skill_view
+
+        rule = loads_json(battle_skill_view(skill).damage_rule_json, {})
         source = self._source_from_rule(rule, skill.skill_id)
         if source is not None:
             source.setdefault("source_type", "defense_skill")

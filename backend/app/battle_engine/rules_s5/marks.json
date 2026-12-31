@@ -1,0 +1,568 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "marks.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_attack_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_c24a995514",
+      "kind": "skill",
+      "name": "主场优势",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得1层攻击印记。",
+        "source_key": "skill_000281",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/主场优势"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_thorn_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_17461ca065",
+      "kind": "skill",
+      "name": "棘刺",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得1层棘刺印记。",
+        "source_key": "skill_000284",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/棘刺"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_photosynthesis_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_8337646b3c",
+      "kind": "skill",
+      "name": "光合作用",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得1层光合印记。",
+        "source_key": "skill_000353",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/光合作用"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_wet_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3af4791eab",
+      "kind": "skill",
+      "name": "打湿",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得1层湿润印记。",
+        "source_key": "skill_000427",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/打湿"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_charge_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_2e37d05cfb",
+      "kind": "skill",
+      "name": "蓄势待发",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得1层蓄势印记。",
+        "source_key": "skill_000524",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/蓄势待发"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_slow_mark",
+            "layers": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3b4252d78d",
+      "kind": "skill",
+      "name": "速冻",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得2层减速印记。",
+        "source_key": "skill_000552",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/速冻"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_electric_charge_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3dfd2073bf",
+      "kind": "skill",
+      "name": "增程电池",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "electric",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得1层蓄电印记。",
+        "source_key": "skill_000590",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/增程电池"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_poison_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3ac8382d8c",
+      "kind": "skill",
+      "name": "疫病吐息",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得1层中毒印记。",
+        "source_key": "skill_000626",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/疫病吐息"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_windrise_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_c88f13df58",
+      "kind": "skill",
+      "name": "风起",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "wing",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得1层风起印记。",
+        "source_key": "skill_000693",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/风起"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_cute_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_1a736f5321",
+      "kind": "skill",
+      "name": "加油",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "cute",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得1层萌芽印记。",
+        "source_key": "skill_000739",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/加油"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_spiritfall_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_d851e3d855",
+      "kind": "skill",
+      "name": "降灵",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ghost",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得1层降灵印记。",
+        "source_key": "skill_000747",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/降灵"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_starfall_mark",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_922471c2f8",
+      "kind": "skill",
+      "name": "空间压迫",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 3,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得1层星陨印记。",
+        "source_key": "skill_000805",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/空间压迫"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_starfall_mark",
+            "layers": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_fa84fcf93f",
+      "kind": "skill",
+      "name": "超维投射",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得4层星陨印记。",
+        "source_key": "skill_000811",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/超维投射"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_starfall_mark",
+            "layers": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_6092de3898",
+      "kind": "skill",
+      "name": "星轨裂变",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得2层星陨印记。",
+        "source_key": "skill_000812",
+        "topics": [
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/星轨裂变"
+    }
+  ]
+}

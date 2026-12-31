@@ -84,6 +84,18 @@ function CombatLog({ turns }: { turns: BattleTimelineTurnOut[] }) {
   );
 }
 
+function UseDetails({ payload }: { payload: Record<string, unknown> }) {
+  if (payload.estimate_skipped_reason === "followup_condition_unknown") {
+    return <div className="ml-5 text-xs text-warning">条件威力未确认，本笔伤害未参与反推</div>;
+  }
+  if (typeof payload.skill_use_index !== "number") return null;
+  return <div className="ml-5 text-xs text-muted-foreground">
+    第 {payload.skill_use_index} 次使用
+    {typeof payload.hit_index === "number" && <> · 第 {payload.hit_index} 段</>}
+    {typeof payload.damage_dealt === "number" && <> · {payload.damage_dealt} HP</>}
+  </div>;
+}
+
 function CombatLogRow({ event }: { event: BattleEventOut }) {
   const side = event.actor_side as Side | null | undefined;
   const sideClass =
@@ -112,6 +124,7 @@ function CombatLogRow({ event }: { event: BattleEventOut }) {
           </span>
         ) : null}
       </div>
+      {!event.is_voided && <UseDetails payload={payload} />}
       <ManaDetails payload={payload} voided={event.is_voided} />
       {ruleConflicts.length > 0 ? (
         <div className="ml-5 text-warning">
@@ -196,6 +209,7 @@ function FullTimeline({
                     <span>技能：{compactId(item.event.skill_id)}</span>
                     <span>快照：{compactId(item.event.snapshot_id)}</span>
                   </div>
+                  {!item.event.is_voided && <UseDetails payload={payload} />}
                   <ManaDetails payload={payload} voided={item.event.is_voided} />
                   {ruleConflicts.length > 0 ? (
                     <div className="mt-2 rounded-lg border border-warning/25 bg-warning/10 p-2 text-xs text-warning">

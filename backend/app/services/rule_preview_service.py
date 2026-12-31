@@ -198,6 +198,17 @@ def capture_current_use(
         previous, incomplete = trait_service.previous_elements(db, battle)
         from app.services.passive_stat_service import entry_actions
 
+        if event and used:
+            from app.services.live_rule_service import match
+            from app.services.situation_service import supplement_facts
+
+            if (item := match(used)) and item[0] == "situation":
+                condition = item[2].branches[0].params.get("condition")
+                if condition:
+                    kind = condition["kind"]
+                    extra = supplement_facts(db, event, kind, actor, effects)
+                    debuff_layers = extra.get("debuff_layers", debuff_layers)
+                    opponent_switched = extra.get("opponent_switched", opponent_switched)
         conditions = ActionFacts(
             entry_actions=entry_actions(db, battle, actor, event),
             actor_skill_costs=BattleService(db)._confirmed_costs(battle, actor),
@@ -482,7 +493,11 @@ def capture_event_use(db: Session, event: BattleEvent, program: Program | None =
         if data["conditions"]:
             data["conditions"].update(
                 received_skill_attack=received_skill_attack,
-                actor_energy_empty_after_use=actor_energy_empty_after_use,
+                actor_energy_empty_after_use=(
+                    data["conditions"].get("actor_energy_empty_after_use")
+                    if (runtime.get("live_rule") or {}).get("group") == "condition_followup"
+                    else actor_energy_empty_after_use
+                ),
                 actor_energy_empty_at_turn_end=actor_energy_empty_at_turn_end,
             )
         if choices is not None:

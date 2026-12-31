@@ -58,6 +58,30 @@ def merge_power_modifiers(
     }
 
 
+def apply_current_attack(context: DamageFormulaContext, change: dict) -> None:
+    """仅作用于本次伤害。预览和补录都在合并已有修正后应用同一分支。"""
+    details = context.rule_resolution_details
+    factors = details["power_factors"]
+    value = Decimal(change["value"])
+    if change["mode"] in {"current_add", "current_subtract"}:
+        sign = -1 if change["mode"] == "current_subtract" else 1
+        context.flat_power_bonus = Decimal(str(context.flat_power_bonus)) + sign * value
+    elif change["mode"] == "current_multiply":
+        context.power_multiplier = Decimal(str(context.power_multiplier)) * value
+        factors["skill"] = str(Decimal(factors["skill"]) * value)
+        if Decimal(factors["trait"]) != 1 and context.display_power is None:
+            context.unknown_factors.append("技能与特性威力倍率暂按相乘，叠加方式待实测")
+    elif change["mode"] == "current_percent_add":
+        multiplier = Decimal(1) + value / Decimal(100)
+        context.power_multiplier = Decimal(str(context.power_multiplier)) * multiplier
+        factors["skill"] = str(Decimal(factors["skill"]) * multiplier)
+        if Decimal(factors["trait"]) != 1 and context.display_power is None:
+            context.unknown_factors.append("技能与特性威力倍率暂按相乘，叠加方式待实测")
+    else:
+        raise ValueError("本次威力修正类型未支持")
+    details["current_attack"] = change
+
+
 def effective_power(context: DamageFormulaContext) -> Decimal:
     """威力倍率作用于应对后的基础威力与全部固定加值之和。"""
     return (

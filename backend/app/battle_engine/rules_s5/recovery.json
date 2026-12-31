@@ -1,0 +1,669 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "recovery.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_08a2c808e4",
+      "kind": "skill",
+      "name": "抓挠",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 0,
+          "hits": 1,
+          "power": 35,
+          "reduction": null
+        },
+        "description": "造成物伤，自己回复1能量。",
+        "source_key": "skill_000247",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/抓挠"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "heal_percent",
+          "listen": "used_slot",
+          "operation": "heal_percent",
+          "params": {
+            "percent": 30
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9980840c40",
+      "kind": "skill",
+      "name": "休息回复",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己回复30%生命。",
+        "source_key": "skill_000274",
+        "topics": [
+          "生命与击败"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/休息回复"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_b033440f84",
+      "kind": "skill",
+      "name": "种子弹",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 0,
+          "hits": 1,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成物伤，自己回复1能量。",
+        "source_key": "skill_000339",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/种子弹"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 5
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_62ad1bd8df",
+      "kind": "skill",
+      "name": "藤绞",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 4,
+          "hits": 1,
+          "power": 80,
+          "reduction": null
+        },
+        "description": "造成物伤，自己回复5能量。",
+        "source_key": "skill_000343",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/藤绞"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 10
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_767e360d96",
+      "kind": "skill",
+      "name": "徒长",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己回复10能量。",
+        "source_key": "skill_000345",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/徒长"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "heal_percent",
+          "listen": "used_slot",
+          "operation": "heal_percent",
+          "params": {
+            "percent": 15
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_eacf73d550",
+      "kind": "skill",
+      "name": "根吸收",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己回复15%生命和4能量。",
+        "source_key": "skill_000347",
+        "topics": [
+          "能量与能耗",
+          "生命与击败"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/根吸收"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "effect_magic_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_attack_up_layered",
+            "layers": 7
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_e89bd4ef10",
+      "kind": "skill",
+      "name": "氧输送",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己回复4能量，并获得魔攻+70%。",
+        "source_key": "skill_000348",
+        "topics": [
+          "能量与能耗",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/氧输送"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "heal_percent",
+          "listen": "used_slot",
+          "operation": "heal_percent",
+          "params": {
+            "percent": 15
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "self_leave_battlefield",
+          "listen": "used_slot",
+          "operation": "self_leave_battlefield",
+          "params": {},
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_cfdb31ebc2",
+      "kind": "skill",
+      "name": "移花接木",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己回复15%生命，随后脱离。",
+        "source_key": "skill_000352",
+        "topics": [
+          "生命与击败"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/移花接木"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_59fa6ebfb2",
+      "kind": "skill",
+      "name": "火苗",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 0,
+          "hits": 1,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成物伤，自己回复1能量。",
+        "source_key": "skill_000379",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/火苗"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_25c91da851",
+      "kind": "skill",
+      "name": "甩水",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 0,
+          "hits": 1,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成魔伤，自己回复1能量。",
+        "source_key": "skill_000419",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/甩水"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_086d45079b",
+      "kind": "skill",
+      "name": "风吹雪",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 0,
+          "hits": 1,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成魔伤，自己回复1能量。",
+        "source_key": "skill_000530",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/风吹雪"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_819a65279c",
+      "kind": "skill",
+      "name": "虫网",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "bug",
+          "energy": 0,
+          "hits": 1,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成魔伤，自己回复1能量。",
+        "source_key": "skill_000637",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/虫网"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7cf5850139",
+      "kind": "skill",
+      "name": "寸拳",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fighting",
+          "energy": 0,
+          "hits": 1,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成物伤，自己回复1能量。",
+        "source_key": "skill_000660",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/寸拳"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_87e8ffb81d",
+      "kind": "skill",
+      "name": "鬼火",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ghost",
+          "energy": 0,
+          "hits": 1,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成魔伤，自己回复1能量。",
+        "source_key": "skill_000742",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/鬼火"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_618204099d",
+      "kind": "skill",
+      "name": "魔爪",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "dark",
+          "energy": 0,
+          "hits": 1,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成物伤，自己回复1能量。",
+        "source_key": "skill_000767",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/魔爪"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_ca6386c7cf",
+      "kind": "skill",
+      "name": "偷师",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 0,
+          "hits": 1,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成物伤，自己回复1能量。",
+        "source_key": "skill_000808",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/偷师"
+    }
+  ]
+}

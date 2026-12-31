@@ -96,6 +96,7 @@ from app.services import (
     mana_service,
     modifier_transfer,
     resonance_service,
+    situation_service,
     slot_order_service,
     trait_service,
     weather_service,
@@ -321,13 +322,16 @@ class BattleService:
         star_land_switches = self._apply_star_land_goodness_switches(
             battle=battle, end_turn_event=event, ended_turn_number=ended_turn_number,
         )
+        from app.services.delayed_effect_service import apply_due_stuns
+
+        stuns = apply_due_stuns(self.db, battle, event)
         settlement_status = self._settlement_status(settlement_events)
         transmission = self._apply_turn_start_transmission(battle, next_turn_number)
         event.payload_json = dumps_json({
             **loads_json(event.payload_json, {}), "scheduled_returns": returns,
             "level_changes": level_changes,
             "weather_ticks": weather_ticks,
-            "timed_effect_ticks": timed_effect_ticks,
+            "timed_effect_ticks": timed_effect_ticks, "delayed_stuns": stuns,
             "expired_survival": expired_survival,
             "expired_charge": expired_charge,
             "immortal_revivals": immortal_revivals,
@@ -2212,6 +2216,29 @@ class BattleService:
                     battle, slot, skill, timings.get(owner_state.state_id) if owner_state else None,
                     (bonuses or {}).get(slot.get("side"), {}),
                 )
+                from app.services.live_rule_service import match
+
+                situation = None
+                if (item := match(skill)) and item[0] == "situation":
+                    preview_event = BattleEvent(
+                        battle_id=battle.battle_id, turn_number=battle.turn_number,
+                        actor_side=slot["side"], actor_elf_id=slot["elf_id"],
+                        skill_id=skill.skill_id,
+                    )
+                    situation = situation_service.prepare(
+                        self.db, preview_event, item, elves, effects,
+                    )
+                    entry_preview["situation"] = situation
+                    condition = item[2].branches[0].params.get("condition", {})
+                    kind = condition.get("kind")
+                    if kind in {"opponent_effect", "opponent_hp_missing_steps",
+                                "opponent_energy_at_most", "opponent_hp_below"}:
+                        entry_preview["situation_targets"] = {
+                            e.elf_id: situation_service.prepare(
+                                self.db, preview_event, item, elves, effects, target=e,
+                            ) for e in elves if e.side != slot["side"] and not e.deleted_at
+                            and not e.is_active_elf
+                        }
                 entry_preview["trait_fixed_hit_count"] = fixed_hit_count
                 if fixed_hit_count["status"] != "not_applicable":
                     slot["trait_fixed_hit_count"] = fixed_hit_count
@@ -2231,20 +2258,26 @@ class BattleService:
                         BattleEvent(
                             battle_id=battle.battle_id, actor_side=slot["side"],
                             actor_elf_id=slot["elf_id"], skill_id=skill.skill_id,
-                        ), skill,
+                        ), skill, situation,
                     )
                     trait_cost = self._trait_skill_cost_modifier(
                         battle.battle_id, str(slot["side"]), str(slot["elf_id"]), skill,
                     )
                     slot["effective_energy_cost"] = max(
-                        0, slot["effective_energy_cost"] + dynamic["energy_cost_delta"]
+                        0,
+                        (
+                            dynamic.get("fixed_cost", slot["effective_energy_cost"])
+                            if dynamic.get("fixed_cost") is not None
+                            else slot["effective_energy_cost"] + dynamic["energy_cost_delta"]
+                        )
                         + entry_preview["energy_delta"]
                         + cost_mods["energy_cost_delta"]
                         + trait_cost["energy_cost_delta"]
                         + entry_preview["inheritance"]["energy_cost_delta"],
                     )
                     slot["trait_energy_cost_modifier"] = trait_cost
-                    if any(i.get("status") == "unknown" for i in trait_cost["items"]):
+                    if any(i.get("status") == "unknown"
+                           for i in trait_cost["items"] + dynamic["items"]):
                         slot["effective_energy_cost"] = None
                 if (owner_state and (timing := timings.get(owner_state.state_id))
                         and skill.battle_category in ("physical", "magic")
@@ -2299,6 +2332,20 @@ class BattleService:
                     )
                     if slot["charge_preview"]["phase"] == "release":
                         slot["effective_energy_cost"] = 0
+                from app.services.live_rule_service import followup_facts, followup_preview, match
+
+                if (group := match(skill)) and group[0] == "condition_followup":
+                    cost = slot.get("effective_energy_cost")
+                    count = max(1, 1 + entry_preview["use_count_delta"]
+                                + entry_preview["inheritance"].get("use_count_delta", 0)
+                                + (cost_mods["use_count_delta"] if cost is not None else 0))
+                    facts = followup_facts(
+                        self.db, battle.battle_id, battle.turn_number, slot["side"], slot["elf_id"],
+                        group[2], owner_state.energy if owner_state else None, cost, count,
+                    )
+                    entry_preview["followup"] = followup_preview(
+                        group, battle.battle_id, slot["side"], slot["elf_id"], facts,
+                    )
                 slot["power_preview"] = self._skill_slot_power_preview(
                     battle,
                     slot,
@@ -2930,6 +2977,29 @@ class BattleService:
             self.db, battle, actor, target_state, snapshot_payload,
         )
         context.rule_resolution_details["cost_power_add"] = entry_preview.get("cost_power_add")
+        from app.services.live_rule_service import attack_options, match
+
+        current = entry_preview.get("situation_targets", {}).get(
+            target_state.elf_id, entry_preview.get("situation"),
+        )
+        if current:
+            if current["unknown"] and current["field"] != "energy":
+                return dict(base_result, status="formula_unavailable",
+                            missing_parts=["situation"], unknown_factors=current["unknown"])
+            context.rule_resolution_details["disable_skill_dynamic_power_rules"] = True
+            context.rule_resolution_details["situation"] = current
+            payload["skill_response_rule"] = {}
+        steps = entry_preview.get("followup")
+        if steps:
+            if any(step["unknown"] for step in steps):
+                return dict(base_result, status="formula_unavailable",
+                            missing_parts=["followup_condition"],
+                            unknown_factors=list(dict.fromkeys(
+                                msg for step in steps for msg in step["unknown"]
+                            )))
+            context.rule_resolution_details["disable_skill_dynamic_power_rules"] = True
+        elif (group := match(skill)) and group[0] in {"attack_response", "attack_choice"}:
+            payload["skill_response_rule"] = {}
         resolved_context = RuleResolver(self.db).resolve_damage_context(context, payload)
         if "formation_power" in entry_preview:
             resolved_context.base_power = entry_preview["formation_power"]
@@ -2943,6 +3013,8 @@ class BattleService:
             resolved_context, skill_modifier, trait_service.power_multiplier(entry_preview),
             entry_preview["power_add"] + Decimal(str(burst_inheritance.get("power_add") or 0)),
         )
+        if current:
+            situation_service.apply_power(resolved_context, current)
         base_hit_count = int(resolved_context.hit_count or 1) + int(
             skill_modifier["hit_count_delta"]
         )
@@ -2962,8 +3034,25 @@ class BattleService:
             resolved_context.rule_resolution_details["trait_fixed_hit_count"] = fixed_hit_count
         if skill_modifier["items"]:
             resolved_context.rule_resolution_details["skill_modifier"] = skill_modifier["items"]
-        result = calculate_formula(resolved_context)
         response_preview = {}
+        if steps:
+            from app.services.live_rule_service import apply_followup
+
+            by_use = []
+            for step in steps:
+                variant = resolved_context.model_copy(deep=True)
+                apply_followup(variant, step)
+                calculated = calculate_formula(variant)
+                by_use.append((variant, calculated))
+            resolved_context, result = by_use[0]
+            if len(steps) > 1 and all(r.damage_value is not None for _, r in by_use):
+                response_preview["damage_by_use"] = [
+                    dict(use_index=i, damage=r.damage_value,
+                         layers=damage_layers(ctx, r).model_dump(mode="json"))
+                    for i, (ctx, r) in enumerate(by_use, 1)
+                ]
+        else:
+            result = calculate_formula(resolved_context)
         if slot.get("wish_attack"):
             wish_context = resolved_context.model_copy(
                 update={"response_multiplier": Decimal("2.5")}
@@ -2986,17 +3075,23 @@ class BattleService:
             + int(burst_inheritance.get("use_count_delta") or 0),
             1,
         )
-        if response_preview and defender_panel.hp:
+        if "wish_response_damage" in response_preview and defender_panel.hp:
             response_preview["wish_response_damage"] *= effective_use_count
             response_preview["wish_response_percent"] = round(
                 response_preview["wish_response_damage"] / defender_panel.hp * 100, 2
             )
+        if options := attack_options(
+            skill, resolved_context, effective_use_count, defender_panel.hp,
+        ):
+            response_preview["attack_options"] = options
         single_use_total_damage = result.damage_value
         effective_total_damage = (
             single_use_total_damage * effective_use_count
             if single_use_total_damage is not None
             else None
         )
+        if response_preview.get("damage_by_use"):
+            effective_total_damage = sum(row["damage"] for row in response_preview["damage_by_use"])
         percent = (
             round(result.damage_value / defender_panel.hp * 100, 2)
             if result.damage_value is not None and defender_panel.hp
@@ -3125,6 +3220,20 @@ class BattleService:
             self.db, battle, actors.get((attacker_side, context.attacker_elf_id)),
             actors.get((defender_side, context.defender_elf_id)), snapshot_payload,
         )
+        current = entry_preview.get("situation")
+        if current:
+            if current["unknown"] and current["field"] == "power":
+                return dict(status="formula_unavailable", base_power=base_power,
+                            effective_display_power=None, missing_parts=["situation"],
+                            unknown_factors=current["unknown"])
+            context.rule_resolution_details["disable_skill_dynamic_power_rules"] = True
+        steps = entry_preview.get("followup")
+        if steps:
+            if steps[0]["unknown"]:
+                return dict(status="formula_unavailable", base_power=base_power,
+                            effective_display_power=None, missing_parts=["followup_condition"],
+                            unknown_factors=steps[0]["unknown"])
+            context.rule_resolution_details["disable_skill_dynamic_power_rules"] = True
         details = ModifierResolver(self.db).resolve_formula_modifiers(
             context, {"condition_flags": entry_preview["flags"]}
         )
@@ -3138,6 +3247,12 @@ class BattleService:
             context, skill_modifier, trait_service.power_multiplier(entry_preview),
             entry_preview["power_add"] + Decimal(str(burst_inheritance.get("power_add") or 0)),
         )
+        if steps:
+            from app.services.live_rule_service import apply_followup
+
+            apply_followup(context, steps[0])
+        if current:
+            situation_service.apply_power(context, current)
         flat_power_bonus = context.flat_power_bonus
         effective_power = display_power(context)
         dynamic_power_rule = self._dynamic_power_rule_for_skill(skill)
@@ -3606,6 +3721,10 @@ class BattleService:
     @staticmethod
     def _dynamic_power_rule_for_skill(skill: SkillDefinition) -> dict[str, Any] | None:
         """返回动态威力接口，不为尚未确认的魔能爆公式填入伪数值。"""
+        from app.services.live_rule_service import match
+
+        if (group := match(skill)) and group[0] in {"condition_followup", "situation"}:
+            return None
         rule = loads_json(skill.damage_rule_json, {})
         if tactical.cost_power(skill.raw_description or ""):
             return None
@@ -4382,6 +4501,7 @@ class BattleService:
                         "effective_hit_count", "burst_modifier", "burst_inheritance",
                         "skill_modifier", "charge", "effective_energy_cost", "unit_energy_cost",
                         "dedication_bonus", "live_rule", "dragon_bite_before", "legacy_dragon_bite",
+                        "previous_element_check", "multihit_operations",
                     ) if key in first
                 }
                 skill_runtime_result["continuation"] = True
@@ -4429,7 +4549,9 @@ class BattleService:
                     event_payload["skill_runtime"] = skill_runtime_result
                     event.payload_json = dumps_json(event_payload)
                 handled = skill_runtime_result or {}
-                if not handled.get("live_rule") and not handled.get("legacy_dragon_bite"):
+                if not any(handled.get(key) for key in (
+                    "live_rule", "legacy_dragon_bite", "multihit_operations",
+                )):
                     effect_operation_results = EffectOperationExecutor(
                         self.db
                     ).execute_for_skill_event(event)
@@ -4531,6 +4653,12 @@ class BattleService:
                       else self._dragon_bite_layers(event))
             if layers and runtime.get("unit_energy_cost") == 3:
                 results.extend(self._trigger_dragon_bite(event, layers))
+            if operations := runtime.get("multihit_operations"):
+                from app.services.live_rule_service import execute_with_immunity
+
+                results.extend(execute_with_immunity(
+                    EffectOperationExecutor(self.db), event, payload, operations,
+                ))
             if runtime.get("legacy_dragon_bite"):
                 results.extend(EffectOperationExecutor(self.db).execute_for_skill_event(event))
             if requests:
@@ -4564,7 +4692,7 @@ class BattleService:
         from app.services.dedication_service import complete_dedication
 
         results.extend(complete_dedication(self.db, event, payload, runtime, text))
-        if op := completed_operation(text, flags):
+        if not live and (op := completed_operation(text, flags)):
             if op.get("status") == "unknown":
                 results.append(op)
             elif not any(row.get("operation") == op["op_type"] for row in results):
@@ -4597,7 +4725,9 @@ class BattleService:
                             event,[dict(op_type="resource_change",target="actor_side",
                                         resource_type="energy",change_type="gain",value=amount)],
                         ))
-        if required := tactical.HISTORY.get(text):
+        if live and runtime.get("previous_element_check"):
+            payload["previous_element_check"] = runtime["previous_element_check"]
+        if not live and (required := tactical.HISTORY.get(text)):
             history = trait_service.previous_use(self.db, battle, required)
             payload["previous_element_check"] = {"element": required, **history}
             if history.get("trait_unknown"):
@@ -4759,7 +4889,9 @@ class BattleService:
                     "use_count_delta": modifier.get("use_count_delta"),
                 }
             )
-        description = (skill.raw_description or "").strip()
+        from app.services.live_rule_service import burst_description
+
+        description = burst_description(skill)
         if not description:
             damage_rule = loads_json(skill.damage_rule_json, {})
             description = str(damage_rule.get("raw_description") or "") if isinstance(
@@ -5015,10 +5147,16 @@ class BattleService:
         if event.actor_side in ("self", "enemy"):
             resonance_service.check_action(self.db, battle, event)
         slot, slot_created = self._ensure_runtime_skill_slot(event, skill)
+        from app.services.live_rule_service import match
+
+        group = match(skill)
+        situational = group and group[0] == "situation"
         rule_input = (
             freeze_skill_input(self.db, event, slot.slot_id)
-            if slot and event.event_type == BattleEventType.SKILL_USE.value else None
+            if slot and (event.event_type == BattleEventType.SKILL_USE.value or situational)
+            else None
         )
+        situation = situation_service.evaluate(group, rule_input or {}) if situational else None
         # 自动补槽按发现顺序排列，不能据此推断敌方或临时技能在游戏中的真实位置。
         position = (slot.slot_index + 1 if slot and not slot_created and slot.manual_override
                     and event.actor_side == "self" and 0 <= slot.slot_index < 4 else 0)
@@ -5034,7 +5172,7 @@ class BattleService:
         trait_cost_modifier = self._trait_skill_cost_modifier(
             event.battle_id, str(event.actor_side), str(event.actor_elf_id), skill,
         )
-        dynamic_energy_modifier = self._skill_dynamic_energy_cost_modifier(event, skill)
+        dynamic_energy_modifier = self._skill_dynamic_energy_cost_modifier(event, skill, situation)
         dynamic_use_count_modifier = self._skill_dynamic_use_count_modifier(event, skill)
         burst_modifier = self._burst_modifier_for_event(event, skill)
         bonus = return_bonuses(self.db, battle, event).get(event.actor_side, {})
@@ -5046,7 +5184,7 @@ class BattleService:
             self._event_condition_flag(event, "burst_active"), event.turn_number,
             burst_modifier["effects"], event, bonus=bonus,
         )
-        hit_rule_result = self._resolve_skill_hit_count_for_event(event)
+        hit_rule_result = self._resolve_skill_hit_count_for_event(event, situation)
         combined_energy_cost_delta = (
             int(energy_modifier["energy_cost_delta"])
             + int(trait_cost_modifier["energy_cost_delta"])
@@ -5102,8 +5240,15 @@ class BattleService:
                         slot_id=slot.slot_id if slot else None, slot_created=slot_created)
         if rule_input and "unavailable" not in rule_input and charge_state.get("facts"):
             rule_input["rule_facts"] = charge_state["facts"]
-        unit_cost = max(int(base_runtime_energy_cost + combined_energy_cost_delta), 0)
-        cost_unknown = any(i.get("status") == "unknown" for i in trait_cost_modifier["items"])
+        fixed_situation_cost = dynamic_energy_modifier.get("fixed_cost")
+        unit_cost = max(
+            int(fixed_situation_cost)
+            if fixed_situation_cost is not None
+            else int(base_runtime_energy_cost + combined_energy_cost_delta),
+            0,
+        )
+        cost_unknown = any(i.get("status") == "unknown"
+                           for i in trait_cost_modifier["items"] + dynamic_energy_modifier["items"])
         if rule_input and rule_input.get("conditions") is not None and not cost_unknown:
             rule_input["conditions"]["unit_energy_cost"] = unit_cost
         effective_energy_cost = unit_cost * effective_use_count
@@ -5139,21 +5284,59 @@ class BattleService:
             "hit_rule": hit_rule_result.get("hit_rule"),
         }
         if event.skill_confirmed and slot:
-            from app.services.live_rule_service import freeze_group, match
+            from app.services.live_rule_service import freeze_group, multihit_operations
 
-            if group := charge_service.prepared_group(self.db, event, charge_state) or match(skill):
+            if situation:
+                summary["live_rule"] = situation
+            elif group := charge_service.prepared_group(self.db, event, charge_state) or group:
                 opponent = active_states(self.db, battle).get(
                     "enemy" if event.actor_side == "self" else "self"
                 )
-                if group[0] in ("ailment", "condition") and rule_input is None:
+                if (group[0] in (
+                    "ailment", "condition", "history", "switch_reaction", "condition_followup",
+                )
+                        and rule_input is None):
                     # 直接录伤害没有 skill_use 事件，也要在扣能、加层前取一次状态。
                     rule_input = freeze_skill_input(self.db, event, slot.slot_id)
                     if rule_input.get("conditions") is not None and not cost_unknown:
                         rule_input["conditions"]["unit_energy_cost"] = unit_cost
                     summary["rule_input"] = rule_input
+                if group[0] == "history" and (rule_input or {}).get("conditions"):
+                    required = tactical.HISTORY[skill.raw_description.strip()]
+                    history = trait_service.previous_use(self.db, battle, required)
+                    summary["previous_element_check"] = {"element": required, **history}
+                    # 已知出招已满足条件时，另一方未录入的行动不影响肯定结论。
+                    if (history.get("previous_use_event_id")
+                            and rule_input["conditions"].get("previous_elements") is None):
+                        from app.core.element_aliases import canonical_element_type
+
+                        rule_input["conditions"]["previous_elements"] = [
+                            canonical_element_type(required),
+                        ]
+                if group[0] == "switch_reaction" and (rule_input or {}).get("conditions"):
+                    from app.calculation.switch_events import opponent_switched
+
+                    rule_input["conditions"]["opponent_switched"] = opponent_switched(
+                        self.db, event,
+                    )
+                followup = None
+                if group[0] == "condition_followup":
+                    from app.services.live_rule_service import followup_facts
+
+                    facts = (rule_input or {}).get("conditions") or {}
+                    followup = followup_facts(
+                        self.db, event.battle_id, event.turn_number, event.actor_side,
+                        event.actor_elf_id, group[2], facts.get("actor_energy"),
+                        None if cost_unknown or (
+                            skill.base_energy_cost is None and slot.current_energy_cost is None
+                        ) else unit_cost, effective_use_count,
+                    )
+                    facts.update(followup[0])
                 summary["live_rule"] = freeze_group(
-                    event, group, slot, position, opponent, charge_state, rule_input,
+                    event, group, slot, position, opponent, charge_state, rule_input, followup,
                 )
+            elif operations := multihit_operations(skill, effective_hit_count):
+                summary["multihit_operations"] = operations
             elif skill.raw_description == "自己获得1层龙噬印记 。":
                 # 回退组也在每次使用时执行旧印记操作，避免首发提前触发双攻。
                 summary["legacy_dragon_bite"] = True
@@ -5220,7 +5403,9 @@ class BattleService:
             if listener_results:
                 summary["other_skill_use_listener_results"] = listener_results
 
-    def _resolve_skill_hit_count_for_event(self, event: BattleEvent) -> dict[str, Any]:
+    def _resolve_skill_hit_count_for_event(
+        self, event: BattleEvent, situation: dict | None = None,
+    ) -> dict[str, Any]:
         """解析技能使用事件的当前连击数，供状态技能按连击数施加效果。"""
         payload = loads_json(event.payload_json, {})
         if not isinstance(payload, dict):
@@ -5239,6 +5424,8 @@ class BattleService:
             formula_type="attack",
             snapshot_payload=self._active_effect_snapshot_payload(event.battle_id),
         )
+        if situation and situation["field"] == "hits":
+            context.rule_resolution_details["situation"] = situation
         details = HitRuleResolver(self.db).resolve_hit_rule(context, payload)
         hit_rule = details.get("hit_rule") if isinstance(details, dict) else None
         source = (
@@ -5344,8 +5531,24 @@ class BattleService:
         self,
         event: BattleEvent,
         skill: SkillDefinition,
+        situation: dict | None = None,
     ) -> dict[str, Any]:
         """解析技能自身按目标状态层数变化的能耗分支。"""
+        from app.services.live_rule_service import match
+
+        if (item := match(skill)) and item[0] == "situation":
+            if item[2].branches[0].operation == "current_cost":
+                if situation is None:
+                    situation = situation_service.evaluate(item, {})
+                return situation_service.cost_modifier(situation)
+            if item[2].branches[0].params["field"] != "energy":
+                return dict(energy_cost_delta=0, items=[])
+            if situation is None:
+                rows = BattleStateQueryService(self.db).load(event.battle_id)
+                situation = situation_service.prepare(
+                    self.db, event, item, rows.elves, rows.effects,
+                )
+            return situation_service.cost_modifier(situation)
         rule = loads_json(skill.damage_rule_json, {})
         if not isinstance(rule, dict):
             return {"energy_cost_delta": 0, "items": []}

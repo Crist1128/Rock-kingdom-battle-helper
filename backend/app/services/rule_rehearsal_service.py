@@ -102,6 +102,12 @@ def _changes(db: Session, event: BattleEvent) -> list:
     paid = runtime.get("energy_consumption") or {}
     changes = [("effect", e.target_side, e.owner_scope, e.effect_id,
                 e.layers_before, e.layers_after, e.duration_after) for e in effects]
+    data = loads_json(event.payload_json, {})
+    for item in data.get("live_rule_results", []) + (data.get("rule_execution") or {}).get(
+        "results", [],
+    ):
+        if item.get("operation") == "schedule_stun" and item["status"] == "executed":
+            changes.append(("schedule", event.actor_side, item["effect_id"], item["due_turn"]))
     for r in resources:
         if (paid and r.resource_type == "energy" and r.change_type == "consume"
                 and r.target_side == "self" and r.value == runtime.get("effective_energy_cost")):

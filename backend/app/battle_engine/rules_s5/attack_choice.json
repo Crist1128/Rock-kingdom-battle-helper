@@ -1,0 +1,166 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "attack_choice.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "choice_id": "choice_1",
+          "choice_option": "option_1",
+          "element": null,
+          "key": "slot_power_option_1_1",
+          "listen": "used_slot",
+          "operation": "slot_power",
+          "params": {
+            "mode": "add",
+            "value": 20
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "source_slot"
+        },
+        {
+          "choice_id": "choice_1",
+          "choice_option": "option_2",
+          "element": null,
+          "key": "current_attack_option_2_1",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "每次使用后威力永久+20",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "应对状态时本次技能威力+100%",
+              "pending": []
+            }
+          ]
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_0704b006b9",
+      "kind": "skill",
+      "name": "友谊满溢",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成魔伤，选择：每次使用后威力永久+20或应对状态时本次技能威力+100%。",
+        "source_key": "skill_000337",
+        "topics": [
+          "应对与打断",
+          "累计与限次",
+          "威力与连击",
+          "随机与选择"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/友谊满溢"
+    },
+    {
+      "branches": [
+        {
+          "choice_id": "choice_1",
+          "choice_option": "option_1",
+          "element": null,
+          "key": "current_attack_option_1_1",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "add",
+            "value": 20
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        },
+        {
+          "choice_id": "choice_1",
+          "choice_option": "option_2",
+          "element": null,
+          "key": "current_attack_option_2_1",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "add",
+            "response": "status",
+            "value": 140
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "本次技能威力+20",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "应对状态时本次技能威力+140",
+              "pending": []
+            }
+          ]
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9d96f62197",
+      "kind": "skill",
+      "name": "驱赶",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fighting",
+          "energy": 3,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成魔伤，选择：本次技能威力+20或应对状态时本次技能威力+140。",
+        "source_key": "skill_000685",
+        "topics": [
+          "应对与打断",
+          "威力与连击",
+          "随机与选择"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/驱赶"
+    }
+  ]
+}

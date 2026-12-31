@@ -168,6 +168,22 @@ class RuleExecutionService:
         applied: frozenset[str],
         dry_run: bool,
     ) -> RuleExecutionReport:
+        # 旧公共包的兼容技能没有 S5 规则定义。它们的逐段效果已经由
+        # battle_service/damage_event_service 的兼容视图完成，规则执行桥只需
+        # 明确报告“已核对”，不能把空计划显示为待执行。
+        from app.services.live_rule_service import _MULTIHIT_COMPAT
+
+        if (event.skill_id in {*_MULTIHIT_COMPAT, "rocom_skill_b4c8cd2b16"}
+                and not any(item.id == event.skill_id for item in program.rules.definitions)):
+            return RuleExecutionReport(
+                status="verified",
+                season=program.rules.season,
+                version=program.rules.version,
+                fingerprint=program.fingerprint,
+                event_id=event.event_id,
+                decisions=(), operations=(), applied_keys=tuple(sorted(applied)),
+                blockers=(), dry_run=dry_run,
+            )
         plan_result, _ = record_preview(program, use, applied)
         decisions = tuple(self._decision_dict(item) for item in plan_result.decisions)
         blockers = [
@@ -181,12 +197,68 @@ class RuleExecutionService:
         payload = loads_json(event.payload_json, {}) or {}
         runtime = payload.get("skill_runtime") or {}
         live = runtime.get("live_rule") or {}
+        if live.get("group") == "situation" and live.get("fixed_cost") is not None:
+            expected = int(live["fixed_cost"])
+            actual = runtime.get("unit_energy_cost")
+            status = "verified" if actual == expected else "blocked"
+            return RuleExecutionReport(
+                status=status, season=program.rules.season, version=program.rules.version,
+                fingerprint=program.fingerprint, event_id=event.event_id,
+                decisions=(), operations=(), applied_keys=tuple(sorted(applied)),
+                blockers=() if status == "verified" else ("固定费用与冻结结果不一致",),
+                dry_run=dry_run,
+            )
+        if live.get("group") == "condition_followup" and "uses" in live:
+            from app.services.live_rule_service import energy_payment_facts, followup_steps
+
+            steps = live["uses"]
+            slot = next((s for s in use.slots if s.slot_id == use.used_slot), None)
+            if (not steps or len(steps) != runtime.get("effective_use_count")
+                    or not slot or not use.conditions
+                    or steps[0].get("current_attack") != live.get("current_attack")
+                    or any(step.get("unknown") for step in steps)):
+                blockers.append("逐次威力记录缺失或未确认")
+            elif program.fingerprint == live.get("fingerprint"):
+                definition = next(d for d in program.rules.definitions if d.id == event.skill_id)
+                kind = definition.branches[0].params["condition"]["kind"]
+                facts = use.conditions
+                if kind == "actor_energy_empty_after_use":
+                    frozen = energy_payment_facts(facts.actor_energy, facts.unit_energy_cost,
+                                                  len(steps))
+                else:
+                    frozen = [{kind: getattr(facts, kind)} for _ in steps]
+                actual = followup_steps(
+                    program, use.model_copy(update={"slots": (slot,), "used_slot_position": 1}),
+                    frozen,
+                )
+                if actual != steps:
+                    blockers.append("逐次威力与冻结条件不一致")
         for decision in plan_result.proposed:
             branch = self._branch_for(program, decision)
             if (branch and branch.branch.operation == "charge_damage_power"
                     and decision.change and decision.change.value == (
                         runtime.get("live_rule") or {}
                     ).get("power")):
+                continue
+            if (live.get("group") in {
+                "attack_choice", "attack_response", "condition_followup", "situation",
+            } and branch
+                    and branch.branch.operation == (
+                        "conditional_modifier" if live["group"] in {
+                            "condition_followup", "situation",
+                        }
+                        else "current_attack"
+                    ) and decision.source_slot == use.used_slot):
+                expected = (
+                    dict(mode=decision.change.unit, value=decision.change.value)
+                    if decision.change else None
+                )
+                # situation 的连击和能耗条件不生成威力变更，只需核对冻结条件。
+                if live["group"] != "situation" and live.get("current_attack") != expected:
+                    blockers.append("本次选择威力与原记录不一致")
+                elif live["group"] == "situation" and live.get("field") == "power" \
+                        and live.get("current_attack") != expected:
+                    blockers.append("情境威力与原记录不一致")
                 continue
             if branch and direct_burst(branch):
                 direct.append(branch)
@@ -238,8 +310,7 @@ class RuleExecutionService:
             rows = payload.get("live_rule_results") or []
             count = (payload.get("completed_use") or {}).get("count", 0)
             if (live.get("unknown") or operations != live.get("operations")
-                    or (live["group"] in ("ailment", "cleanse", "condition", "growth")
-                        and not count)
+                    or (live["group"] != "charge" and not count)
                     or (operations and not rows)
                     or len(rows) != count * len(operations)
                     or any(not self._confirmed_result(row, op)
@@ -490,6 +561,13 @@ class RuleExecutionService:
             return one({"op_type": "self_leave_battlefield", "target": target})
 
         if change.unit in {"requested_layers", "permanent_layers", "requested_mirror_layers"}:
+            if change.field == "effect_stun":
+                if (branch.branch.target == "actor" and branch.definition.provenance
+                        and "自己下回合获得眩晕" in branch.definition.provenance.description):
+                    return one(dict(op_type="schedule_stun", target="actor",
+                                    effect_id=change.field, layers=change.value))
+                # 其他眩晕的目标和打断时点尚未核定，不能提前施加。
+                return None
             if not change.field.startswith("effect_"):
                 return None
             return one({

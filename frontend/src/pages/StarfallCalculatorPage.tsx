@@ -690,7 +690,10 @@ function ParticipantPanel({
             </div>
           </div>
           <ElfSearchSelect label="精灵" value={participant.elf_id} resultsMode="focus" onChange={(_, elf) => onElfChange(elf)} />
-          <LevelField value={participant.level} onChange={onLevelChange} fixedPanel={participant.use_panel_stats && !canRebuildPanel(participant)} />
+          <div className="pb-2 pt-4">
+            <LevelField value={participant.level} onChange={onLevelChange}
+              fixedPanel={participant.use_panel_stats && !canRebuildPanel(participant)} />
+          </div>
           <ElfAbility ability={elfDetail?.ability} />
         </div>
 

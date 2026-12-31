@@ -71,6 +71,7 @@ class EffectOperationExecutor:
         "conditional_branch",
         "modify_skill_slots",
         "prepare_next_switch_in_effect",
+        "schedule_stun",
         "next_attack_power",
         "self_leave_battlefield",
         "interrupt_action",
@@ -93,6 +94,11 @@ class EffectOperationExecutor:
                     "skill_id": battle_event.skill_id,
                 }
             ]
+
+        # 读取兼容视图，旧公共包中的逐段效果只在运行时修正，不写回数据库。
+        from app.services.live_rule_service import battle_skill_view
+
+        skill = battle_skill_view(skill)
 
         text = (skill.raw_description or "").strip()
         if (text in FIXED_GAINS or text == WING_CHOICE
@@ -166,6 +172,10 @@ class EffectOperationExecutor:
         skill = self.db.get(SkillDefinition, battle_event.skill_id)
         if skill is None or skill.deleted_at is not None:
             return []
+        # 读取已审核的兼容视图，不能把旧公共包中的合并逐段效果再写回数据库。
+        from app.services.live_rule_service import battle_skill_view
+
+        skill = battle_skill_view(skill)
         text = (skill.raw_description or "").strip()
         if (text in tactical.HISTORY or text in (tactical.MIST, ELECTRIFY)
                 or weather_skill(text) or next_power(text)
@@ -250,6 +260,10 @@ class EffectOperationExecutor:
             return self._execute_conditional_branch(battle_event, operation, operation_index)
         if operation_type == "modify_skill_slots":
             return self._execute_modify_skill_slots(battle_event, operation, operation_index)
+        if operation_type == "schedule_stun":
+            return dict(operation=operation_type, operation_index=operation_index,
+                        status="executed", effect_id="effect_stun",
+                        due_turn=battle_event.turn_number + 1)
         if operation_type == "prepare_next_switch_in_effect":
             return self._execute_prepare_next_switch_in_effect(
                 battle_event,

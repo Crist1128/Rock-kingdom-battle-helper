@@ -103,7 +103,9 @@ def damage_layers(
                 )
                 for item in details.get("skill_modifier", [])
                 if Decimal(item["power_add"]) or Decimal(item["multiplier"]) != 1
-            ],
+            ] + ([PowerSource(name=details["followup_source"],
+                              flat=str(details["current_attack"]["value"]), multiplier="1")]
+                 if details.get("followup_source") else []),
             base=str(context.base_power), response=str(context.response_multiplier),
             flat=str(context.flat_power_bonus),
             skill=factors.get("skill", str(context.power_multiplier)),

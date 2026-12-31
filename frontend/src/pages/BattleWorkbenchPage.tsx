@@ -506,11 +506,13 @@ export function BattleWorkbenchPage() {
           self: {
             kind: plannedActions.self.kind,
             skillId: plannedActions.self.skillId,
+            skillName: plannedActions.self.skillName,
             switchElfId: plannedActions.self.switchElfId,
           },
           enemy: {
             kind: plannedActions.enemy.kind,
             skillId: plannedActions.enemy.skillId,
+            skillName: plannedActions.enemy.skillName,
             switchElfId: plannedActions.enemy.switchElfId,
           },
         }}
@@ -571,6 +573,9 @@ function SkillOperationSummary({ event }: { event: BattleEventOut }) {
             <Metric label="技能槽" value={compactEventValue(skillRuntime.slot_id)} />
           </div>
         ) : null}
+        {Array.isArray(payload.live_rule_results) && payload.live_rule_results.some(
+          row => isRecord(row) && row.operation === "schedule_stun" && row.status === "executed",
+        ) && <p className="text-xs text-warning">下回合眩晕 · 离场或返场取消</p>}
         {chargeLabel && (
           <div className="rounded-xl bg-raised/60 p-3">
             {chargeLabel}
@@ -641,6 +646,9 @@ function DamageEventSummary({ result }: { result: DamageEventCreateResult }) {
           <Metric label="战斗事件" value={compactEventValue(result.battle_event.event_id)} />
           <Metric label="快照" value={compactEventValue(result.snapshot_id)} />
         </div>
+        {payload.estimate_skipped_reason === "attack_choice_unknown" && (
+          <p className="text-warning">技能选择或应对结果未知，仅记录实测伤害，不参与反推。</p>
+        )}
         {payload.estimate_skipped_reason === "charge_source_unknown" && (
           <p className="rounded-xl bg-warning/10 p-3 text-warning">
             实测伤害已记录。蓄力来源未知，未补扣能量、补发技能收益或更新面板估计。

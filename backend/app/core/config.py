@@ -74,14 +74,21 @@ class Settings(BaseSettings):
     app_name: str = "Rock PVP Helper API"  # 应用名称
     app_env: str = "local"  # 应用环境，默认为本地环境
     debug: bool = True  # 调试模式开关，默认开启
+    s5_burst_compat: bool = True  # 旧公共包超导原文兼容，仍由原迸发通道唯一结算
     battle_rule_groups: tuple[
         Literal[
             "dedication", "support", "choice", "basic", "charge", "ailment", "cleanse",
-            "condition", "growth",
+            "condition", "growth", "recovery", "attributes", "marks", "weather",
+            "response", "guard", "next_power", "attack_choice", "delayed",
+            "retreat", "history", "switch_reaction", "attack_response",
+            "condition_followup", "situation",
         ], ...
     ] = (
         "dedication", "support", "choice", "basic", "charge", "ailment", "cleanse",
-        "condition", "growth",
+        "condition", "growth", "recovery", "attributes", "marks", "weather",
+        "response", "guard", "next_power", "attack_choice", "delayed",
+        "retreat", "history", "switch_reaction", "attack_response",
+        "condition_followup", "situation",
     )
 
     # 数据库配置

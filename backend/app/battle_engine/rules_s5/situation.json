@@ -1,0 +1,1632 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "situation.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_power_if_frozen",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_effect",
+              "subject": "effect_freeze"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 60
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_379e2e198e",
+      "kind": "skill",
+      "name": "极寒领域",
+      "pending": [
+        "应对状态：使冻结翻倍暂保留人工确认。"
+      ],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 6,
+          "hits": 1,
+          "power": 105,
+          "reduction": null
+        },
+        "description": "造成魔伤，若敌方有冻结，本次技能威力+60，应对状态：使冻结翻倍。",
+        "source_key": "manual_s5_simple_batch",
+        "topics": [
+          "威力与连击",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/极寒领域"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_power_per_poison",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_effect",
+              "subject": "effect_poison",
+              "per_unit": true
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 10
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_8c05340fde",
+      "kind": "skill",
+      "name": "鸩毒",
+      "pending": [
+        "应对状态：改为本次威力+40暂保留人工确认。"
+      ],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 3,
+          "hits": 1,
+          "power": 75,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方每有1层中毒效果，本次技能威力+10，应对状态：改为本次威力+40。",
+        "source_key": "manual_s5_simple_batch",
+        "topics": [
+          "威力与连击",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/鸩毒"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_power_if_first",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "first"
+            },
+            "field": "power",
+            "mode": "percent_add",
+            "value": 50
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_846bc7b044",
+      "kind": "skill",
+      "name": "扇风",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "wing",
+          "energy": 3,
+          "hits": 1,
+          "power": 75,
+          "reduction": null
+        },
+        "description": "造成物伤，若先于敌方攻击，本次技能威力+50%。",
+        "source_key": "manual_s5_simple_batch",
+        "topics": [
+          "威力与连击",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/扇风"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "amount": 2,
+              "kind": "opponent_energy_at_most"
+            },
+            "field": "power",
+            "mode": "multiply",
+            "value": 5
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9e9b2ea952",
+      "kind": "skill",
+      "name": "穿膛",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": 1,
+          "power": 65,
+          "reduction": null
+        },
+        "description": "造成物伤，若敌方能量小于等于2，造成5倍伤害。",
+        "source_key": "skill_000264",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/穿膛"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "amount": 5,
+              "kind": "actor_hp_missing_steps"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 5
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9c6042b2f5",
+      "kind": "skill",
+      "name": "垂死反击",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 4,
+          "hits": 1,
+          "power": 80,
+          "reduction": null
+        },
+        "description": "造成物伤，自己每失去5%生命，本次技能威力+5。",
+        "source_key": "skill_000267",
+        "topics": [
+          "生命与击败",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/垂死反击"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_switched"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 100
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_95bb39bc3e",
+      "kind": "skill",
+      "name": "当头棒喝",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 3,
+          "hits": 1,
+          "power": 80,
+          "reduction": null
+        },
+        "description": "造成物伤，若敌方本回合更换精灵，本次技能威力+100。",
+        "source_key": "skill_000317",
+        "topics": [
+          "天气与回合",
+          "入场与离场",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/当头棒喝"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_switched"
+            },
+            "field": "hits",
+            "mode": "add",
+            "value": 3
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_a6a267afb4",
+      "kind": "skill",
+      "name": "埋伏",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 4,
+          "hits": 3,
+          "power": 30,
+          "reduction": null
+        },
+        "description": "造成魔伤，3连击，若敌方本回合更换精灵，本次技能连击数+3。",
+        "source_key": "skill_000330",
+        "topics": [
+          "天气与回合",
+          "入场与离场",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/埋伏"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "debuff"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 40
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_47c7c54ae9",
+      "kind": "skill",
+      "name": "急中生智",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 3,
+          "hits": 1,
+          "power": 80,
+          "reduction": null
+        },
+        "description": "造成魔伤，自己有减益时，本次技能威力+40。",
+        "source_key": "skill_000335",
+        "topics": [
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/急中生智"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "actor_hp_above",
+              "percent": 80
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 75
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9b132d403a",
+      "kind": "skill",
+      "name": "筛管奔流",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 3,
+          "hits": 1,
+          "power": 80,
+          "reduction": null
+        },
+        "description": "造成物伤，自己生命大于80%时，本次技能威力+75。",
+        "source_key": "skill_000364",
+        "topics": [
+          "生命与击败",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/筛管奔流"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "amount": 5,
+              "kind": "opponent_hp_missing_steps"
+            },
+            "field": "power",
+            "mode": "subtract",
+            "value": 5
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_c5a6837146",
+      "kind": "skill",
+      "name": "燃尽",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 4,
+          "hits": 1,
+          "power": 155,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方每失去5%生命，本次技能威力-5。",
+        "source_key": "skill_000407",
+        "topics": [
+          "生命与击败",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/燃尽"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "weather",
+              "subject": "weather_rain"
+            },
+            "field": "energy",
+            "mode": "reduce",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7bcc2eab97",
+      "kind": "skill",
+      "name": "沉溺",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 4,
+          "hits": 1,
+          "power": 110,
+          "reduction": null
+        },
+        "description": "造成物伤，天气为雨天时，本技能能耗-2。",
+        "source_key": "skill_000446",
+        "topics": [
+          "天气与回合",
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/沉溺"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "debuff",
+              "per_unit": true
+            },
+            "field": "energy",
+            "mode": "reduce",
+            "value": 1
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_2eb9500d4b",
+      "kind": "skill",
+      "name": "间歇泉",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 4,
+          "hits": 1,
+          "power": 115,
+          "reduction": null
+        },
+        "description": "造成物伤，自己每有1层减益，本技能能耗-1。",
+        "source_key": "dc5a_b4c3d3283f6708",
+        "topics": [
+          "能量与能耗",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/间歇泉"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_effect",
+              "per_unit": true,
+              "subject": "effect_freeze"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 20
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7e5d8bf2b5",
+      "kind": "skill",
+      "name": "碎冰冰",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 3,
+          "hits": 1,
+          "power": 40,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方每有1层冻结，本次技能威力+20。",
+        "source_key": "skill_000550",
+        "topics": [
+          "状态与印记",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/碎冰冰"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "weather",
+              "subject": "weather_blizzard"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 50
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_38e8de53e5",
+      "kind": "skill",
+      "name": "雪原狩猎",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 3,
+          "hits": 1,
+          "power": 85,
+          "reduction": null
+        },
+        "description": "造成物伤，天气为暴风雪时，本次技能威力+50",
+        "source_key": "skill_000562",
+        "topics": [
+          "天气与回合",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/雪原狩猎"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_effect",
+              "subject": "effect_poison"
+            },
+            "field": "hits",
+            "mode": "add",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_e7431641bc",
+      "kind": "skill",
+      "name": "过敏原",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "poison",
+          "energy": 3,
+          "hits": 1,
+          "power": 40,
+          "reduction": null
+        },
+        "description": "造成魔伤，1连击，若敌方有中毒效果，本次技能连击数+2。",
+        "source_key": "skill_000630",
+        "topics": [
+          "状态与印记",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/过敏原"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_switched"
+            },
+            "field": "power",
+            "mode": "multiply",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_ce56ba64f3",
+      "kind": "skill",
+      "name": "回旋踢",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fighting",
+          "energy": 3,
+          "hits": 1,
+          "power": 80,
+          "reduction": null
+        },
+        "description": "造成物伤，若敌方本回合更换精灵，本次技能威力翻倍。",
+        "source_key": "skill_000686",
+        "topics": [
+          "天气与回合",
+          "入场与离场",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/回旋踢"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "debuff"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 60
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_07577eaf68",
+      "kind": "skill",
+      "name": "破罐破摔",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "cute",
+          "energy": 3,
+          "hits": 1,
+          "power": 80,
+          "reduction": null
+        },
+        "description": "造成魔伤，自己有减益时，本次技能威力+60。",
+        "source_key": "skill_000725",
+        "topics": [
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/破罐破摔"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_effect",
+              "subject": "effect_cute_regression"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 100
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_1f607538b5",
+      "kind": "skill",
+      "name": "拆礼物",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "cute",
+          "energy": 3,
+          "hits": 1,
+          "power": 50,
+          "reduction": null
+        },
+        "description": "造成物伤，若敌方有萌化，本次技能威力+100。",
+        "source_key": "skill_000734",
+        "topics": [
+          "状态与印记",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/拆礼物"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "amount": 0,
+              "kind": "opponent_energy_at_most"
+            },
+            "field": "power",
+            "mode": "multiply",
+            "value": 20
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_dddc6c0e01",
+      "kind": "skill",
+      "name": "背袭",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ghost",
+          "energy": 2,
+          "hits": 1,
+          "power": 40,
+          "reduction": null
+        },
+        "description": "造成魔伤，若敌方能量等于0，造成20倍伤害。",
+        "source_key": "skill_000744",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/背袭"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_switched"
+            },
+            "field": "hits",
+            "mode": "multiply",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_66121b8ac6",
+      "kind": "skill",
+      "name": "灵光",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ghost",
+          "energy": 3,
+          "hits": 3,
+          "power": 25,
+          "reduction": null
+        },
+        "description": "造成魔伤，3连击，若敌方本回合更换精灵，本次技能连击数翻倍。",
+        "source_key": "skill_000755",
+        "topics": [
+          "天气与回合",
+          "入场与离场",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/灵光"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "actor_hp_below",
+              "percent": 50
+            },
+            "field": "hits",
+            "mode": "add",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_553350dfb1",
+      "kind": "skill",
+      "name": "撕咬",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "dark",
+          "energy": 3,
+          "hits": 3,
+          "power": 20,
+          "reduction": null
+        },
+        "description": "造成物伤，3连击，若自己的生命低于50%，本次技能连击数+2。",
+        "source_key": "skill_000771",
+        "topics": [
+          "生命与击败",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/撕咬"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "defeated_opponents",
+              "per_unit": true
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 30
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_b7e324f3b2",
+      "kind": "skill",
+      "name": "牵连",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "dark",
+          "energy": 4,
+          "hits": 1,
+          "power": 85,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方每有1只力竭精灵，本次技能威力+30。",
+        "source_key": "skill_000790",
+        "topics": [
+          "生命与击败",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/牵连"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "defeated_opponents",
+              "per_unit": true
+            },
+            "field": "energy",
+            "mode": "reduce",
+            "value": 1
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_a5597b201b",
+      "kind": "skill",
+      "name": "限时特惠",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "dark",
+          "energy": 6,
+          "hits": 1,
+          "power": 140,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方每有1只力竭精灵，本次技能能耗-1。",
+        "source_key": "skill_000795",
+        "topics": [
+          "能量与能耗",
+          "生命与击败"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/限时特惠"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "amount": 10,
+              "kind": "actor_hp_missing_steps"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 15
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_d864452b76",
+      "kind": "skill",
+      "name": "血契",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "dark",
+          "energy": 4,
+          "hits": 1,
+          "power": 75,
+          "reduction": null
+        },
+        "description": "造成物伤，自己每失去10%生命，本技能威力+15。",
+        "source_key": "skill_000797",
+        "topics": [
+          "生命与击败",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/血契"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_mark",
+              "per_unit": true
+            },
+            "field": "energy",
+            "mode": "reduce",
+            "value": 1
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_1a12dec00a",
+      "kind": "skill",
+      "name": "四维降解",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 7,
+          "hits": 1,
+          "power": 110,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方每有1层印记，本技能能耗-1。",
+        "source_key": "skill_000807",
+        "topics": [
+          "能量与能耗",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/四维降解"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_mark",
+              "per_unit": true,
+              "subject": "effect_starfall_mark"
+            },
+            "field": "hits",
+            "mode": "add",
+            "value": 1
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_422d86e913",
+      "kind": "skill",
+      "name": "多维击打",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 4,
+          "hits": 1,
+          "power": 15,
+          "reduction": null
+        },
+        "description": "造成魔伤，1连击，敌方每有1层星陨印记，本次技能连击数+1。",
+        "source_key": "skill_000809",
+        "topics": [
+          "状态与印记",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/多维击打"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_mark"
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 40
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5749e54519",
+      "kind": "skill",
+      "name": "星痕",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 3,
+          "hits": 1,
+          "power": 90,
+          "reduction": null
+        },
+        "description": "造成魔伤，若敌方有印记，本次技能威力+40。",
+        "source_key": "skill_000824",
+        "topics": [
+          "状态与印记",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/星痕"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_mark",
+              "per_unit": true
+            },
+            "field": "power",
+            "mode": "add",
+            "value": 20
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_182c213c2b",
+      "kind": "skill",
+      "name": "天体吸积",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 4,
+          "hits": 1,
+          "power": 20,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方每有1层印记，本次攻击威力+20。",
+        "source_key": "skill_000826",
+        "topics": [
+          "状态与印记",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/天体吸积"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "conditional_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": {
+              "kind": "opponent_hp_below",
+              "percent": 50
+            },
+            "field": "energy",
+            "mode": "reduce",
+            "value": 3
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9bbd1883b8",
+      "kind": "skill",
+      "name": "月蚀",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 5,
+          "hits": 1,
+          "power": 130,
+          "reduction": null
+        },
+        "description": "造成物伤，若敌方生命低于50%，本次技能能耗-3。",
+        "source_key": "skill_000829",
+        "topics": [
+          "能量与能耗",
+          "生命与击败"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/月蚀"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "current_cost",
+          "listen": "used_slot",
+          "operation": "current_cost",
+          "params": {
+            "cost": 4
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_d48244ce8c",
+      "kind": "skill",
+      "name": "岩脉崩毁",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 4,
+          "hits": 1,
+          "power": 120,
+          "reduction": null
+        },
+        "description": "造成物伤，本技能能耗固定为4。",
+        "source_key": "skill_000520",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/岩脉崩毁"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "slot_position_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": null,
+            "field": "power",
+            "mode": "add",
+            "value": 60
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot",
+          "slot_positions": [
+            1
+          ]
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_43df841cda",
+      "kind": "skill",
+      "name": "械斗",
+      "pending": [
+        "传动效果暂保留人工确认。"
+      ],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "mechanical",
+          "energy": 1,
+          "hits": 1,
+          "power": 45,
+          "reduction": null
+        },
+        "description": "造成物伤，本技能位于1号位时威力+60，传动1。",
+        "source_key": "skill_43df841cda",
+        "topics": [
+          "技能槽位置",
+          "传动"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/械斗"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "slot_position_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": null,
+            "field": "power",
+            "mode": "add",
+            "value": 30
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot",
+          "slot_positions": [
+            1,
+            3
+          ]
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_e0cfdb4ec2",
+      "kind": "skill",
+      "name": "磁暴",
+      "pending": [
+        "传动效果暂保留人工确认。"
+      ],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "mechanical",
+          "energy": 2,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成魔伤，本技能位于1号或3号位时威力+30，传动1。",
+        "source_key": "skill_e0cfdb4ec2",
+        "topics": [
+          "技能槽位置",
+          "传动"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/磁暴"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "slot_position_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": null,
+            "field": "power",
+            "mode": "add",
+            "value": 40
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot",
+          "slot_positions": [
+            3
+          ]
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_680be05a6f",
+      "kind": "skill",
+      "name": "离子震荡",
+      "pending": [
+        "传动效果暂保留人工确认。"
+      ],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "mechanical",
+          "energy": 3,
+          "hits": 1,
+          "power": 90,
+          "reduction": null
+        },
+        "description": "造成魔伤，本技能位于3号位时威力+40，传动1。",
+        "source_key": "skill_680be05a6f",
+        "topics": [
+          "技能槽位置",
+          "传动"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/离子震荡"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "slot_position_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": null,
+            "field": "power",
+            "mode": "add",
+            "value": 90
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot",
+          "slot_positions": [
+            1
+          ]
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_6d15d31642",
+      "kind": "skill",
+      "name": "钢铁洪流",
+      "pending": [
+        "传动效果暂保留人工确认。"
+      ],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "mechanical",
+          "energy": 3,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成物伤，本技能位于1号位时威力+90，传动2。",
+        "source_key": "skill_6d15d31642",
+        "topics": [
+          "技能槽位置",
+          "传动"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/钢铁洪流"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "slot_position_modifier",
+          "listen": "used_slot",
+          "operation": "conditional_modifier",
+          "params": {
+            "condition": null,
+            "field": "energy",
+            "mode": "reduce",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot",
+          "slot_positions": [
+            1,
+            3
+          ]
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_f6a40ccc9b",
+      "kind": "skill",
+      "name": "齿轮切开",
+      "pending": [
+        "传动效果暂保留人工确认。"
+      ],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "mechanical",
+          "energy": 5,
+          "hits": 1,
+          "power": 130,
+          "reduction": null
+        },
+        "description": "造成物伤，本技能位于1号或3号位时能耗-2，传动1。",
+        "source_key": "skill_f6a40ccc9b",
+        "topics": [
+          "技能槽位置",
+          "传动"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/齿轮切开"
+    }
+  ],
+  "required_capabilities": [
+    {
+      "id": "conditional_modifier",
+      "revision": 1
+    },
+    {
+      "id": "current_cost",
+      "revision": 1
+    }
+  ]
+}

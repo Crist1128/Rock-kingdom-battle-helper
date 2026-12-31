@@ -1593,7 +1593,7 @@ class ConditionalModifier(Mechanism):
     phases = ("on_use",)
     condition: Condition | None = None
     field: Literal["power", "hits", "energy"]
-    mode: Literal["add", "subtract", "multiply", "set", "reduce"]
+    mode: Literal["add", "subtract", "multiply", "set", "reduce", "percent_add"]
     value: int = Field(strict=True, gt=0)
     response: None = None
 
@@ -1601,6 +1601,8 @@ class ConditionalModifier(Mechanism):
     def validate_modifier(self) -> Self:
         if (self.field == "energy") != (self.mode == "reduce"):
             raise ValueError("本次减费只能用于能耗")
+        if self.mode == "percent_add" and self.field != "power":
+            raise ValueError("百分比威力修正只能用于威力")
         if (
             self.condition
             and self.condition.per_unit

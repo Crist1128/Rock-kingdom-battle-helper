@@ -41,7 +41,7 @@ export function SpeedPreviewPanel({
     <HoverPreview
       wide
       name="速度对比明细"
-      buttonClassName="group/speed flex w-full flex-wrap items-center justify-start gap-2 rounded-lg border border-info/35 bg-info/10 px-3 py-2 text-left text-sm transition-colors hover:border-info/60 aria-expanded:border-info/60 focus-visible:ring-2 focus-visible:ring-ring"
+      buttonClassName="group/speed flex w-full flex-wrap items-center justify-start gap-2 rounded-lg border border-info/35 bg-info/10 px-3 py-2 text-left text-sm transition-colors hover:border-info/60 aria-expanded:rounded-b-none aria-expanded:border-info/60 focus-visible:ring-2 focus-visible:ring-ring"
       panelClassName="border-info/35 p-2 text-sm"
       label={<>
         <ChevronRight className="h-4 w-4 shrink-0 text-info transition-transform duration-200 group-aria-expanded/speed:rotate-90" />

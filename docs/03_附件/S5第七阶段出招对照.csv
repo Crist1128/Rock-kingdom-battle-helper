@@ -1,0 +1,629 @@
+技能,选择,正式分组或保留通道,独立对照,正式出招后核对,独立阻断原因,正式出招后阻断原因,正式出招观测到写入,后续处置,技能ID
+抓挠,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_08a2c808e4
+猛烈撞击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_67718d2242
+飞踢,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_e93aebc028
+扫尾,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_21d38ac22b
+迫近攻击,,growth,matched,verified,,,有,通过双向重放与作废,rocom_skill_a188611aa4
+音爆,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_d4580bd8b1
+冲撞,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_c27e3e6367
+见招拆招,,condition_followup,blocked,blocked,conditional_modifier: 上回合使用状态技能未确认,conditional_modifier: 上回合使用状态技能未确认,无,第八阶段已按冻结条件联调，原封存样本缺事实,rocom_skill_68c4b49175
+触底强击,,condition_followup,blocked,blocked,conditional_modifier: 本次支付后能量是否耗尽尚未确认,conditional_modifier: 本次支付后能量是否耗尽尚未确认,无,第八阶段已按冻结条件联调，原封存样本缺事实,rocom_skill_1e5c273495
+突袭,,attack_response,blocked,blocked,response: 缺少应对结果,response: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_5933e4eaf2
+连续爪击,,保留原路径,blocked,blocked,response: 缺少应对结果,response: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_465b46196a
+追打,,保留原路径,blocked,blocked,response: 缺少应对结果,response: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_2cc36609a5
+旋转突击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_c494092866
+偷袭,,attack_response,blocked,blocked,response: 缺少应对结果,response: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_a0d18cc7bb
+乱打,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_fb0506889a
+乘胜追击,,growth,blocked,verified,skill_growth: 未接入执行映射,,有,通过双向重放与作废,rocom_skill_263accf6b3
+阻断,,保留原路径,blocked,blocked,interrupt_action: 缺少应对结果,interrupt_action: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_8b86214ed1
+穿膛,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_9e9b2ea952
+重击,,growth,matched,verified,,,有,通过双向重放与作废,rocom_skill_23d356e2dc
+魔能爆,,保留原路径,blocked,blocked,待确认：使用时消耗所有能量，消耗越高，伤害越高。,待确认：使用时消耗所有能量，消耗越高，伤害越高。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_377fbddc9e
+垂死反击,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_9c6042b2f5
+能量刃,,保留原路径,blocked,blocked,skill_growth: 本次应对结果尚未确认,skill_growth: 本次应对结果尚未确认,无,补充对局事实或核对执行条件,rocom_skill_620dc1fd3d
+气势一击,,condition_followup,blocked,blocked,conditional_modifier: 上回合应对成功未确认,conditional_modifier: 上回合应对成功未确认,无,第八阶段已按冻结条件联调，原封存样本缺事实,rocom_skill_e80d5278cc
+吞噬,,保留原路径,blocked,blocked,energy_gain: 本次技能是否击败敌方尚未确认,energy_gain: 本次技能是否击败敌方尚未确认,无,补充对局事实或核对执行条件,rocom_skill_46ba428a5b
+蓄能轰击,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_5937ae7c7b
+力量增效,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_5656feeb59
+魔法增效,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_adda7da915
+休息回复,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_9980840c40
+聒噪,,保留原路径,blocked,blocked,timed_cost: 未接入执行映射,timed_cost: 未接入执行映射,有,专用攻击加费已验证，三回合到期,rocom_skill_180eb99ab5
+激怒,,保留原路径,blocked,blocked,timed_cost: 敌方本回合使用的技能未确认,timed_cost: 敌方本回合使用的技能未确认,无,补充对局事实或核对执行条件,rocom_skill_dad50601cf
+咆哮,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_7e7266d7e5
+锐利眼神,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_e75702387e
+快速移动,,response,blocked,blocked,effect_speed_up_layered: 缺少应对结果，无法确定层数,effect_speed_up_layered: 缺少应对结果，无法确定层数 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_7d018a5a13
+伺机而动,,next_power,matched,verified,,,有,通过双向重放与作废,rocom_skill_6c23bd7435
+主场优势,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_c24a995514
+操控,,保留原路径,blocked,blocked,timed_cost: 敌方本回合使用的技能未确认,timed_cost: 敌方本回合使用的技能未确认,无,补充对局事实或核对执行条件,rocom_skill_e21625c3c1
+应激反应,,保留原路径,blocked,blocked,response_recovery: 应对结果未知，不能确定回复比例,response_recovery: 应对结果未知，不能确定回复比例,有,补充对局事实或核对执行条件,rocom_skill_016b0e4564
+棘刺,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_17461ca065
+精神扰乱,,response,blocked,blocked,effect_energy_cost_up_layered: 缺少应对结果，无法确定层数,effect_energy_cost_up_layered: 缺少应对结果，无法确定层数 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_4acc1727ed
+退化,,保留原路径,blocked,planned,规则操作未执行，事务保持未提交：cute_stage_unknown,,无,补充对局事实或核对执行条件,rocom_skill_30385a23b2
+防御,,保留原路径,blocked,blocked,action_modifier: 缺少应对结果,action_modifier: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_2029e612c9
+防反,,guard,blocked,blocked,effect_dual_attack_up_layered: 缺少应对结果,effect_dual_attack_up_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_927c29f373
+血气,,保留原路径,blocked,blocked,survive_lethal_turn_1: 缺少应对结果,survive_lethal_turn_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_fa3a85e55d
+无畏之心,,保留原路径,blocked,blocked,skill_growth: 缺少应对结果,skill_growth: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_9707d5cf5f
+借用,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_6dca9f1e40
+取念,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_5251c2375c
+复写,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_3f09f6012f
+落星,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_51ddf7cb00
+拍击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_f14f132aea
+音波弹,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_4b053fbf01
+许愿星,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_283d6339dc
+星星撞击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_d4a385b153
+能量炮,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_bbdd599ed2
+压扁,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_1e97dbef40
+践踏,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_9d810621c2
+湮灭,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_93322a0ea1
+打鼾,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_be002ba5bd
+先发制人,,保留原路径,blocked,blocked,action_modifier: 未接入执行映射,action_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_c8bf6618d8
+天旋地转,,保留原路径,blocked,blocked,action_modifier: 未接入执行映射,action_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_6a3d813b44
+吨位压制,,保留原路径,blocked,blocked,待确认：敌方体重越低，本次技能威力越高。,待确认：敌方体重越低，本次技能威力越高。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_233d5daeb3
+以重制重,,保留原路径,blocked,blocked,待确认：敌方体重越高，本次技能威力越高。,待确认：敌方体重越高，本次技能威力越高。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_40114f9d10
+当头棒喝,,保留原路径,blocked,blocked,conditional_modifier: 敌方本回合换宠未确认,conditional_modifier: 敌方本回合换宠未确认,无,补充对局事实或核对执行条件,rocom_skill_95bb39bc3e
+后发制人,,保留原路径,blocked,blocked,action_modifier: 未接入执行映射,action_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_3d09150a46
+加固,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_7f72622150
+鼓劲,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_f331c7f425
+耀眼,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_4ae4a6827d
+彗星,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射 / fact_value_2: 未接入执行映射,fact_value_1: 未接入执行映射 / fact_value_2: 未接入执行映射,有,核对专用路径与执行映射，禁止直接叠加,rocom_skill_88d45e3a39
+消毒法,,保留原路径,blocked,blocked,group_change: 未接入执行映射,group_change: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_7e3c5fcd76
+三连破,,legacy_multihit_compat,no_operation,planned,,,有,只读兼容层按实际释放段数执行，保留原库与历史事件,rocom_skill_a3604cfd83
+热身运动,,basic,matched,verified,,,有,通过双向重放与作废,rocom_skill_d0625ab0d5
+晒太阳,,cleanse,blocked,verified,dispel_all: 未接入执行映射,,无,通过双向重放与作废,rocom_skill_a0cbb3d12b
+有效预防,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_23210d701e
+嗜痛,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_12289c27b5
+吓退,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_014f82cd25
+埋伏,,保留原路径,blocked,blocked,conditional_modifier: 敌方本回合换宠未确认,conditional_modifier: 敌方本回合换宠未确认,无,补充对局事实或核对执行条件,rocom_skill_a6a267afb4
+逆袭,,保留原路径,blocked,blocked,formation_modifier: 未接入执行映射,formation_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_b233b8c803
+摇篮曲,,保留原路径,blocked,blocked,interrupt_action: 缺少应对结果 / add_layers: 缺少应对结果,interrupt_action: 缺少应对结果 / add_layers: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_5a2d84ef54
+倾泻,,保留原路径,blocked,blocked,fact_value_1: 应对结果未确认 / fact_value_2: 应对结果未确认,fact_value_1: 应对结果未确认 / fact_value_2: 应对结果未确认,无,补充对局事实或核对执行条件,rocom_skill_a74fd51c36
+吹散,驱散敌方所有增益,保留原路径,blocked,blocked,dispel_all_option_1_1: 未接入执行映射,dispel_all_option_1_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_0345b3b684
+吹散,驱散双方1层印记,保留原路径,blocked,blocked,group_change_1_option_2_1: 未接入执行映射 / group_change_2_option_2_2: 未接入执行映射,group_change_1_option_2_1: 未接入执行映射 / group_change_2_option_2_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_0345b3b684
+急中生智,,保留原路径,blocked,blocked,conditional_modifier: 自身减益层数未确认,conditional_modifier: 自身减益层数未确认,无,补充对局事实或核对执行条件,rocom_skill_47c7c54ae9
+同频,,保留原路径,blocked,blocked,skill_morph_1: 未接入执行映射,skill_morph_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_4211aa49d4
+友谊满溢,每次使用后威力永久+20,attack_choice,matched,verified,,,有,通过双向重放与作废,rocom_skill_0704b006b9
+友谊满溢,应对状态时本次技能威力+100%,attack_choice,blocked,blocked,current_attack_option_2_1: 缺少应对结果,current_attack_option_2_1: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_0704b006b9
+缓一缓,,basic,matched,verified,,,有,通过双向重放与作废,rocom_skill_2e93b7c29d
+蛋壳,,保留原路径,blocked,blocked,dispel_all: 缺少应对结果,dispel_all: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_3bd493d6d6
+种子弹,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_b033440f84
+荆棘爪,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_e9e882db2a
+仙人掌刺击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_c85d82db9f
+刺藤,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_0a7ffcba00
+藤绞,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_62ad1bd8df
+光能聚集,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_19efee5cc5
+徒长,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_767e360d96
+盛开,,response,blocked,blocked,effect_skill_power_up_layered: 缺少应对结果，无法确定层数,effect_skill_power_up_layered: 缺少应对结果，无法确定层数 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_a8b8715b58
+根吸收,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_eacf73d550
+氧输送,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_e89bd4ef10
+孢子,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_84088df7a1
+芳香诱引,,保留原路径,blocked,blocked,interrupt_action: 缺少应对结果 / add_layers: 缺少应对结果,interrupt_action: 缺少应对结果 / add_layers: 缺少应对结果 / 该行动已有旧规则操作，禁止叠加执行候选分支,有,补充对局事实或核对执行条件,rocom_skill_ec330cbc11
+丰饶,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_0c54581d47
+移花接木,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_cfdb31ebc2
+光合作用,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_8337646b3c
+酶浓度调整,,guard,blocked,blocked,heal: 缺少应对结果,heal: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_e0a2cec7cb
+蜡质膜,,guard,blocked,blocked,energy_gain: 缺少应对结果,energy_gain: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_362bc005c2
+汲取,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_1857f02846
+飞叶,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_dbdb5a07e9
+种皮爆裂,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_eacb56a1fc
+花香,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_6eadbe471d
+棘突,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_7eb6eee0ac
+孢子爆散,,growth,blocked,verified,skill_growth: 未接入执行映射,,有,通过双向重放与作废,rocom_skill_05cece45e9
+叶绿光束,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_eda80bd6e7
+顶端优势,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_a40d844670
+筛管奔流,,保留原路径,blocked,blocked,conditional_modifier: 未接入执行映射,conditional_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_9b132d403a
+花炮,,legacy_multihit_compat,no_operation,planned,,,有,只读兼容层按实际释放段数执行，保留原库与历史事件,rocom_skill_feb29d2c03
+聚盐,,保留原路径,blocked,blocked,skill_growth: 未接入执行映射,skill_growth: 未接入执行映射,有,核对专用路径与执行映射，禁止直接叠加,rocom_skill_f235a826b4
+富养化,,保留原路径,blocked,blocked,team_resource: 未接入执行映射,team_resource: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_b646576b20
+纤维化,,guard,blocked,blocked,effect_physical_defense_up_layered: 缺少应对结果,effect_physical_defense_up_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_7a57125bbc
+抽枝,,response,blocked,blocked,heal_percent: 缺少应对结果 / energy_gain: 缺少应对结果,heal_percent: 缺少应对结果 / energy_gain: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_8b86189764
+养分回流,,保留原路径,blocked,blocked,team_resource: 未接入执行映射,team_resource: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_da3e5bff9e
+甜蜜陷阱,,保留原路径,blocked,blocked,conditional_modifier: 未接入执行映射,conditional_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_8768427d31
+撒花,自己生命大于80%时威力+50,保留原路径,blocked,blocked,conditional_modifier_option_1_1: 未接入执行映射,conditional_modifier_option_1_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_0e48cf4279
+撒花,应对状态时自己回复35%生命,保留原路径,blocked,blocked,heal_option_2_1: 缺少应对结果,heal_option_2_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_0e48cf4279
+丰收,,basic,matched,verified,,,有,通过双向重放与作废,rocom_skill_fd4ab606cd
+补觉,自己回复25%生命,choice,matched,verified,,,有,通过双向重放与作废,rocom_skill_e320ed19c7
+补觉,回复8能量,choice,matched,verified,,,有,通过双向重放与作废,rocom_skill_e320ed19c7
+针刺射击,,switch_reaction,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_1e21ce6785
+麦芒,,history,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_b35b42c90b
+外附传播,,guard,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_3a9ae77a68
+果粒,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_db4f79333c
+维管束重构,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 life_recovered_percent,fact_value_1: 缺少已确认机制事实 life_recovered_percent,无,补充对局事实或核对执行条件,rocom_skill_da9704fb62
+火焰冲锋,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_162e5d92e2
+炎枪,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_c045c129b0
+火苗,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_59fa6ebfb2
+闪燃,,attack_response,blocked,blocked,response: 缺少应对结果,response: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_cbc1b4aa8c
+双响炮,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_fa11104c60
+吹火,,growth,matched,verified,,,有,通过双向重放与作废,rocom_skill_df17aa33df
+流星火雨,,保留原路径,blocked,blocked,skill_growth: 本次技能是否击败敌方尚未确认,skill_growth: 本次技能是否击败敌方尚未确认,无,补充对局事实或核对执行条件,rocom_skill_d0ab8f190f
+持续高温,,next_power,blocked,blocked,next_attack_power: 缺少应对结果,next_attack_power: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_b39bab4117
+易燃物质,,legacy_multihit_compat,no_operation,planned,,,有,只读兼容层按实际释放段数执行，保留原库与历史事件,rocom_skill_32cd578268
+高温回火,,retreat,no_observed_change,verified,,,无,通过双向重放与作废，首回合禁止离场,rocom_skill_b6d7d15e59
+山火,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_ce14bb0282
+引燃,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_2cc6243425
+热身,,next_power,blocked,blocked,next_attack_power: 缺少应对防御结果,next_attack_power: 缺少应对防御结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_82588c51b7
+充分燃烧,,cleanse,blocked,verified,scale_layers_1: 未接入执行映射 / settle_status_2: 未接入执行映射,,无,通过双向重放与作废,rocom_skill_5196ddfc69
+天火,,ailment,blocked,blocked,response_layers: 缺少应对结果，无法确定层数,response_layers: 缺少应对结果，无法确定层数 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_9950798f9b
+火焰护盾,,guard,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_65bce58f00
+火云车,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_0fcb789993
+爆裂飞弹,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_ed89102cec
+热气,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_7d7610793b
+流火,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_4a7aefceff
+火爪,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_93068a574e
+火焰箭,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_bd08e8141b
+炙热波动,,attack_response,blocked,blocked,current_attack: 缺少应对结果 / add_layers_1: 缺少应对结果,current_attack: 缺少应对结果 / add_layers_1: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,有,通过双向重放与作废，应对真、假分别验证,rocom_skill_104730f830
+火焰切割,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_4fe3388ea7
+烈焰风暴,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_9f63eedf22
+炎息,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_0bc4e9285c
+灼伤,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_b6696c38d5
+炎打,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_e13ce84154
+怒火,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_b1ab07920e
+淬火,,guard,blocked,blocked,next_attack_power: 缺少应对结果,next_attack_power: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_a9e04e853b
+燃尽,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_c5a6837146
+焚毁,,保留原路径,blocked,blocked,reward: 未确认实际驱散的印记层数 / dispel_all: 未接入执行映射,reward: 未确认实际驱散的印记层数 / dispel_all: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_66c494b7f8
+焚烧烙印,,保留原路径,blocked,blocked,reward_removed_marks: 未确认实际驱散的印记层数 / dispel_all: 未接入执行映射 / dispel_all_1: 未接入执行映射,reward_removed_marks: 未确认实际驱散的印记层数 / dispel_all: 未接入执行映射 / dispel_all_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_7c7428d88d
+除厄,,cleanse,blocked,verified,dispel_all: 未接入执行映射,,无,通过双向重放与作废,rocom_skill_3baacb080c
+阳火增辉,,保留原路径,blocked,blocked,slot_power: 本次技能是否击败敌方尚未确认,slot_power: 本次技能是否击败敌方尚未确认,无,补充对局事实或核对执行条件,rocom_skill_c29a931b19
+花火,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_0b8360d04a
+暖气,,guard,blocked,blocked,next_attack_power: 缺少应对结果,next_attack_power: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_0f96dd20bc
+焚身,,delayed,matched,verified,,,有,通过双向重放与作废,rocom_skill_fd147e99ca
+野火,敌方获得7层灼烧,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_7e022e83de
+野火,物防-90%,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_7e022e83de
+焚尽,,保留原路径,blocked,blocked,reward_removed_marks_2: 未确认实际驱散的印记层数 / dispel_all_1: 未接入执行映射 / skill_morph_3: 未接入执行映射,reward_removed_marks_2: 未确认实际驱散的印记层数 / dispel_all_1: 未接入执行映射 / skill_morph_3: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_fc26b8e832
+暖阳,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少已确认机制事实 other_fire_uses_since_reset / lifecycle_value_2: 未接入执行映射,lifecycle_value_1: 缺少已确认机制事实 other_fire_uses_since_reset / lifecycle_value_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_4dbb8c7024
+星火,,history,matched,verified,,,有,通过双向重放与作废,rocom_skill_1904fabf36
+甩水,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_25c91da851
+水弹枪,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_1fff6b123a
+气泡,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_d9be7c73a4
+水炮,,growth,matched,verified,,,有,通过双向重放与作废,rocom_skill_588acb92d8
+水刃,,growth,blocked,blocked,permanent_discount: 缺少应对结果,permanent_discount: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_f715d26d08
+天洪,,growth,blocked,blocked,permanent_discount: 缺少应对结果,permanent_discount: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_d249f44450
+润泽,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_286c05ba0c
+蓄水,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_df50ec35d6
+打湿,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_3af4791eab
+落雨,,weather,matched,verified,,,有,通过双向重放与作废,rocom_skill_39736afad7
+泡沫幻影,,保留原路径,blocked,blocked,self_leave_battlefield: 缺少应对结果,self_leave_battlefield: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_37a5e32f4d
+水泡盾,,guard,blocked,blocked,effect_magic_attack_up_layered: 缺少应对结果,effect_magic_attack_up_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_5c2893eead
+水环,,guard,blocked,blocked,effect_energy_cost_down_layered: 缺少应对结果,effect_energy_cost_down_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_d8efff3de0
+水光冲击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_604c5fd48b
+水波术,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_5a547b8e5a
+水弹,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_3010d7e86c
+泡沫,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_ec4541e0e0
+肥皂泡,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_e8e134829a
+水花四溅,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_41ddd0b60e
+潮涌,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_41764d971a
+水幕冲击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_2ddf626a14
+激流,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_a7424fda58
+涌泉,,保留原路径,blocked,blocked,formation_modifier: 未接入执行映射,formation_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_7229d4de7f
+洗礼,,cleanse,blocked,verified,dispel_all: 未接入执行映射,,有,通过双向重放与作废,rocom_skill_36dee1bd7b
+盐水浴,,response,blocked,blocked,effect_energy_cost_down_layered: 缺少应对结果，无法确定层数,effect_energy_cost_down_layered: 缺少应对结果，无法确定层数 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_6fecf205d9
+潮汐,,guard,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_3a52425fe7
+叠浪,,保留原路径,blocked,blocked,formation_modifier: 未接入执行映射,formation_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_5db041ca67
+沉溺,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_7bcc2eab97
+清洗,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少已确认机制事实 debuff_layers / dispel_all_2: 未接入执行映射 / skill_morph_3: 未接入执行映射,lifecycle_value_1: 缺少已确认机制事实 debuff_layers / dispel_all_2: 未接入执行映射 / skill_morph_3: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_cd56476f56
+汇流,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_3ddfe71f4d
+离岸流,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_6a68f1b030
+续杯,,condition,matched,verified,,,有,通过双向重放与作废,rocom_skill_fbb01abcee
+间歇泉,,保留原路径,blocked,blocked,conditional_modifier: 自身减益层数未确认,conditional_modifier: 自身减益层数未确认,无,补充对局事实或核对执行条件,rocom_skill_2eb9500d4b
+闪光,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_696737c077
+闪光冲击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_7460e5cd79
+过曝,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少已确认机制事实 own_other_element_uses,lifecycle_value_1: 缺少已确认机制事实 own_other_element_uses,无,补充对局事实或核对执行条件,rocom_skill_1db2293dc5
+折射,,保留原路径,blocked,blocked,待确认：携带其他系别技能会给本技能带来不同效果。,待确认：携带其他系别技能会给本技能带来不同效果。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_ec4bd199a1
+漫反射,,保留原路径,blocked,blocked,待确认：每种系别中的至多1个技能，威力+35。,待确认：每种系别中的至多1个技能，威力+35。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_ccb3a36f6d
+镜像反射,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少应对结果,lifecycle_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_bc92597f97
+光球,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_6299865b82
+光之矛,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_37f4c6c44a
+光刃,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_86a94dd5dd
+脉冲光线,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_633cdb76b5
+虹光冲击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_82be66c9d3
+折线冲击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_c1adf58246
+天光,,保留原路径,blocked,blocked,weather_element_1: 未接入执行映射,weather_element_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_237584b96b
+透射,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_836d73f741
+放晴,,保留原路径,blocked,blocked,fact_value_1: 应对结果未确认，不能选择替换数值,fact_value_1: 应对结果未确认，不能选择替换数值,无,补充对局事实或核对执行条件,rocom_skill_e11ed8cd3b
+点亮,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_dc2da24c57
+透镜实验,敌方携带光系技能时威力+50,保留原路径,blocked,blocked,lifecycle_value_1_option_1_1: 缺少已确认机制事实 opponent_has_light_skill,lifecycle_value_1_option_1_1: 缺少已确认机制事实 opponent_has_light_skill,无,补充对局事实或核对执行条件,rocom_skill_c353d25c51
+透镜实验,应对状态时被应对的技能变为透射,保留原路径,blocked,blocked,replace_responded_skill_1_option_2_1: 缺少应对结果,replace_responded_skill_1_option_2_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_c353d25c51
+色散,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 opponent_is_hybrid,fact_value_1: 缺少已确认机制事实 opponent_is_hybrid,无,补充对局事实或核对执行条件,rocom_skill_350c39c6ad
+分光,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 team_distinct_elements,fact_value_1: 缺少已确认机制事实 team_distinct_elements,无,补充对局事实或核对执行条件,rocom_skill_452c443424
+闪光弹,,retreat,no_observed_change,verified,,,无,通过双向重放与作废，首回合禁止离场,rocom_skill_8d98af7451
+械斗,,保留原路径,blocked,blocked,conditional_modifier: 未接入执行映射,conditional_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_43df841cda
+齿轮扭矩,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_d55aa17291
+钢钻,,保留原路径,blocked,blocked,adjacent_power: 四槽位置不完整,adjacent_power: 四槽位置不完整,无,补充对局事实或核对执行条件,rocom_skill_080d3384fd
+钢铁洪流,,保留原路径,blocked,blocked,conditional_modifier: 未接入执行映射,conditional_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_6d15d31642
+杠杆置换,,保留原路径,blocked,blocked,swap_adjacent_slots: 技能结算后行动方是否存活尚未确认,swap_adjacent_slots: 技能结算后行动方是否存活尚未确认 / 该行动已有旧规则操作，禁止叠加执行候选分支,有,补充对局事实或核对执行条件,rocom_skill_3441677ffc
+轴承支撑,,保留原路径,blocked,blocked,lifecycle_value_1: 未接入执行映射 / lifecycle_value_3: 未接入执行映射 / lifecycle_value_2: 未接入执行映射,lifecycle_value_1: 未接入执行映射 / lifecycle_value_3: 未接入执行映射 / lifecycle_value_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_3a52a09192
+联动装置,,保留原路径,blocked,blocked,adjacent_growth_1: 四槽位置不完整,adjacent_growth_1: 四槽位置不完整,无,补充对局事实或核对执行条件,rocom_skill_6bb722f6d0
+能量守恒,,保留原路径,blocked,blocked,adjacent_growth_1: 缺少应对结果,adjacent_growth_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_065d4b049f
+拆卸,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_25f55ef597
+离子震荡,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_680be05a6f
+传感器,,保留原路径,blocked,blocked,conditional_modifier: 未接入执行映射,conditional_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_23362670e4
+金属噪音,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_29d5cdc633
+磁暴,,保留原路径,blocked,blocked,conditional_modifier: 未接入执行映射,conditional_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_e0cfdb4ec2
+齿轮切开,,保留原路径,blocked,blocked,conditional_modifier: 未接入执行映射,conditional_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_f6a40ccc9b
+主轴,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_45ebccbcba
+啮合传递,,support,matched,verified,,,有,通过双向重放与作废,rocom_skill_b66a7c0532
+六自由度,,保留原路径,blocked,blocked,adjacent_power: 四槽位置不完整,adjacent_power: 四槽位置不完整,无,补充对局事实或核对执行条件,rocom_skill_d04ecc8c89
+蒸汽进行曲,自己获得速度+60,choice,matched,verified,,,有,通过双向重放与作废,rocom_skill_d657df99c9
+蒸汽进行曲,物攻+90%,choice,matched,verified,,,有,通过双向重放与作废,rocom_skill_d657df99c9
+轮班,本技能位于1号位时威力+65,保留原路径,blocked,blocked,lifecycle_value_1: 未接入执行映射 / conditional_modifier_option_1_1: 未接入执行映射,lifecycle_value_1: 未接入执行映射 / conditional_modifier_option_1_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_6f8bf37188
+轮班,本回合额外传动1,保留原路径,blocked,blocked,lifecycle_value_1: 未接入执行映射 / lifecycle_value_1_option_2_1: 未接入执行映射,lifecycle_value_1: 未接入执行映射 / lifecycle_value_1_option_2_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_6f8bf37188
+锁芯,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_793f6471cb
+铁蒺藜,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_d1b6d43bb0
+减压阀,,保留原路径,blocked,blocked,lifecycle_value_1: 未接入执行映射 / lifecycle_value_3: 未接入执行映射 / lifecycle_value_2: 未接入执行映射,lifecycle_value_1: 未接入执行映射 / lifecycle_value_3: 未接入执行映射 / lifecycle_value_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_c39c295685
+排气,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少已确认机制事实 resisted_attacks_since_reset / lifecycle_value_2: 未接入执行映射,lifecycle_value_1: 缺少已确认机制事实 resisted_attacks_since_reset / lifecycle_value_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_d7d7296129
+相位移动,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少完整四槽位置 / lifecycle_value_2: 未接入执行映射,lifecycle_value_1: 缺少完整四槽位置 / lifecycle_value_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_dea373f39c
+微型斥候,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_b057391a90
+过山车,,保留原路径,blocked,blocked,skill_morph_1: 未接入执行映射 / 待确认：跨精灵技能移动的队伍顺序、末尾环绕、空槽与力竭参与范围待确认,skill_morph_1: 未接入执行映射 / 待确认：跨精灵技能移动的队伍顺序、末尾环绕、空槽与力竭参与范围待确认,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_eb19cfa844
+绞轮,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_633ac09194
+广播,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_8b24aab4d4
+拖拉机,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少完整四槽位置 / lifecycle_value_2: 未接入执行映射,lifecycle_value_1: 缺少完整四槽位置 / lifecycle_value_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_4ae6265245
+扬沙,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_bb6b0aab1d
+跺地,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_a79d9417d4
+地刺,,保留原路径,blocked,blocked,interrupt_action: 缺少应对结果,interrupt_action: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_1538dc34b5
+岩土暴击,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_824946a8c3
+石锁,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射,有,核对专用路径与执行映射，禁止直接叠加,rocom_skill_76271698cf
+裂石,,response,blocked,blocked,effect_physical_defense_down_layered: 缺少应对结果,effect_physical_defense_down_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_dd1a00cb13
+抛石,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_3743cefd25
+地震,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_00904b6827
+流沙,,保留原路径,blocked,blocked,add_layers_2: 缺少应对结果 / fact_value_1: 未接入执行映射,add_layers_2: 缺少应对结果 / fact_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_7faff01ae4
+泥浆铠甲,,保留原路径,blocked,blocked,group_change_3: 缺少应对结果,group_change_3: 缺少应对结果 / 该行动已有旧规则操作，禁止叠加执行候选分支,有,补充对局事实或核对执行条件,rocom_skill_ba9028c163
+沙涌,,weather,matched,verified,,,有,通过双向重放与作废,rocom_skill_3a6899ce4b
+刺盾,,guard,blocked,blocked,effect_physical_attack_down_layered: 缺少应对结果,effect_physical_attack_down_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_302c02269c
+硬化,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 last_used_attack,fact_value_1: 缺少已确认机制事实 last_used_attack,无,补充对局事实或核对执行条件,rocom_skill_6b804a4f64
+壁垒,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_96e4f63e68
+遁地,,retreat,no_observed_change,verified,,,无,通过双向重放与作废，首回合禁止离场,rocom_skill_8c41eeb18e
+泥浆,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_a5bce0cf9f
+泥巴喷射,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_4d514ba939
+落石,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_8f01ef7e71
+热砂,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_f4b04f40cf
+陨石,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_cfdb3755b3
+鸣沙陷阱,,保留原路径,blocked,blocked,待确认：物防比敌方越高，本次技能威力越高。,待确认：物防比敌方越高，本次技能威力越高。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_a63288edde
+地陷,,attack_response,blocked,blocked,current_attack: 缺少应对结果 / add_layers_1: 缺少应对结果,current_attack: 缺少应对结果 / add_layers_1: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,有,通过双向重放与作废，应对真、假分别验证,rocom_skill_e0564bd070
+岩脉崩毁,,保留原路径,blocked,blocked,current_cost: 未接入执行映射,current_cost: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_d48244ce8c
+震击,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_049bf03459
+石肤术,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_1524f2ebba
+钧势,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_5654322ebb
+蓄势待发,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_2e37d05cfb
+淤泥表皮,,guard,blocked,blocked,effect_hit_count_down_layered: 缺少应对结果,effect_hit_count_down_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_3ccca49e37
+不动如山,,guard,blocked,blocked,effect_physical_attack_up_layered: 缺少应对结果,effect_physical_attack_up_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_dc4f554db0
+扬尘,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_adf36cdc8b
+沙石阵,且额外获得物防+90%,choice,matched,verified,,,有,通过双向重放与作废,rocom_skill_cc88c528e0
+沙石阵,魔防+90%,choice,matched,verified,,,有,通过双向重放与作废,rocom_skill_cc88c528e0
+砂石冲撞,,switch_reaction,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_8392758730
+碎银,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_2cea03fb08
+矿物置换,,保留原路径,blocked,blocked,fact_value_2: 未接入执行映射,fact_value_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_0104ff5aef
+风吹雪,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_086d45079b
+暴风雪,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_7baf2eecde
+冰晶坠,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_5c67891d7c
+冰雹,,response,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_5d97316c31
+极寒领域,,保留原路径,blocked,blocked,scale_layers_2: 缺少应对结果,scale_layers_2: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_379e2e198e
+冰冻光线,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_e10c4ddd42
+霜降,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_1b652f8b58
+瞬间零度,,保留原路径,blocked,blocked,timed_cost_1: 应对结果未知，无法确定技能加费范围,timed_cost_1: 应对结果未知，无法确定技能加费范围,无,补充对局事实或核对执行条件,rocom_skill_b1a2ddd39b
+雾气环绕,,保留原路径,blocked,blocked,formation_modifier: 缺少对方四槽费用,formation_modifier: 缺少对方四槽费用,无,补充对局事实或核对执行条件,rocom_skill_b04b9c3ed4
+霜天,,保留原路径,blocked,blocked,lifecycle_value_2: 缺少已确认机制事实 opponent_freeze_after_gain,lifecycle_value_2: 缺少已确认机制事实 opponent_freeze_after_gain / 该行动已有旧规则操作，禁止叠加执行候选分支,有,补充对局事实或核对执行条件,rocom_skill_26ba762705
+冰天雪地,,保留原路径,blocked,blocked,responded_skill_cost_1: 缺少应对结果,responded_skill_cost_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_78678b4416
+冰墙,,guard,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_2b7125c863
+冰锥,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_e146d4cdab
+冷风,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_c7913690b2
+冰爪,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_491f21292e
+打雪仗,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_eb496aef23
+滚雪球,,attack_response,blocked,blocked,current_attack: 缺少应对结果 / add_layers_1: 缺少应对结果,current_attack: 缺少应对结果 / add_layers_1: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,有,通过双向重放与作废，应对真、假分别验证,rocom_skill_9453a553bd
+丢冰块,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_65a693e694
+寒风吹,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_f8a56d9a59
+雪球,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_a21ea21300
+碎冰冰,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_7e5d8bf2b5
+冰捆缚,,legacy_multihit_compat,no_operation,planned,,,有,只读兼容层按实际释放段数执行，保留原库与历史事件,rocom_skill_b1031554ca
+速冻,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_3b4252d78d
+冰蛋壳,,guard,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_5e5472cc1f
+雪替身,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_340e3db2d6
+冰锋横扫,,保留原路径,blocked,blocked,formation_modifier: 缺少对方四槽费用,formation_modifier: 缺少对方四槽费用,无,补充对局事实或核对执行条件,rocom_skill_01fc58cd11
+冬至,,weather,matched,verified,,,有,通过双向重放与作废,rocom_skill_7d12251b52
+霜冻,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_efcce3da9d
+冰点,,ailment,blocked,blocked,response_layers: 缺少应对结果，无法确定层数,response_layers: 缺少应对结果，无法确定层数 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_3f6782a767
+冷凝,,ailment,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_0f0429d168
+寒潮,,保留原路径,blocked,blocked,add_layers_2: 缺少应对结果 / skill_morph_3: 原生巧变的确切技能范围尚未确认，不由追加特性覆盖 / 待确认：冻结相关技能的确切巧变范围待确认,add_layers_2: 缺少应对结果 / skill_morph_3: 原生巧变的确切技能范围尚未确认，不由追加特性覆盖 / 该行动已有旧规则操作，禁止叠加执行候选分支 / 待确认：冻结相关技能的确切巧变范围待确认,有,封存版留有待办，先核对后续实现及实测结论,rocom_skill_a5c7f5af8d
+冰裂,敌方获得物防-30%,choice,matched,verified,,,有,通过双向重放与作废,rocom_skill_2422bbab87
+冰裂,敌方获得速度-20,choice,matched,verified,,,有,通过双向重放与作废,rocom_skill_2422bbab87
+雪原狩猎,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_38e8de53e5
+打喷嚏,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_9b4f5c48ec
+严霜,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_2b1ea62762
+热桥,,guard,blocked,blocked,effect_magic_defense_down_layered: 缺少应对结果,effect_magic_defense_down_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_5f081c48f3
+冷冻,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 self_freeze_applications,fact_value_1: 缺少已确认机制事实 self_freeze_applications,无,补充对局事实或核对执行条件,rocom_skill_7a0b8089c0
+龙吼,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_713feb9cf0
+吹炎,,蓄力,matched,verified,,,有,沿用蓄力专用路径,rocom_skill_bb09e925b9
+怨力打击,,charge,matched,verified,,,有,通过双向重放与作废,rocom_skill_3bae94cda3
+升龙咆哮,,charge,matched,verified,,,有,通过双向重放与作废,rocom_skill_fdc198bbf0
+龙之利爪,,蓄力,matched,verified,,,有,沿用蓄力专用路径,rocom_skill_d410829b0e
+龙吟,,charge,matched,verified,,,有,通过双向重放与作废,rocom_skill_40d43aea49
+架势,,support,matched,verified,,,有,通过双向重放与作废,rocom_skill_7561d7be53
+龙爪,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_97bd918a14
+龙息环爆,,response,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_550d14c511
+角击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_f700f621d9
+龙炮,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_3eb35813de
+隼鳞,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_0e0f56d77f
+龙威,,support,matched,verified,,,有,通过双向重放与作废,rocom_skill_a1748f4231
+龙血,,charge,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_d2d34ac91f
+绵里藏针,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 previous_attack,fact_value_1: 缺少已确认机制事实 previous_attack,无,补充对局事实或核对执行条件,rocom_skill_7ffbbd5892
+龙守望,本次能耗-1,保留原路径,blocked,blocked,conditional_modifier: 未接入执行映射,conditional_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_e82c5a1795
+龙守望,应对防御时打断，敌方下回合获得眩晕,保留原路径,blocked,blocked,interrupt_action: 缺少应对结果 / choice_stun: 缺少应对结果,interrupt_action: 缺少应对结果 / choice_stun: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_e82c5a1795
+守护咒,,保留原路径,blocked,blocked,skill_morph_1: 未接入执行映射,skill_morph_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_c4a4338f5d
+深红龙击,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_b15a6b9bc0
+咒火,,charge,matched,verified,,,有,通过双向重放与作废,rocom_skill_f948e21546
+荒芜之噬,,保留原路径,blocked,blocked,fact_value_1: 本次技能是否击败敌方尚未确认,fact_value_1: 本次技能是否击败敌方尚未确认,无,补充对局事实或核对执行条件,rocom_skill_fb574cebbf
+画龙点睛,,charge,matched,verified,,,有,通过双向重放与作废,rocom_skill_184e0d7124
+龙之爪牙,,charge,matched,verified,,,有,通过双向重放与作废,rocom_skill_c361851966
+圣龙狂斩,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_008aab1ae7
+导电撞击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_952fbbfaef
+电弧,,迸发,verified,verified,,,无,沿用迸发与继承记录,rocom_skill_f71b70d299
+触电,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_c3c2a70574
+超导,,迸发,verified,verified,,,无,沿用迸发与继承记录,rocom_skill_a76fbe4eb9
+引雷,,迸发,verified,verified,,,无,沿用迸发与继承记录,rocom_skill_f5493834b3
+闪击折返,,retreat,no_observed_change,verified,,,无,通过双向重放与作废，首回合禁止离场,rocom_skill_1f16ee8b89
+落雷,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_dbd1198885
+雷暴,,迸发,verified,verified,,,无,沿用迸发与继承记录,rocom_skill_a6bfdb6f16
+麻痹,,保留原路径,blocked,blocked,add_layers_2: 缺少应对结果 / fact_value_1: 未接入执行映射,add_layers_2: 缺少应对结果 / fact_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_9c8d0165ca
+增程电池,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_3dfd2073bf
+加大功率,,保留原路径,blocked,blocked,team_resource: 未接入执行映射,team_resource: 未接入执行映射 / 该行动已有旧规则操作，禁止叠加执行候选分支,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_1c03db7999
+集中,,保留原路径,blocked,blocked,schedule_return: 缺少应对结果,schedule_return: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_7d4ffdcd52
+电流,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_f1a6f056e7
+球状闪电,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_7e1fd546c2
+磁干扰,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_42570c3270
+离子火花,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_6bbfb2323b
+交叉闪电,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_08dca56d1d
+超导加速,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_b34080e1a6
+双联脉冲,,迸发,verified,verified,,,无,沿用迸发与继承记录,rocom_skill_3e32bcd8c1
+过载回路,,保留原路径,blocked,blocked,schedule_return: 未接入执行映射,schedule_return: 未接入执行映射,无,专用返场已验证，下回合多用一次并逐次扣费,rocom_skill_bd84f8e483
+远程访问,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_aec465deb7
+感电,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少已确认机制事实 own_exit_count,lifecycle_value_1: 缺少已确认机制事实 own_exit_count,无,补充对局事实或核对执行条件,rocom_skill_d91d1ab7bb
+强制重启,,保留原路径,blocked,blocked,schedule_return: 缺少应对结果,schedule_return: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_cae00a80bb
+电离爆破,,legacy_multihit_compat,no_operation,planned,,,有,只读兼容层按实际释放段数执行，保留原库与历史事件,rocom_skill_b4c8cd2b16
+电磁偏转,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_effcad40dc
+惊雷,,weather,matched,verified,,,有,通过双向重放与作废,rocom_skill_61a6d73243
+通电,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_b30e3f20f3
+踏雷,,保留原路径,blocked,blocked,schedule_return: 踏雷应对结果未确认,schedule_return: 踏雷应对结果未确认,无,补充对局事实或核对执行条件,rocom_skill_4eb7e9133d
+过充电,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_b01c9824ee
+重启,,保留原路径,blocked,blocked,schedule_return: 未接入执行映射,schedule_return: 未接入执行映射,无,专用返场已验证，连续两回合独立返场,rocom_skill_385c272e35
+毒针,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_c2d740f376
+腐蚀酸液,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_4bba99bf89
+连续毒针,,legacy_multihit_compat,no_operation,planned,,,有,只读兼容层按实际释放段数执行，保留原库与历史事件,rocom_skill_7758d694bf
+毒囊,,ailment,blocked,blocked,response_layers: 缺少应对结果，无法确定层数,response_layers: 缺少应对结果，无法确定层数 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_39c352410b
+毒液渗透,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射 / 该行动已有旧规则操作，禁止叠加执行候选分支,有,核对专用路径与执行映射，禁止直接叠加,rocom_skill_fd4cffe72b
+感染病,,保留原路径,blocked,blocked,待确认：若击败敌方则将中毒转化为中毒印记。,待确认：若击败敌方则将中毒转化为中毒印记。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_e69b6a7527
+毒孢子,,ailment,matched,verified,,,有,通过双向重放与作废,rocom_skill_313bf77e5a
+毒雾,,cleanse,blocked,verified,group_change: 未接入执行映射,,无,通过双向重放与作废,rocom_skill_a6e7c7eb74
+剧毒,,ailment,blocked,blocked,response_layers: 缺少应对结果，无法确定层数,response_layers: 缺少应对结果，无法确定层数 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_92a837c35d
+以毒攻毒,,ailment,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_6899ed83ec
+落井下毒,,cleanse,blocked,verified,group_change: 未接入执行映射,,无,通过双向重放与作废,rocom_skill_c53df4ea0c
+毒泡泡,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_249bd9eb61
+溃烂触碰,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_892cbce421
+毒沼,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_630db2d522
+瘴气喷射,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_3030c168eb
+鸩毒,,保留原路径,blocked,blocked,fact_value_1: 应对结果未确认，不能选择替换数值,fact_value_1: 应对结果未确认，不能选择替换数值,无,补充对局事实或核对执行条件,rocom_skill_8c05340fde
+腐化,,ailment,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_5eb5133fd3
+疫病吐息,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_3ac8382d8c
+不可接触,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_910fb31af5
+毒誓,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_fa2af22163
+溶解,,保留原路径,blocked,blocked,group_change_1: 缺少应对结果,group_change_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_854e15b905
+过敏原,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_e7431641bc
+重金属粉尘,,保留原路径,blocked,blocked,fact_value_1: 应对结果未确认，不能选择替换数值,fact_value_1: 应对结果未确认，不能选择替换数值,无,补充对局事实或核对执行条件,rocom_skill_859cb8577a
+毒肽,,保留原路径,blocked,blocked,skill_morph_1: 未接入执行映射,skill_morph_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_f27004754a
+投毒,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 self_poison_applications,fact_value_1: 缺少已确认机制事实 self_poison_applications,无,补充对局事实或核对执行条件,rocom_skill_2367b245c1
+啃咬,,保留原路径,blocked,blocked,dedication_skill_growth: 奉献层数快照未知，无法判断本技能是否受影响,dedication_skill_growth: 奉献层数快照未知，无法判断本技能是否受影响,无,补充对局事实或核对执行条件,rocom_skill_6441fb6813
+飞断,,dedication,matched,verified,,,有,通过双向重放与作废,rocom_skill_e8bed53246
+虫群过境,,dedication,matched,verified,,,有,通过双向重放与作废,rocom_skill_01890fc45e
+虫群,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_1fb5537e2f
+虫网,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_819a65279c
+虫击,,保留原路径,blocked,blocked,current_attack_1: 缺少应对结果 / fact_value_2: 缺少应对结果,current_attack_1: 缺少应对结果 / fact_value_2: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_bf025cb94b
+虫鸣,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 team_bug_song_slots,fact_value_1: 缺少已确认机制事实 team_bug_song_slots,无,补充对局事实或核对执行条件,rocom_skill_1377598619
+捆缚,,dedication,matched,verified,,,有,通过双向重放与作废,rocom_skill_a70a3f5ddc
+假寐,,dedication,matched,verified,,,有,通过双向重放与作废,rocom_skill_b09e6a23f6
+虫茧,,dedication,matched,verified,,,有,通过双向重放与作废,rocom_skill_46c0406983
+虫群智慧,,保留原路径,blocked,blocked,random_dedication: 未接入执行映射,random_dedication: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_fb095c13c8
+贮藏,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 zero_cost_slots,fact_value_1: 缺少已确认机制事实 zero_cost_slots,有,补充对局事实或核对执行条件,rocom_skill_f4f84680a4
+掩护,,保留原路径,blocked,blocked,待确认：减伤70%，紧急脱离，应对攻击：下个入场精灵获得减伤。,待确认：减伤70%，紧急脱离，应对攻击：下个入场精灵获得减伤。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_dcf8863d78
+蛰针,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_ed3c906dad
+虫刺,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_60362fa40a
+噬心,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_0ec2641d6c
+尾后针,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_7cfa70f364
+虫蛊,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_ca04cf0b94
+翅刃,,保留原路径,blocked,blocked,group_change: 缺少应对结果,group_change: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_19af45fdd5
+网缚,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_9d8813c21c
+食腐,,保留原路径,blocked,blocked,mark_healing: 缺少实际驱散印记层数 / dispel_all: 未接入执行映射,mark_healing: 缺少实际驱散印记层数 / dispel_all: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_c7b623aed7
+虫结阵,,保留原路径,blocked,blocked,random_dedication: 缺少应对结果,random_dedication: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_95b8e619a5
+振翅,己方队伍获得1次奉献：连击+1,dedication,matched,verified,,,有,通过双向重放与作废,rocom_skill_3aa6912bf7
+振翅,威力+20,dedication,matched,verified,,,有,通过双向重放与作废,rocom_skill_3aa6912bf7
+拟寄生,,保留原路径,blocked,blocked,group_change: 未接入执行映射,group_change: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_8800219a2b
+草虫冲击,,保留原路径,blocked,blocked,fact_value_1: 敌方本回合换宠未确认 / fact_value_2: 敌方本回合换宠未确认,fact_value_1: 敌方本回合换宠未确认 / fact_value_2: 敌方本回合换宠未确认,无,补充对局事实或核对执行条件,rocom_skill_491a6bd40d
+信息素,,保留原路径,blocked,blocked,random_dedication: 未接入执行映射,random_dedication: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_62497a65c9
+迁飞扩散,,保留原路径,blocked,blocked,random_dedication: 敌方本回合换宠未确认,random_dedication: 敌方本回合换宠未确认,无,补充对局事实或核对执行条件,rocom_skill_4ab02dc9cd
+夏蛰,,保留原路径,blocked,blocked,response_dedication: 缺少应对结果,response_dedication: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_cb1bf498be
+寸拳,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_7cf5850139
+崩拳,,response,blocked,blocked,effect_physical_attack_up_layered: 缺少应对结果,effect_physical_attack_up_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_1910480a20
+散手,,保留原路径,blocked,blocked,response: 缺少应对结果,response: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_8a1f8a4f58
+无影脚,,attack_response,blocked,blocked,response: 缺少应对结果,response: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_de11d511df
+斩断,,保留原路径,blocked,blocked,interrupt_action: 缺少应对结果,interrupt_action: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_5e6abf2159
+反击拳,,保留原路径,blocked,blocked,conditional_modifier: 实际攻击先后未知,conditional_modifier: 实际攻击先后未知,无,补充对局事实或核对执行条件,rocom_skill_64a5cb63a8
+技巧打击,,attack_response,blocked,blocked,response: 缺少应对结果,response: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_109d575add
+截拳,,保留原路径,blocked,blocked,interrupt_action: 缺少应对结果 / refund_interrupted_energy: 缺少应对结果,interrupt_action: 缺少应对结果 / refund_interrupted_energy: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_d760d29c0c
+化劲,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_2688a451ce
+破绽,,response,blocked,blocked,add_layers_1: 缺少应对结果,add_layers_1: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,有,通过双向重放与作废，应对真、假分别验证,rocom_skill_e2846c1287
+破防,,保留原路径,blocked,blocked,opponent_cooldown_2: 缺少应对结果,opponent_cooldown_2: 缺少应对结果 / 该行动已有旧规则操作，禁止叠加执行候选分支,有,补充对局事实或核对执行条件,rocom_skill_74145ec890
+气沉丹田,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少已确认机制事实 response_count_since_skill_use / lifecycle_value_4: 未接入执行映射,lifecycle_value_1: 缺少已确认机制事实 response_count_since_skill_use / lifecycle_value_4: 未接入执行映射 / 该行动已有旧规则操作，禁止叠加执行候选分支,有,核对专用路径与执行映射，禁止直接叠加,rocom_skill_b8260ebed4
+硬门,,保留原路径,blocked,blocked,interrupt_action_1: 缺少应对结果 / lifecycle_value_2: 缺少应对结果,interrupt_action_1: 缺少应对结果 / lifecycle_value_2: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_a5f03a8809
+听桥,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少应对结果,lifecycle_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_2f1ac932d6
+气波,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_eae5ab49ea
+爆冲,,attack_response,blocked,blocked,response: 缺少应对结果,response: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_ecfc3a5b28
+缠丝劲,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_e5cf51e24d
+贯手,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_8b42b6157d
+影袭,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_5021c4f0e5
+一拳,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_f3fd90ff0b
+叠势,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_76479a6e99
+提气,,switch_reaction,matched,verified,,,有,通过双向重放与作废,rocom_skill_f1217099a9
+预备势,,response,blocked,blocked,add_layers_1: 缺少应对结果,add_layers_1: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,有,通过双向重放与作废，应对真、假分别验证,rocom_skill_11304dadfe
+防御反击,,guard,blocked,blocked,effect_skill_power_up_layered: 缺少应对结果,effect_skill_power_up_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_1feddb0540
+马步,若自己生命低于20%，回复60%生命,保留原路径,blocked,blocked,action_modifier: 未接入执行映射,action_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_da375b8694
+马步,若自己生命高于80%，获得物攻+150%,保留原路径,blocked,blocked,action_modifier: 未接入执行映射,action_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_da375b8694
+驱赶,本次技能威力+20,attack_choice,blocked,verified,current_attack_option_1_1: 未接入执行映射,,无,通过双向重放与作废,rocom_skill_9d96f62197
+驱赶,应对状态时本次技能威力+140,attack_choice,blocked,blocked,current_attack_option_2_1: 缺少应对结果,current_attack_option_2_1: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_9d96f62197
+回旋踢,,保留原路径,blocked,blocked,conditional_modifier: 敌方本回合换宠未确认,conditional_modifier: 敌方本回合换宠未确认,无,补充对局事实或核对执行条件,rocom_skill_ce56ba64f3
+啄击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_295540730f
+扇风,,保留原路径,blocked,blocked,action_modifier: 实际攻击先后未知,action_modifier: 实际攻击先后未知,无,补充对局事实或核对执行条件,rocom_skill_846bc7b044
+翼击,,保留原路径,blocked,blocked,action_modifier: 未接入执行映射,action_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_2ae21df728
+疾风刺,,保留原路径,blocked,blocked,conditional_modifier: 实际攻击先后未知,conditional_modifier: 实际攻击先后未知,无,补充对局事实或核对执行条件,rocom_skill_12e41bd785
+龙卷风,,保留原路径,blocked,blocked,action_modifier_1: 缺少应对结果 / action_modifier: 未接入执行映射,action_modifier_1: 缺少应对结果 / action_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_8ac869f066
+乘风,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_7df04c40fd
+风起,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_c88f13df58
+暴风眼,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射,有,核对专用路径与执行映射，禁止直接叠加,rocom_skill_b6ebf82dc0
+风墙,,保留原路径,blocked,blocked,action_modifier: 缺少应对结果 / action_modifier_1: 未接入执行映射,action_modifier: 缺少应对结果 / action_modifier_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_ab0d9f9efc
+疾风涡轮,,保留原路径,blocked,blocked,待确认：无法主动使用，在使用3次翼系技能后会自动使用此技能。,待确认：无法主动使用，在使用3次翼系技能后会自动使用此技能。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_cb7f7c0e2b
+鸣叫,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_bc0c16f90d
+鹰爪,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_7ca0b91302
+羽刃,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_ecd935f5f6
+风矢,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_5652797a19
+回旋风暴,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_c71bd2467a
+俯冲猛击,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_cba18bd4f2
+闪击,,保留原路径,blocked,blocked,待确认：速度比敌方越高，本次技能威力越高。,待确认：速度比敌方越高，本次技能威力越高。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_3488bbe17a
+飞羽,,保留原路径,blocked,blocked,action_modifier: 未接入执行映射 / group_change: 未接入执行映射,action_modifier: 未接入执行映射 / group_change: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_b311cd1631
+风隐,,保留原路径,blocked,blocked,action_modifier_1: 未接入执行映射 / fact_value_2: 未接入执行映射 / fact_value_3: 未接入执行映射,action_modifier_1: 未接入执行映射 / fact_value_2: 未接入执行映射 / fact_value_3: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_a56e08df6b
+羽化加速,,保留原路径,blocked,blocked,action_modifier: 未接入执行映射,action_modifier: 未接入执行映射 / 该行动已有旧规则操作，禁止叠加执行候选分支,有,核对专用路径与执行映射，禁止直接叠加,rocom_skill_efbdede3a1
+羽翼庇护,,guard,blocked,blocked,effect_hit_count_up_layered: 缺少应对结果,effect_hit_count_up_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_5541e469a0
+疾风连袭,,保留原路径,blocked,blocked,待确认：释放自己释放过的迅捷技能，其能耗之和的二分之一加至本技能能耗，每次使用后能耗+1。,待确认：释放自己释放过的迅捷技能，其能耗之和的二分之一加至本技能能耗，每次使用后能耗+1。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_5a566679ad
+远行,,保留原路径,blocked,blocked,lifecycle_value_1: 缺少已确认机制事实 own_first_action_count,lifecycle_value_1: 缺少已确认机制事实 own_first_action_count,无,补充对局事实或核对执行条件,rocom_skill_67c7b0e661
+试飞,每次使用后本技能威力永久+10,growth,matched,verified,,,有,通过双向重放与作废,rocom_skill_3d2d2cf787
+试飞,连击数永久+1,growth,blocked,verified,skill_growth_option_2_1: 未接入执行映射,,有,通过双向重放与作废,rocom_skill_3d2d2cf787
+超声波,本次能耗-1,保留原路径,blocked,blocked,conditional_modifier_option_1_2: 未接入执行映射 / lifecycle_value_option_1_1: 未接入执行映射,conditional_modifier_option_1_2: 未接入执行映射 / lifecycle_value_option_1_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_30cc844900
+超声波,应对防御时改为全技能威力永久+20,保留原路径,blocked,blocked,lifecycle_value_option_2_1: 应对结果未确认 / lifecycle_value_option_2_2: 缺少应对结果,lifecycle_value_option_2_1: 应对结果未确认 / lifecycle_value_option_2_2: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_30cc844900
+飞箭,,保留原路径,blocked,blocked,skill_morph_1: 未接入执行映射,skill_morph_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_5f60987959
+俯冲,,保留原路径,blocked,blocked,action_modifier: 未接入执行映射,action_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_3863def5c1
+月影交错,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_66dab8792c
+惊鸿一瞥,,保留原路径,blocked,blocked,action_modifier: 未接入执行映射,action_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_99034e0b48
+无风,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果 / fact_value_2: 缺少应对结果,fact_value_1: 缺少应对结果 / fact_value_2: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_1125798398
+飞吻,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_ac7e15c61e
+超级糖果,,保留原路径,blocked,blocked,staged_effect_power_2: 等待本次伤害前实际新增状态，零层也需明确确认 / staged_effect_power_1: 未接入执行映射,staged_effect_power_2: 等待本次伤害前实际新增状态，零层也需明确确认 / staged_effect_power_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_7c254ac990
+砂糖弹球,,保留原路径,blocked,blocked,待确认：双方体重差越大，本次技能威力越高。 / 待确认：动态威力待确认,待确认：双方体重差越大，本次技能威力越高。 / 待确认：动态威力待确认,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_7b27f700bc
+生日蛋糕,,cleanse,blocked,verified,dispel_all: 未接入执行映射 / group_change: 未接入执行映射,,无,通过双向重放与作废,rocom_skill_405ee53469
+示弱,,保留原路径,blocked,blocked,cute_growth: 需要本次实际新增萌化,cute_growth: 需要本次实际新增萌化,无,补充对局事实或核对执行条件,rocom_skill_d095b4dc3a
+赤子之心,,保留原路径,blocked,blocked,cute_growth: 需要本次实际新增萌化,cute_growth: 需要本次实际新增萌化,无,补充对局事实或核对执行条件,rocom_skill_0c6fdde30e
+反弹,,保留原路径,blocked,blocked,group_change: 未接入执行映射,group_change: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_8f6ac1d4a1
+甜心续航,,保留原路径,blocked,blocked,cute_recovery_3: 缺少本次实际萌化结果，不能提前治疗 / cute_recovery_4: 缺少本次实际萌化结果，不能提前治疗,cute_recovery_3: 缺少本次实际萌化结果，不能提前治疗 / cute_recovery_4: 缺少本次实际萌化结果，不能提前治疗,无,补充对局事实或核对执行条件,rocom_skill_637f76e751
+破罐破摔,,保留原路径,blocked,blocked,conditional_modifier: 自身减益层数未确认,conditional_modifier: 自身减益层数未确认,无,补充对局事实或核对执行条件,rocom_skill_07577eaf68
+鞭打,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_d92f039a4b
+魅惑,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_792fb1ccd2
+碰爪,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_c586536e0f
+撒娇,,保留原路径,blocked,blocked,cute_growth_2: 需要本次实际新增萌化,cute_growth_2: 需要本次实际新增萌化,无,补充对局事实或核对执行条件,rocom_skill_3300b90daa
+爆米花爆破,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_30dd7ae482
+击鼓传花,,保留原路径,blocked,blocked,group_change_1: 未接入执行映射,group_change_1: 未接入执行映射 / 该行动已有旧规则操作，禁止叠加执行候选分支,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_46a57bf1ff
+月光合奏,,保留原路径,blocked,blocked,fact_value_1: 缺少已确认机制事实 both_cute_layers,fact_value_1: 缺少已确认机制事实 both_cute_layers,无,补充对局事实或核对执行条件,rocom_skill_722221788b
+捧杀,,保留原路径,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_9d39f6c240
+拆礼物,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_1f607538b5
+委屈,,guard,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_92dd392d05
+可爱,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_e6c58a2c0e
+转圈圈,,保留原路径,blocked,blocked,add_layers: 敌方本回合换宠未确认,add_layers: 敌方本回合换宠未确认,无,补充对局事实或核对执行条件,rocom_skill_126279cb2d
+蹦跶,自己获得萌化,保留原路径,blocked,blocked,conditional_modifier: 自身减益层数未确认,conditional_modifier: 自身减益层数未确认,无,补充对局事实或核对执行条件,rocom_skill_4410ed1e53
+蹦跶,解除萌化,保留原路径,blocked,blocked,conditional_modifier: 自身减益层数未确认 / fact_value_1_option_2_1: 未接入执行映射,conditional_modifier: 自身减益层数未确认 / fact_value_1_option_2_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_4410ed1e53
+加油,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_1a736f5321
+耍赖,,保留原路径,blocked,blocked,lifecycle_value_2: 缺少已确认机制事实 debuff_layers / lifecycle_value_1: 未接入执行映射,lifecycle_value_2: 缺少已确认机制事实 debuff_layers / lifecycle_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_c8c127be3a
+做好事,,保留原路径,blocked,blocked,random_stat_allocation_1: 缺少已确认机制事实 choice_uses_since_skill_use,random_stat_allocation_1: 缺少已确认机制事实 choice_uses_since_skill_use,无,补充对局事实或核对执行条件,rocom_skill_a413118c56
+筑梦,,weather,matched,verified,,,有,通过双向重放与作废,rocom_skill_fddf7e7336
+恋恋不舍,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_0aca8a48ec
+鬼火,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_87e8ffb81d
+惊吓盒子,,保留原路径,blocked,blocked,energy_loss: 缺少应对结果,energy_loss: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_5ffa8d366e
+背袭,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_dddc6c0e01
+坟场搏击,,保留原路径,blocked,blocked,formation_modifier: 未接入执行映射,formation_modifier: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_30a01d592c
+恶作剧,,保留原路径,blocked,blocked,energy_loss: 应对结果未知，不能确定扣能,energy_loss: 应对结果未知，不能确定扣能,有,补充对局事实或核对执行条件,rocom_skill_2bdd09e467
+降灵,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_d851e3d855
+报复,,保留原路径,blocked,blocked,energy_loss: 缺少应对结果,energy_loss: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_56f5a7e806
+恐吓,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_fb6f1daf27
+幽灵爆发,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_2ddec15921
+诡刺,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_a47c4ce64b
+幻象,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_b7a9f69980
+午夜噪音,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_4786f3c0a4
+灵媒,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_ef43f5947a
+灵光,,保留原路径,blocked,blocked,conditional_modifier: 敌方本回合换宠未确认,conditional_modifier: 敌方本回合换宠未确认,无,补充对局事实或核对执行条件,rocom_skill_66121b8ac6
+嘲弄,,switch_reaction,matched,verified,,,有,通过双向重放与作废,rocom_skill_8f1cc84ca8
+勾魂,,condition,matched,verified,,,有,通过双向重放与作废,rocom_skill_541d3b8655
+虚化,,guard,blocked,blocked,effect_magic_defense_up_layered: 缺少应对结果,effect_magic_defense_up_layered: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_74f8226d41
+魔镜,,basic,matched,verified,,,有,通过双向重放与作废,rocom_skill_00be4d8ec9
+撞鬼,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_56967522c2
+入梦,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射 / fact_value_2: 未接入执行映射,fact_value_1: 未接入执行映射 / fact_value_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_ad079fc13e
+吃独食,,保留原路径,blocked,blocked,random_stat_allocation_1: 缺少已确认机制事实 choice_uses_since_skill_use,random_stat_allocation_1: 缺少已确认机制事实 choice_uses_since_skill_use,无,补充对局事实或核对执行条件,rocom_skill_38f28fd824
+小型打劫,,保留原路径,blocked,blocked,team_resource: 未接入执行映射,team_resource: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_98328076a5
+回收,,switch_reaction,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_6eda6254dd
+掠影,,history,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_efb92cef65
+离魂术,,condition,matched,verified,,,有,通过双向重放与作废,rocom_skill_3948d544aa
+冥暗诅咒,,保留原路径,blocked,blocked,fact_value_2: 应对结果未确认,fact_value_2: 应对结果未确认,无,补充对局事实或核对执行条件,rocom_skill_f2ef7cf709
+灵扰,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_ec73d0f0f4
+地缚灵,,switch_reaction,matched,verified,,,有,通过双向重放与作废,rocom_skill_38f50f23d5
+魔爪,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_618204099d
+恶能量,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_500182b2b9
+蝙蝠,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_3450842334
+撕裂,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_0a80a81c87
+撕咬,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_553350dfb1
+暗突袭,,保留原路径,blocked,blocked,current_attack: 缺少应对结果,current_attack: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_3dc535afc0
+极限撕裂,,condition,matched,verified,,,有,通过双向重放与作废,rocom_skill_b5aa6d2dbe
+灾厄,,保留原路径,blocked,blocked,attack_target_1: 应对结果未知，无法确定实际受击对象 / current_attack_2: 缺少应对结果,attack_target_1: 应对结果未知，无法确定实际受击对象 / current_attack_2: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_bec92fe1f8
+彼岸之手,,保留原路径,blocked,blocked,nonlethal_payment_2: 未接入执行映射,nonlethal_payment_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_c06d754a7e
+贪婪,,保留原路径,blocked,blocked,fact_value_1: 未接入执行映射,fact_value_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_b6bd984a1f
+力量吞噬,,attributes,matched,verified,,,有,通过双向重放与作废,rocom_skill_7cbf736319
+欺诈契约,,保留原路径,blocked,blocked,group_change: 未接入执行映射,group_change: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_9c1cb7befc
+恶意逃离,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果 / 该行动已有旧规则操作，禁止叠加执行候选分支,无,补充对局事实或核对执行条件,rocom_skill_3e8f023716
+隐藏条款,,保留原路径,blocked,blocked,exchange_loadouts_1: 技能交换需要明确的实际回合和完整已确认己方四槽,exchange_loadouts_1: 技能交换需要明确的实际回合和完整已确认己方四槽,无,补充对局事实或核对执行条件,rocom_skill_7b7428d6eb
+等价交换,,保留原路径,blocked,blocked,fact_value_1: 缺少应对结果,fact_value_1: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_43b4ab6c2b
+恶念交换,,保留原路径,blocked,blocked,lifecycle_value_1: 未接入执行映射,lifecycle_value_1: 未接入执行映射,有,核对专用路径与执行映射，禁止直接叠加,rocom_skill_b54094864b
+迫害,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_16056e9e4c
+掠夺,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_97e0d33bfb
+黑手,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_be0cef8cbc
+诋毁,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_f8fdd21d80
+栽赃,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_230ae823b1
+跌落,,保留原路径,blocked,blocked,fact_value_1: 应对结果未确认，不能选择替换数值,fact_value_1: 应对结果未确认，不能选择替换数值,无,补充对局事实或核对执行条件,rocom_skill_269349e953
+骗局,,保留原路径,blocked,blocked,health_energy_payment_1: 未接入执行映射,health_energy_payment_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_bcd8cce09f
+牵连,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_b7e324f3b2
+暗箱操作,,保留原路径,blocked,blocked,fact_value_1: 应对结果未确认 / fact_value_2: 缺少应对结果 / fact_value_3: 应对结果未确认 / fact_value_4: 缺少应对结果,fact_value_1: 应对结果未确认 / fact_value_2: 缺少应对结果 / fact_value_3: 应对结果未确认 / fact_value_4: 缺少应对结果,无,补充对局事实或核对执行条件,rocom_skill_40d1fb8baa
+虚假破产,,保留原路径,blocked,blocked,health_energy_payment_1: 未接入执行映射,health_energy_payment_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_957ef6cddb
+趁火打劫,,保留原路径,blocked,blocked,skill_growth: 本次技能是否击败敌方尚未确认,skill_growth: 本次技能是否击败敌方尚未确认,无,补充对局事实或核对执行条件,rocom_skill_2c8386bf5b
+伪造账单,,保留原路径,blocked,blocked,lifecycle_value_1: 未接入执行映射 / heal_inversion_2: 未接入执行映射,lifecycle_value_1: 未接入执行映射 / heal_inversion_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_e6344d143f
+限时特惠,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_a5597b201b
+纺纱,,保留原路径,blocked,blocked,待确认：敌方获得1层暗涌印记。,待确认：敌方获得1层暗涌印记。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_f57732b1ee
+血契,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_d864452b76
+困兽,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_bf3039c0e6
+下注,本次技能威力+40，使用后自己生命-10%,保留原路径,blocked,blocked,lifecycle_value_1_option_1_1: 未接入执行映射 / lifecycle_value_2_option_1_2: 未接入执行映射,lifecycle_value_1_option_1_1: 未接入执行映射 / lifecycle_value_2_option_1_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_a972515400
+下注,自己生命低于50%时本次技能威力+100,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_a972515400
+杂耍,,保留原路径,blocked,blocked,skill_morph_1: 原生巧变的确切技能范围尚未确认，不由追加特性覆盖 / 待确认：吸血相关技能的确切巧变范围待确认,skill_morph_1: 原生巧变的确切技能范围尚未确认，不由追加特性覆盖 / 待确认：吸血相关技能的确切巧变范围待确认,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_727e9b6798
+假冒,,保留原路径,blocked,blocked,lifecycle_value_1: 未接入执行映射 / skill_morph_2: 未接入执行映射,lifecycle_value_1: 未接入执行映射 / skill_morph_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_e311866de9
+掉包,,保留原路径,blocked,blocked,group_change: 未接入执行映射,group_change: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_13cc6f8d9f
+暴打,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_3c8347edcd
+念力膨胀,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_6441f9a592
+空间压迫,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_922471c2f8
+坍缩,,保留原路径,blocked,blocked,add_layers: 本次技能是否击败敌方尚未确认,add_layers: 本次技能是否击败敌方尚未确认,无,补充对局事实或核对执行条件,rocom_skill_8a699d734e
+四维降解,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_1a12dec00a
+偷师,,recovery,matched,verified,,,有,通过双向重放与作废,rocom_skill_ca6386c7cf
+多维击打,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_422d86e913
+错乱,,response,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_4fcf8d265e
+超维投射,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_fa84fcf93f
+星轨裂变,,marks,matched,verified,,,有,通过双向重放与作废,rocom_skill_6092de3898
+星链,,legacy_multihit_compat,no_operation,planned,,,有,只读兼容层按实际释放段数执行，保留原库与历史事件,rocom_skill_0b5524a6dc
+超新星馈赠,,保留原路径,blocked,blocked,history_layers_1: 原精灵原技能使用历史不完整,history_layers_1: 原精灵原技能使用历史不完整,有,补充对局事实或核对执行条件,rocom_skill_4935446a57
+心灵洞悉,,condition,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_0cda341c3e
+二律背反,,保留原路径,blocked,blocked,scale_layers: 缺少应对结果,scale_layers: 缺少应对结果 / 该行动已有旧规则操作，禁止叠加执行候选分支,有,补充对局事实或核对执行条件,rocom_skill_363cccefa9
+粒子对撞,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_9577b541d2
+星云漩涡,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_e502755040
+双星,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_bc933b4582
+针状物,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_eccd16f574
+大爆炸,,保留原路径,no_operation,planned,,,无,无附加分支，保留基础结算,rocom_skill_077fb6f60f
+冥想,,guard,blocked,blocked,add_layers: 缺少应对结果,add_layers: 缺少应对结果 / 正式规则组已接管，完成事实或操作与候选不符,无,通过双向重放与作废，应对真、假分别验证,rocom_skill_9f834af629
+许愿池,,保留原路径,blocked,blocked,group_change: 未接入执行映射 / group_change_1: 未接入执行映射,group_change: 未接入执行映射 / group_change_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_23563191f8
+星痕,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_5749e54519
+叠加态,,保留原路径,blocked,blocked,random_stat_allocation_1: 未接入执行映射 / skill_morph_2: 未接入执行映射,random_stat_allocation_1: 未接入执行映射 / skill_morph_2: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_5111b4f31e
+天体吸积,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_182c213c2b
+薄纱环,敌方随机获得1种负面印记,保留原路径,blocked,blocked,unresolved_choice: 选择项1：敌方随机获得1种负面印记。 / 待确认：选择项1：敌方随机获得1种负面印记。,unresolved_choice: 选择项1：敌方随机获得1种负面印记。 / 待确认：选择项1：敌方随机获得1种负面印记。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_cf1867851a
+薄纱环,自己随机获得1种正面印记,保留原路径,blocked,blocked,unresolved_choice: 选择项2：自己随机获得1种正面印记。 / 待确认：选择项2：自己随机获得1种正面印记。,unresolved_choice: 选择项2：自己随机获得1种正面印记。 / 待确认：选择项2：自己随机获得1种正面印记。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_cf1867851a
+重组,,保留原路径,blocked,blocked,待确认：下一次攻击时，额外造成100%幻系伤害，应对防御：改为额外造成300%幻系伤害。,待确认：下一次攻击时，额外造成100%幻系伤害，应对防御：改为额外造成300%幻系伤害。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_4d494ac07d
+月蚀,,保留原路径,no_operation,planned,,,无,样本无额外操作，核对其他时点和条件,rocom_skill_9bbd1883b8
+仰望夜空,,basic,matched,verified,,,有,通过双向重放与作废,rocom_skill_14f0fc382c
+观测者效应,,保留原路径,blocked,blocked,待确认：自己脱离，更换入场的精灵以月陨星状态登场。,待确认：自己脱离，更换入场的精灵以月陨星状态登场。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_ae2ea54604
+量子涨落,,condition,matched,verified,,,有,通过双向重放与作废,rocom_skill_7742fec858
+奇点,,history,no_operation,verified,,,无,通过双向重放与作废,rocom_skill_69714ae421
+引力偏转,,保留原路径,blocked,blocked,待确认：减伤80%，应对攻击：以魔法伤害触发敌方的星陨效果。,待确认：减伤80%，应对攻击：以魔法伤害触发敌方的星陨效果。,无,封存版留有待办，先核对后续实现及实测结论,rocom_skill_fc55b02c83
+蓝移,,保留原路径,blocked,blocked,add_layers: 缺少完整历史 layers_added,add_layers: 缺少完整历史 layers_added,无,补充对局事实或核对执行条件,rocom_skill_8288794396
+混合态,,保留原路径,blocked,blocked,random_stat_allocation_1: 未接入执行映射,random_stat_allocation_1: 未接入执行映射,无,核对专用路径与执行映射，禁止直接叠加,rocom_skill_bfd7c5fa7f
+聚能,,聚能,matched,blocked,,该行动已有旧规则操作，禁止叠加执行候选分支,有,保留原有回能，禁止重复执行,core_skill_focus_energy

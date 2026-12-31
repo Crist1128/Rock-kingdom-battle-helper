@@ -1,0 +1,479 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "attack_response.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 3
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5933e4eaf2",
+      "kind": "skill",
+      "name": "突袭",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成魔伤，应对状态：本次技能威力变为3倍。",
+        "source_key": "skill_000256",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/突袭"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 3
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_a0d18cc7bb",
+      "kind": "skill",
+      "name": "偷袭",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 3,
+          "hits": 1,
+          "power": 85,
+          "reduction": null
+        },
+        "description": "造成物伤，应对状态：本次技能威力变为3倍。",
+        "source_key": "skill_000260",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/偷袭"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 4
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_cbc1b4aa8c",
+      "kind": "skill",
+      "name": "闪燃",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 1,
+          "hits": 1,
+          "power": 40,
+          "reduction": null
+        },
+        "description": "造成物伤，应对状态：本次技能威力变为4倍。",
+        "source_key": "skill_000380",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/闪燃"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_burn",
+            "layers": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "element": null,
+          "key": "add_layers_1",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_burn",
+            "layers": 4,
+            "response": "status"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "element": null,
+          "key": "current_attack",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_104730f830",
+      "kind": "skill",
+      "name": "炙热波动",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 3,
+          "hits": 1,
+          "power": 55,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方获得4层灼烧，应对状态：本次技能威力和赋予灼烧翻倍。",
+        "source_key": "skill_000399",
+        "topics": [
+          "应对与打断",
+          "状态与印记",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/炙热波动"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_up_layered",
+            "layers": 7
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "add_layers_1",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_up_layered",
+            "layers": 7,
+            "response": "status"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "current_attack",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_e0564bd070",
+      "kind": "skill",
+      "name": "地陷",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 5,
+          "hits": 1,
+          "power": 80,
+          "reduction": null
+        },
+        "description": "造成物伤，自己获得物防+70%，应对状态：本次技能威力翻倍，且物防额外+70%。",
+        "source_key": "skill_000519",
+        "topics": [
+          "应对与打断",
+          "属性与攻防",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/地陷"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_freeze",
+            "layers": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "element": null,
+          "key": "add_layers_1",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_freeze",
+            "layers": 2,
+            "response": "status"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "element": null,
+          "key": "current_attack",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9453a553bd",
+      "kind": "skill",
+      "name": "滚雪球",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 3,
+          "hits": 1,
+          "power": 55,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得2层冻结，应对状态：额外获得2层，本次技能威力翻倍。",
+        "source_key": "skill_000546",
+        "topics": [
+          "应对与打断",
+          "状态与印记",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/滚雪球"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 2
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_de11d511df",
+      "kind": "skill",
+      "name": "无影脚",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fighting",
+          "energy": 3,
+          "hits": 1,
+          "power": 85,
+          "reduction": null
+        },
+        "description": "造成物伤，应对状态：本次技能威力变为2倍。",
+        "source_key": "skill_000663",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/无影脚"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 10
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_109d575add",
+      "kind": "skill",
+      "name": "技巧打击",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fighting",
+          "energy": 2,
+          "hits": 1,
+          "power": 35,
+          "reduction": null
+        },
+        "description": "造成物伤，应对状态：本次技能威力变为10倍。",
+        "source_key": "skill_000666",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/技巧打击"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "response",
+          "listen": "used_slot",
+          "operation": "current_attack",
+          "params": {
+            "field": "power",
+            "mode": "multiply",
+            "response": "status",
+            "value": 5
+          },
+          "phase": "on_use",
+          "revision": 1,
+          "target": "source_slot"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_ecfc3a5b28",
+      "kind": "skill",
+      "name": "爆冲",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fighting",
+          "energy": 3,
+          "hits": 1,
+          "power": 65,
+          "reduction": null
+        },
+        "description": "造成物伤，应对状态：本次技能威力变为5倍。",
+        "source_key": "skill_000675",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/爆冲"
+    }
+  ]
+}

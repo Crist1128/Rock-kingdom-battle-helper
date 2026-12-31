@@ -1,0 +1,930 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "guard.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_dual_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_dual_attack_up_layered",
+            "layers": 7,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_927c29f373",
+      "kind": "skill",
+      "name": "防反",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 70
+        },
+        "description": "减伤70%，应对攻击：自己获得物攻和魔攻+70%。",
+        "source_key": "skill_000288",
+        "topics": [
+          "应对与打断",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/防反"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "heal",
+          "listen": "used_slot",
+          "operation": "heal_percent",
+          "params": {
+            "percent": 20,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_e0a2cec7cb",
+      "kind": "skill",
+      "name": "酶浓度调整",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：自己回复20%生命。",
+        "source_key": "skill_000354",
+        "topics": [
+          "应对与打断",
+          "生命与击败"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/酶浓度调整"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "energy_gain",
+          "listen": "used_slot",
+          "operation": "energy_gain",
+          "params": {
+            "amount": 3,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_362bc005c2",
+      "kind": "skill",
+      "name": "蜡质膜",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：回复3能量。",
+        "source_key": "skill_000355",
+        "topics": [
+          "应对与打断",
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/蜡质膜"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_defense_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_up_layered",
+            "layers": 7,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7a57125bbc",
+      "kind": "skill",
+      "name": "纤维化",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：自己获得物防+70%。",
+        "source_key": "skill_000368",
+        "topics": [
+          "应对与打断",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/纤维化"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_leech_seed",
+            "layers": 2,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3a9ae77a68",
+      "kind": "skill",
+      "name": "外附传播",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：敌方获得2层寄生。",
+        "source_key": "dc5a_2a70f33f215ec1",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/外附传播"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_burn",
+            "layers": 6,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_65bce58f00",
+      "kind": "skill",
+      "name": "火焰护盾",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 70
+        },
+        "description": "减伤70%，应对攻击：敌方获得6层灼烧。",
+        "source_key": "skill_000392",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/火焰护盾"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "next_attack_power",
+          "listen": "used_slot",
+          "operation": "next_attack_power",
+          "params": {
+            "mode": "multiply",
+            "response": "attack",
+            "value": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_a9e04e853b",
+      "kind": "skill",
+      "name": "淬火",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：下次攻击技能威力翻倍。",
+        "source_key": "skill_000406",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/淬火"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "next_attack_power",
+          "listen": "used_slot",
+          "operation": "next_attack_power",
+          "params": {
+            "mode": "add",
+            "response": "attack",
+            "value": 50
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_0f96dd20bc",
+      "kind": "skill",
+      "name": "暖气",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：下一次攻击时，技能威力+50。",
+        "source_key": "skill_000413",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/暖气"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_attack_up_layered",
+            "layers": 7,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5c2893eead",
+      "kind": "skill",
+      "name": "水泡盾",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：自己获得魔攻+70%。",
+        "source_key": "skill_000430",
+        "topics": [
+          "应对与打断",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/水泡盾"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_energy_cost_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_energy_cost_down_layered",
+            "layers": 2,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_d8efff3de0",
+      "kind": "skill",
+      "name": "水环",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 60
+        },
+        "description": "减伤60%，应对攻击：自己获得全技能能耗-2。",
+        "source_key": "skill_000431",
+        "topics": [
+          "应对与打断",
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/水环"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_wet_mark",
+            "layers": 1,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3a52425fe7",
+      "kind": "skill",
+      "name": "潮汐",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": 60
+        },
+        "description": "减伤60%，应对攻击：自己获得1层湿润印记。",
+        "source_key": "skill_000444",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/潮汐"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_attack_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_attack_down_layered",
+            "layers": 7,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_302c02269c",
+      "kind": "skill",
+      "name": "刺盾",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 70
+        },
+        "description": "减伤70%，应对攻击：敌方获得物攻-70%。",
+        "source_key": "skill_000509",
+        "topics": [
+          "应对与打断",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/刺盾"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_hit_count_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_hit_count_down_layered",
+            "layers": 3,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_3ccca49e37",
+      "kind": "skill",
+      "name": "淤泥表皮",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：敌方获得连击数-3。",
+        "source_key": "skill_000525",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/淤泥表皮"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_attack_up_layered",
+            "layers": 5,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_dc4f554db0",
+      "kind": "skill",
+      "name": "不动如山",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 90
+        },
+        "description": "减伤90%，应对攻击：自己获得物攻+50%。",
+        "source_key": "skill_000526",
+        "topics": [
+          "应对与打断",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/不动如山"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_freeze",
+            "layers": 2,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_2b7125c863",
+      "kind": "skill",
+      "name": "冰墙",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：敌方获得2层冻结。",
+        "source_key": "skill_000541",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/冰墙"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_slow_mark",
+            "layers": 2,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5e5472cc1f",
+      "kind": "skill",
+      "name": "冰蛋壳",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": 70
+        },
+        "description": "减伤70%，应对攻击：敌方获得2层减速印记。",
+        "source_key": "skill_000553",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/冰蛋壳"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_defense_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_defense_down_layered",
+            "layers": 6,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5f081c48f3",
+      "kind": "skill",
+      "name": "热桥",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：敌方获得魔防-60%。",
+        "source_key": "dc5a_9285990b5ae2c0",
+        "topics": [
+          "应对与打断",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/热桥"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_skill_power_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_skill_power_up_layered",
+            "layers": 4,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_1feddb0540",
+      "kind": "skill",
+      "name": "防御反击",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fighting",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：自己获得全技能威力+40。",
+        "source_key": "skill_000683",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/防御反击"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_hit_count_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_hit_count_up_layered",
+            "layers": 2,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5541e469a0",
+      "kind": "skill",
+      "name": "羽翼庇护",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "wing",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 70
+        },
+        "description": "减伤70%，应对攻击：自己获得连击数+2。",
+        "source_key": "skill_000707",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/羽翼庇护"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_cute_mark",
+            "layers": 1,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_92dd392d05",
+      "kind": "skill",
+      "name": "委屈",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "cute",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": 70
+        },
+        "description": "减伤70%，应对攻击：自己获得1层萌芽印记。",
+        "source_key": "skill_000735",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/委屈"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_defense_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_defense_up_layered",
+            "layers": 7,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_74f8226d41",
+      "kind": "skill",
+      "name": "虚化",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ghost",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：自己获得魔防+70%。",
+        "source_key": "skill_000758",
+        "topics": [
+          "应对与打断",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/虚化"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_starfall_mark",
+            "layers": 2,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent_side"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9f834af629",
+      "kind": "skill",
+      "name": "冥想",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "illusion",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": 80
+        },
+        "description": "减伤80%，应对攻击：敌方获得2层星陨印记。",
+        "source_key": "skill_000822",
+        "topics": [
+          "应对与打断",
+          "状态与印记"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/冥想"
+    }
+  ]
+}

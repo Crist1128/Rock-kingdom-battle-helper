@@ -126,27 +126,29 @@ export function HealthBar({
           ))}
         </div>
       )}
-      {attack && hit ? (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1 text-xs tabular-nums">
-          <span>{attack.name} −{formatPercent(attack.percent)} · 命中后 {formatPercent(hit.afterHit)}</span>
-          {(hasEffects || hit.lethal) && <strong className={projectionColor(hit.kind)}>{hit.label}</strong>}
-        </div>
-      ) : hasEffects && barWidth > 0 && (
-        <div className="pt-1 text-xs tabular-nums">
-          {base.lethal ? <strong className={projectionColor(base.kind)}>预计力竭</strong>
-            : base.gain > 0 && base.loss > 0 ? <strong>预计剩余 ≈ {formatPercent(base.remaining)}</strong>
-            : base.gain > 0 ? <strong>预计回复 ≈ +{formatPercent(base.gain)}</strong>
-            : base.loss > 0 && <strong>异常预扣 ≈ −{formatPercent(base.loss)}</strong>}
-        </div>
-      )}
-      {!compact && hasEffects && barWidth > 0 && (
-        <div className="text-[11px] tabular-nums text-muted-foreground"
-          title="按当前异常及寄生回血估算本回合所需的最低直接伤害，未计入其他治疗、天气或新施加的状态。">
-          {minimum ? <>最低斩杀伤害{minimum.estimated ? "约 " : " "}
-            <strong className="text-foreground">{minimum.hp == null ? `${minimum.percent}%` : formatPercent(minimum.percent)}</strong>
-            {minimum.hp != null && ` · ${minimum.hp} HP`}</> : "最低斩杀伤害待确认"}
-        </div>
-      )}
+      <div className={cn("min-h-[2.75rem]", compact && "min-h-[1.25rem]")}>
+        {attack && hit ? (
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 pt-1 text-xs tabular-nums">
+            <span>{attack.name} −{formatPercent(attack.percent)} · 命中后 {formatPercent(hit.afterHit)}</span>
+            {(hasEffects || hit.lethal) && <strong className={projectionColor(hit.kind)}>{hit.label}</strong>}
+          </div>
+        ) : hasEffects && barWidth > 0 && (
+          <div className="pt-1 text-xs tabular-nums">
+            {base.lethal ? <strong className={projectionColor(base.kind)}>预计力竭</strong>
+              : base.gain > 0 && base.loss > 0 ? <strong>预计剩余 ≈ {formatPercent(base.remaining)}</strong>
+              : base.gain > 0 ? <strong>预计回复 ≈ +{formatPercent(base.gain)}</strong>
+              : base.loss > 0 && <strong>异常预扣 ≈ −{formatPercent(base.loss)}</strong>}
+          </div>
+        )}
+        {!compact && hasEffects && barWidth > 0 && (
+          <div className="text-[11px] tabular-nums text-muted-foreground"
+            title="按当前异常及寄生回血估算本回合所需的最低直接伤害，未计入其他治疗、天气或新施加的状态。">
+            {minimum ? <>最低斩杀伤害{minimum.estimated ? "约 " : " "}
+              <strong className="text-foreground">{minimum.hp == null ? `${minimum.percent}%` : formatPercent(minimum.percent)}</strong>
+              {minimum.hp != null && ` · ${minimum.hp} HP`}</> : "最低斩杀伤害待确认"}
+          </div>
+        )}
+      </div>
       {sourceLabel ? <div className="truncate text-[11px] text-muted-foreground">{sourceLabel}</div> : null}
     </div>
   );

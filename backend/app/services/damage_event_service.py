@@ -382,6 +382,21 @@ class DamageEventService:
             "conditional_trait_stats", []
         )
         context.rule_resolution_details["cost_power_add"] = frozen.get("cost_power_add")
+        if attack:
+            from app.services.live_rule_service import match
+
+            original_group = ((prior.get("skill_runtime") or {}).get("live_rule") or {}).get(
+                "group"
+            ) if origin else None
+            if independent and (selected := self.db.get(SkillDefinition, payload.skill_id)):
+                if group := match(selected):
+                    original_group = group[0]
+            if original_group in {
+                "attack_choice", "attack_response", "condition_followup", "situation",
+            }:
+                rule_payload["skill_response_rule"] = {}
+                if original_group == "condition_followup":
+                    context.rule_resolution_details["disable_skill_dynamic_power_rules"] = True
         context = RuleResolver(self.db).resolve_damage_context(
             context, rule_payload, frozen_slot=frozen_slot,
         )
@@ -467,6 +482,37 @@ class DamageEventService:
         )
         release = (prior.get("skill_runtime") if origin else damage_skill_runtime_result) or {}
         live = release.get("live_rule") or {}
+        if live.get("group") in {
+            "attack_choice", "attack_response", "condition_followup", "situation",
+        }:
+            from app.calculation.attack_damage import apply_current_attack
+
+            step = live
+            followup = live["group"] == "condition_followup"
+            if followup and (uses := live.get("uses")):
+                if payload.skill_use_index is not None:
+                    step = uses[payload.skill_use_index - 1]
+                    context.rule_resolution_details["skill_use_index"] = payload.skill_use_index
+                elif any(u.get("unknown") or u.get("current_attack") != uses[0]["current_attack"]
+                         for u in uses[1:]):
+                    step = {"unknown": ["多次使用的威力不同或未确认，请指定第几次使用"]}
+                else:
+                    step = uses[0]
+            if step.get("unknown") and context.display_power is None:
+                context.unknown_factors.extend(step["unknown"])
+                context.base_power = None
+                payload = payload.model_copy(update={"sync_observation": False})
+                effective_payload.update(sync_observation=False, estimate_skipped_reason=(
+                    "followup_condition_unknown" if followup else "attack_choice_unknown"
+                ))
+                battle_event.payload_json = dumps_json(effective_payload)
+            elif step.get("current_attack") and context.display_power is None:
+                if followup:
+                    from app.services.live_rule_service import apply_followup
+
+                    apply_followup(context, step)
+                else:
+                    apply_current_attack(context, step["current_attack"])
         charge = release.get("charge") or {}
         missing_source = charge.get("phase") == "charge_source_unknown"
         if missing_source:
@@ -687,7 +733,8 @@ class DamageEventService:
             battle_event.payload_json = dumps_json(effective_payload)
         executor = EffectOperationExecutor(self.db)
         post_damage_operation_results = (
-            [] if missing_source else executor.execute_for_damage_event(battle_event)
+            # 本次出招已由正式分组接管，关联补录即使切回旧版也不再运行旧后置操作。
+            [] if missing_source or live else executor.execute_for_damage_event(battle_event)
         )
         defense_id = defense_context.get("defense_skill_id")
         if (
@@ -842,10 +889,14 @@ class DamageEventService:
         )
         changes = []
         live = (prior.get("skill_runtime") or {}).get("live_rule") or {}
-        if live.get("group") == "charge" and live.get("pending_attack_response"):
-            changes.extend(EffectOperationExecutor(self.db).execute_operations_for_event(
-                context, live["pending_attack_response"],
-            ))
+        if live.get("pending_attack_response"):
+            from app.services.live_rule_service import execute_frozen
+
+            confirmed = dict(live, operations=live["pending_attack_response"])
+            for _ in range(prior["completed_use"]["count"]):
+                changes.extend(execute_frozen(
+                    EffectOperationExecutor(self.db), context, prior, confirmed,
+                ))
         elif text == FEARLESS:
             key = (prior.get("skill_runtime") or {}).get("slot_id")
             slot = self.db.get(BattleSkillSlot, key) if key else None
@@ -1198,7 +1249,9 @@ class DamageEventService:
         skill = self.db.get(SkillDefinition, skill_id)
         if skill is None or skill.deleted_at is not None:
             return False
-        rule = loads_json(skill.damage_rule_json, {})
+        from app.services.live_rule_service import battle_skill_view
+
+        rule = loads_json(battle_skill_view(skill).damage_rule_json, {})
         if not isinstance(rule, dict):
             return False
         return any(
@@ -1224,7 +1277,9 @@ class DamageEventService:
         skill = self.db.get(SkillDefinition, skill_id)
         if skill is None or skill.deleted_at is not None:
             return {}
-        rule = loads_json(skill.damage_rule_json, {})
+        from app.services.live_rule_service import battle_skill_view
+
+        rule = loads_json(battle_skill_view(skill).damage_rule_json, {})
         response_rule = rule.get("response_rule") if isinstance(rule, dict) else None
         if not isinstance(response_rule, dict):
             return {}

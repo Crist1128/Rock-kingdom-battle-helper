@@ -1,0 +1,132 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "next_power.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "next_attack_power",
+          "listen": "used_slot",
+          "operation": "next_attack_power",
+          "params": {
+            "mode": "add",
+            "value": 70
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_6c23bd7435",
+      "kind": "skill",
+      "name": "伺机而动",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "下一次攻击时，技能威力+70。",
+        "source_key": "skill_000280",
+        "topics": [
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/伺机而动"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "next_attack_power",
+          "listen": "used_slot",
+          "operation": "next_attack_power",
+          "params": {
+            "mode": "multiply",
+            "response": "status",
+            "value": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_b39bab4117",
+      "kind": "skill",
+      "name": "持续高温",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 2,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成魔伤，应对状态：下次攻击技能威力翻倍。",
+        "source_key": "skill_000384",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/持续高温"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "next_attack_power",
+          "listen": "used_slot",
+          "operation": "next_attack_power",
+          "params": {
+            "defense_response_value": 4,
+            "mode": "multiply",
+            "value": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_82588c51b7",
+      "kind": "skill",
+      "name": "热身",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "下一次攻击时，技能威力翻倍，应对防御：改为威力变为4倍。",
+        "source_key": "skill_000389",
+        "topics": [
+          "应对与打断",
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/热身"
+    }
+  ]
+}

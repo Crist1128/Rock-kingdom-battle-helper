@@ -100,6 +100,11 @@ export function BattleEffectBar({ battle, elf, effects, disabled }: {
 
   return (
     <div className="space-y-1 text-xs" role="group" aria-label={elf ? sideName(elf.side) + "常驻状态" : "战场天气"}>
+      {elf && visible.some(item => item.effect_id === "effect_stun") && (
+        <p role="status" className="rounded-md border border-warning/40 bg-warning/10 px-2 py-1 text-warning">
+          本回合眩晕，仍可按实战录入行动
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-1">
         {!elf && <span className="inline-flex items-center gap-1 text-muted-foreground"><CloudSun size={14} />天气{!visible.length && " · 无"}</span>}
         {visible.map((item) => {

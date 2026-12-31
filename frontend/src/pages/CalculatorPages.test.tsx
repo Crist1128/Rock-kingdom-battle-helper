@@ -35,8 +35,17 @@ it.each([
   render(<QueryClientProvider client={new QueryClient()}><Page /></QueryClientProvider>);
   fireEvent.click((await screen.findAllByRole("button", { name: "速度 ↑" }))[0]);
   const levels = screen.getAllByLabelText<HTMLSelectElement>("实际等级");
-  fireEvent.change(levels[0], { target: { value: "99" } });
+  const quick = screen.getAllByLabelText("实际等级快捷切换")[0];
+  fireEvent.click(quick);
   expect(levels.map(level => level.value)).toEqual(["99", "60"]);
+  expect(quick.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(quick);
+  expect(levels[0].value).toBe("60");
+  expect(levels[0].options).toHaveLength(99);
+  fireEvent.change(levels[0], { target: { value: "79" } });
+  expect(levels[0].value).toBe("79");
+  fireEvent.click(quick);
+  expect(levels[0].value).toBe("99");
   const fast = screen.getByRole("button", { name: "开朗，加速度减魔攻" });
   fireEvent.click(fast);
   expect(screen.getByText("速度 +20%")).toBeTruthy();

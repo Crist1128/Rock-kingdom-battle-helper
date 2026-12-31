@@ -146,6 +146,12 @@ export function SkillDamagePreview({ slot, view, children }: {
                 <strong className={cn("text-base leading-5", lethal && (incoming ? "text-enemy" : "text-success"), risky && "text-warning")}>
                   {percent !== null ? `${percent}%` : "—"}
                 </strong>
+                {target?.attack_options?.map((option, index) => (
+                  <span key={option.option_id} className="text-[11px] text-primary" title={option.label}>
+                    {option.option_id === "status" ? "应对状态" : `选项 ${index + 1}${option.requires_response ? " 应对成功" : ""}`}
+                    {" · "}{option.percent != null ? option.percent + "%" : option.damage + " HP"}
+                  </span>
+                ))}
                 {target?.wish_response_percent != null && (
                   <span className="text-xs font-medium text-primary" title={`${target.wish_response_damage} HP`}>
                     应对状态 {target.wish_response_percent}%
@@ -216,7 +222,23 @@ export function SkillDamagePreview({ slot, view, children }: {
               <div>{view.defender?.effective_elf_name ?? target.elf_name ?? target.elf_id} · 最大 HP {target.defender_max_hp ?? "—"}</div>
               <div>{reason}</div>
               {target.damage_layers && target.status === "calculated" ? <>
-                <DamageLayersView layers={target.damage_layers} uses={target.effective_use_count} total={total} />
+                {target.damage_by_use?.length ? <>
+                  <div className="font-medium text-foreground">{damageBreakdown(target)}</div>
+                  {target.damage_by_use.map(({ use_index, damage, layers }) => (
+                    <details key={use_index}>
+                      <summary className="cursor-pointer py-1 font-medium text-primary">
+                        第 {use_index} 次 · 威力 {Number(layers.power?.effective ?? layers.settlement.display_power)} · {damage} HP
+                      </summary>
+                      <DamageLayersView layers={layers} />
+                    </details>
+                  ))}
+                </> : <DamageLayersView layers={target.damage_layers} uses={target.effective_use_count} total={total} />}
+                {target.attack_options?.map(option => (
+                  <details key={option.option_id}>
+                    <summary className="cursor-pointer py-1 font-medium text-primary">{option.label} · {option.damage} HP</summary>
+                    {option.layers && <DamageLayersView layers={option.layers} uses={target.effective_use_count} total={option.damage} />}
+                  </details>
+                ))}
                 {target.wish_response_layers && <details>
                   <summary className="cursor-pointer py-1 font-medium text-primary">应对状态 · {target.wish_response_damage} HP</summary>
                   <DamageLayersView layers={target.wish_response_layers} uses={target.effective_use_count} total={target.wish_response_damage} />

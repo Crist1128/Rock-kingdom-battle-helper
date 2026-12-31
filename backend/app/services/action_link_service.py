@@ -119,6 +119,17 @@ def damage_origin(
         if payload.action_event_id and key != payload.action_event_id:
             continue
         entries = recorded.get(key, [])
+        index = payload.skill_use_index
+        if index is not None:
+            runtime = _data(origin).get("skill_runtime") or {}
+            uses = (runtime.get("live_rule") or {}).get("uses") or []
+            if origin.event_type != Kind.SKILL_USE or index > len(uses):
+                raise ValueError("所选出招没有对应的使用次数记录")
+            if any(d.get("skill_use_index") is None for d in entries):
+                raise ValueError("已记录整招伤害，不能混用逐次补录")
+            entries = [d for d in entries if d["skill_use_index"] == index]
+        elif any(d.get("skill_use_index") is not None for d in entries):
+            continue
         if entries:
             if any(_cancelled(d) for d in entries):
                 continue
@@ -149,7 +160,7 @@ def damage_origin(
             d for d in recorded.get(origin.event_id, [])
             if d.get("defender_side") == payload.defender_side
             and d.get("defender_elf_id") == payload.defender_elf_id
-        ], (payload.hit_index or 1) in paid
+        ], (payload.skill_use_index or 1) == 1 and (payload.hit_index or 1) in paid
     if payload.action_event_id or (payload.hit_index and origins):
         raise ValueError("该行动已记录伤害或段数不符，请检查重复段、总段数和录入顺序")
     if payload.hit_index and payload.hit_index != 1:

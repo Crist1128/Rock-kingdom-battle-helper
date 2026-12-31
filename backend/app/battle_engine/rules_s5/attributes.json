@@ -1,0 +1,1075 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S5",
+  "version": "attributes.1",
+  "package_id": "analysis.58",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_attack_up_layered",
+            "layers": 10
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5656feeb59",
+      "kind": "skill",
+      "name": "力量增效",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得物攻+100%。",
+        "source_key": "skill_000272",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/力量增效"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_attack_up_layered",
+            "layers": 7
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_adda7da915",
+      "kind": "skill",
+      "name": "魔法增效",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 0,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得魔攻+70%。",
+        "source_key": "skill_000273",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/魔法增效"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_attack_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_attack_down_layered",
+            "layers": 6
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "element": null,
+          "key": "effect_speed_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_speed_down_layered",
+            "layers": 6
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7e7266d7e5",
+      "kind": "skill",
+      "name": "咆哮",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得物攻-60%和速度-60。",
+        "source_key": "skill_000277",
+        "topics": [
+          "先手与速度",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/咆哮"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_dual_defense_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_dual_defense_down_layered",
+            "layers": 12
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_e75702387e",
+      "kind": "skill",
+      "name": "锐利眼神",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得物防和魔防-120%。",
+        "source_key": "skill_000278",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/锐利眼神"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_defense_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_up_layered",
+            "layers": 14
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7f72622150",
+      "kind": "skill",
+      "name": "加固",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得物防+140%。",
+        "source_key": "skill_000319",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/加固"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_defense_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_defense_up_layered",
+            "layers": 17
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_f331c7f425",
+      "kind": "skill",
+      "name": "鼓劲",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得魔防+170%。",
+        "source_key": "skill_000320",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/鼓劲"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_hit_count_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_hit_count_down_layered",
+            "layers": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_4ae4a6827d",
+      "kind": "skill",
+      "name": "耀眼",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "normal",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得连击数-4。",
+        "source_key": "skill_000321",
+        "topics": [
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/耀眼"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_dual_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_dual_attack_up_layered",
+            "layers": 14
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_0c54581d47",
+      "kind": "skill",
+      "name": "丰饶",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "grass",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得物攻和魔攻+140%。",
+        "source_key": "skill_000351",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/丰饶"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_defense_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_down_layered",
+            "layers": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_e13ce84154",
+      "kind": "skill",
+      "name": "炎打",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 2,
+          "hits": 1,
+          "power": 95,
+          "reduction": null
+        },
+        "description": "造成高额魔法伤害，自己获得物防-40%。",
+        "source_key": "skill_000404",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/炎打"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_dual_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_dual_attack_up_layered",
+            "layers": 12
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "effect_dual_defense_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_dual_defense_down_layered",
+            "layers": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_b1ab07920e",
+      "kind": "skill",
+      "name": "怒火",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fire",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得双攻+120%和双防-40%。",
+        "source_key": "skill_000405",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/怒火"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_attack_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_attack_up_layered",
+            "layers": 19
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_286c05ba0c",
+      "kind": "skill",
+      "name": "润泽",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "water",
+          "energy": 7,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得魔攻+190%。",
+        "source_key": "skill_000425",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/润泽"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_hit_count_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_hit_count_down_layered",
+            "layers": 3
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_049bf03459",
+      "kind": "skill",
+      "name": "震击",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 3,
+          "hits": 1,
+          "power": 80,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得连击数-3。",
+        "source_key": "skill_000521",
+        "topics": [
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/震击"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_defense_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_up_layered",
+            "layers": 16
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "effect_magic_defense_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_defense_down_layered",
+            "layers": 6
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_1524f2ebba",
+      "kind": "skill",
+      "name": "石肤术",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得物防+160%和魔防-60%。",
+        "source_key": "skill_000522",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/石肤术"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_defense_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_up_layered",
+            "layers": 14
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        },
+        {
+          "element": null,
+          "key": "effect_speed_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_speed_down_layered",
+            "layers": 3
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5654322ebb",
+      "kind": "skill",
+      "name": "钧势",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "earth",
+          "energy": 3,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得物防+140%和速度-30。",
+        "source_key": "skill_000523",
+        "topics": [
+          "先手与速度",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/钧势"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_energy_cost_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_energy_cost_up_layered",
+            "layers": 1
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_5c67891d7c",
+      "kind": "skill",
+      "name": "冰晶坠",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 4,
+          "hits": 1,
+          "power": 90,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得全技能能耗+1。",
+        "source_key": "skill_000532",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/冰晶坠"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_energy_cost_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_energy_cost_up_layered",
+            "layers": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_e10c4ddd42",
+      "kind": "skill",
+      "name": "冰冻光线",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 7,
+          "hits": 1,
+          "power": 90,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方获得全技能能耗+2。",
+        "source_key": "skill_000535",
+        "topics": [
+          "能量与能耗"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/冰冻光线"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_speed_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_speed_down_layered",
+            "layers": 3
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_65a693e694",
+      "kind": "skill",
+      "name": "丢冰块",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 3,
+          "hits": 1,
+          "power": 90,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得速度-30。",
+        "source_key": "skill_000547",
+        "topics": [
+          "先手与速度"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/丢冰块"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_defense_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_defense_down_layered",
+            "layers": 5
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_f8a56d9a59",
+      "kind": "skill",
+      "name": "寒风吹",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 3,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成魔伤，敌方获得魔防-50%。",
+        "source_key": "skill_000548",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/寒风吹"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_speed_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_speed_down_layered",
+            "layers": 9
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_a21ea21300",
+      "kind": "skill",
+      "name": "雪球",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得速度-90。",
+        "source_key": "skill_000549",
+        "topics": [
+          "先手与速度"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/雪球"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_defense_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_defense_down_layered",
+            "layers": 10
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_efcce3da9d",
+      "kind": "skill",
+      "name": "霜冻",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "ice",
+          "energy": 1,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得魔防-100%。",
+        "source_key": "skill_000557",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/霜冻"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_speed_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_speed_up_layered",
+            "layers": 3
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_b34080e1a6",
+      "kind": "skill",
+      "name": "超导加速",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "magic",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "electric",
+          "energy": 2,
+          "hits": 1,
+          "power": 70,
+          "reduction": null
+        },
+        "description": "造成魔伤，自己获得速度+30。",
+        "source_key": "skill_000598",
+        "topics": [
+          "先手与速度"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/超导加速"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_defense_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_down_layered",
+            "layers": 3
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_9d8813c21c",
+      "kind": "skill",
+      "name": "网缚",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "physical",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "bug",
+          "energy": 2,
+          "hits": 1,
+          "power": 60,
+          "reduction": null
+        },
+        "description": "造成物伤，敌方获得物防-30%。",
+        "source_key": "skill_000652",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/网缚"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_skill_power_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_skill_power_up_layered",
+            "layers": 4
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_2688a451ce",
+      "kind": "skill",
+      "name": "化劲",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "fighting",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得全技能威力+40。",
+        "source_key": "skill_000668",
+        "topics": [
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/化劲"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_speed_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_speed_up_layered",
+            "layers": 12
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7df04c40fd",
+      "kind": "skill",
+      "name": "乘风",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "wing",
+          "energy": 2,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "自己获得速度+120。",
+        "source_key": "skill_000692",
+        "topics": [
+          "先手与速度"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/乘风"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "add_layers",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_skill_power_down_layered",
+            "layers": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        },
+        {
+          "element": null,
+          "key": "add_layers_1",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_skill_power_up_layered",
+            "layers": 2
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7cbf736319",
+      "kind": "skill",
+      "name": "力量吞噬",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "dedication_affected": false,
+          "dynamic_power_rule": null,
+          "element": "dark",
+          "energy": 4,
+          "hits": null,
+          "power": null,
+          "reduction": null
+        },
+        "description": "敌方获得全技能威力-20，自己获得全技能威力+20。",
+        "source_key": "skill_000777",
+        "topics": [
+          "威力与连击"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/力量吞噬"
+    }
+  ]
+}

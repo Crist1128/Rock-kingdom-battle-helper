@@ -1194,6 +1194,15 @@ export interface BattleSkillSlotDict {
 }
 
 export interface SkillDamageTargetPreview {
+  damage_by_use?: Array<{ use_index: number; damage: number; layers: DamageLayers }>;
+  attack_options?: Array<{
+    option_id: string;
+    label: string;
+    requires_response: boolean;
+    damage: number;
+    percent: number | null;
+    layers: DamageLayers | null;
+  }>;
   damage_layers?: DamageLayers | null;
   wish_response_layers?: DamageLayers | null;
   stat_modifiers?: {
@@ -1438,6 +1447,7 @@ export interface EndTurnResult {
 }
 
 export interface DamageEventCreate {
+  skill_use_index?: number | null;
   charge_received_attack?: boolean | null;
   charge_received_attack_power?: number | null;
   action_event_id?: string | null;

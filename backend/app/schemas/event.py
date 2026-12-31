@@ -257,6 +257,10 @@ class DamageEventCreate(BaseModel):
     action_event_id: str | None = Field(
         default=None, min_length=1, description="本次出招的技能事件或独立伤害首段事件 ID"
     )
+    skill_use_index: int | None = Field(
+        default=None, strict=True, ge=1,
+        description="关联行动内第几次使用技能，从 1 开始，独立于连击段",
+    )
     new_action: bool = Field(default=False, description="同回合同招另一次独立使用，重新扣费")
     turn_number: int | None = Field(default=None, description="发生回合，默认使用战斗当前回合")
     attacker_side: str | None = Field(default=None, description="攻击方阵营")
@@ -360,6 +364,8 @@ class DamageEventCreate(BaseModel):
     @model_validator(mode="after")
     def validate_damage_payload(self) -> "DamageEventCreate":
         """按 damage_display_type 校验必填字段。"""
+        if self.skill_use_index is not None and not self.action_event_id:
+            raise ValueError("逐次补录必须指定原出招")
         if self.action_event_id and self.new_action:
             raise ValueError("新行动不能同时指定已有行动")
         if (self.action_event_id or self.new_action) and (
