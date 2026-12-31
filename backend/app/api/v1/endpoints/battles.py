@@ -361,6 +361,8 @@ def create_skill_use_event(
             event_payload["responded_skill_id"] = payload.responded_skill_id
         if payload.responded_skill_energy_cost is not None:
             event_payload["responded_skill_energy_cost"] = payload.responded_skill_energy_cost
+        if payload.observed_energy_cost is not None:
+            event_payload["observed_energy_cost"] = payload.observed_energy_cost
         if payload.manual_flags:
             event_payload["manual_flags"] = payload.manual_flags
         if payload.choices is not None:

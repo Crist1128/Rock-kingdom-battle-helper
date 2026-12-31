@@ -1909,6 +1909,7 @@ export interface BattleEventCreate {
 export interface SkillUseEventCreate {
   responded_skill_id?: string;
   responded_skill_energy_cost?: number | null;
+  observed_energy_cost?: number | null;
   turn_number?: number | null;
   action_order?: number | null;
   actor_side?: Side | null;

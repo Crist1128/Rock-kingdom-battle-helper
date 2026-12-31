@@ -276,9 +276,11 @@ function SkillUseForm({
   const [choiceSelections, setChoiceSelections] = useState<Record<string, string>>({});
   const [respondedSkill, setRespondedSkill] = useState<string | null>(null);
   const [respondedSkillCost, setRespondedSkillCost] = useState<number | "">("");
+  const [observedEnergyCost, setObservedEnergyCost] = useState<number | "">("");
   useEffect(() => setChoiceSelections({}), [actorSide, skillId, state.battle.turn_number]);
   useEffect(() => setRespondedSkill(null), [actorSide, targetSide, skillId, state.battle.turn_number]);
   useEffect(() => setRespondedSkillCost(""), [respondedSkill]);
+  useEffect(() => setObservedEnergyCost(""), [actorSide, targetSide, skillId, state.battle.turn_number]);
   const [responseAttackSuccess, setResponseAttackSuccess] = useState<OptionalBoolInput>("");
   const [responseDefenseSuccess, setResponseDefenseSuccess] = useState<OptionalBoolInput>("");
   const [responseStatusSuccess, setResponseStatusSuccess] = useState<OptionalBoolInput>("");
@@ -547,6 +549,7 @@ function SkillUseForm({
         responded_skill_id: interrupting ? respondedSkill ?? undefined : undefined,
         responded_skill_energy_cost: refundsInterruptedEnergy && respondedSkill
           && respondedSkillCost !== "" ? respondedSkillCost : undefined,
+        observed_energy_cost: observedEnergyCost === "" ? undefined : observedEnergyCost,
         condition_flags: Object.keys(conditionFlags).length > 0 ? conditionFlags : undefined,
         hit_count: hitDamage !== "" || damageReduced !== "" ? skillHitCount : comboPrefill.isCombo || skillHitCount > 1 ? skillHitCount : undefined,
         combo_count_source: comboPrefill.isCombo || skillHitCount > 1
@@ -760,16 +763,20 @@ function SkillUseForm({
         </div>
       )}
       {compact ? (
-        <label className="block text-sm font-medium">
-          实际结果
-          <Select value={skillCompletion} onChange={(event) => setSkillCompletion(event.target.value as SkillCompletion | "")}>
-            <option value="completed">已完整释放</option>
-            <option value="interrupted">被打断</option>
-            <option value="unknown">未确认</option>
-          </Select>
-        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-medium">
+            实际结果
+            <Select value={skillCompletion} onChange={(event) => setSkillCompletion(event.target.value as SkillCompletion | "")}>
+              <option value="completed">已完整释放</option>
+              <option value="interrupted">被打断</option>
+              <option value="unknown">未确认</option>
+            </Select>
+          </label>
+          <ObservedEnergyCost value={observedEnergyCost} onChange={setObservedEnergyCost} />
+        </div>
       ) : (
         <>
+          <ObservedEnergyCost value={observedEnergyCost} onChange={setObservedEnergyCost} />
           <ConditionFlagGroup
             flags={[
               ["先于目标行动", actorMovesBeforeTarget, setActorMovesBeforeTarget],
@@ -2196,6 +2203,34 @@ function ConditionFlagGroup({
     </div>
   );
 }
+
+function ObservedEnergyCost({
+  value,
+  onChange,
+}: {
+  value: number | "";
+  onChange: (value: number | "") => void;
+}) {
+  return (
+    <label className="block text-sm font-medium">
+      实际扣除能量（可选）
+      <Input
+        type="number"
+        min={0}
+        step={1}
+        inputMode="numeric"
+        value={value}
+        onChange={(event) => onChange(event.target.value === ""
+          ? "" : Math.max(0, Math.floor(Number(event.target.value))))}
+        placeholder="按游戏显示填写，未知留空"
+      />
+      <span className="mt-1 block text-xs font-normal text-muted-foreground">
+        记录本次实际扣费，用于区分基础费用和局内增减费。
+      </span>
+    </label>
+  );
+}
+
 function optionalBool(value: OptionalBoolInput): boolean | undefined {
   if (value === "true") return true;
   if (value === "false") return false;

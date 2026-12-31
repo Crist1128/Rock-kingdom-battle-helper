@@ -542,6 +542,8 @@ function SkillOperationSummary({ event }: { event: BattleEventOut }) {
     : charge?.phase === "charge_bypassed" ? "本次免蓄力"
     : charge?.cancelled_skill_id ? "改选技能，原蓄力已取消"
     : charge?.bypass_effect_instance_id ? "已消耗下一次免蓄力" : null;
+  const observedEnergyCost = typeof payload.observed_energy_cost === "number"
+    ? payload.observed_energy_cost : null;
   const costChanges = Array.isArray(skillRuntime?.hook_results)
     ? skillRuntime.hook_results.filter((row) => isRecord(row) && row.status === "executed" && row.field === "current_energy_cost")
     : [];
@@ -568,7 +570,9 @@ function SkillOperationSummary({ event }: { event: BattleEventOut }) {
         </div>
         {skillRuntime ? (
           <div className="grid grid-cols-3 gap-2">
-            <Metric label="本次扣费" value={skillRuntime.continuation ? "已扣费" : String(skillRuntime.effective_energy_cost ?? "--")} />
+            <Metric label="本次扣费" value={observedEnergyCost == null
+              ? (skillRuntime.continuation ? "已扣费" : String(skillRuntime.effective_energy_cost ?? "--"))
+              : `${observedEnergyCost}（实测）`} />
             <Metric label="单次费用" value={String(skillRuntime.unit_energy_cost ?? skillRuntime.static_energy_cost ?? "--")} />
             <Metric label="技能槽" value={compactEventValue(skillRuntime.slot_id)} />
           </div>

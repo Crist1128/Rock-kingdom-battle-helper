@@ -124,6 +124,10 @@ class SkillUseEventCreate(BaseModel):
         default=None, ge=0, strict=True,
         description="玩家确认的被打断技能当次实际能耗，含增减费。未知不回退基础值，0 不回能",
     )
+    observed_energy_cost: int | None = Field(
+        default=None, ge=0, strict=True,
+        description="出招横幅显示的单次费用，仅作核对，不覆盖结算费用",
+    )
     skill_confirmed: bool = Field(default=True, description="技能是否已确认")
     skill_completion: SkillCompletion | None = Field(
         default=None,
@@ -238,13 +242,17 @@ class DamageEventCreate(BaseModel):
     伤害事件创建请求。
 
     三种伤害显示类型的校验规则：\n
-    - single_damage：必须传 damage_value。
+    - single_damage：传 damage_value。攻击有受击后 HP 时可省略未知飘字。
     - visual_total_damage：必须传 final_total_damage_value；服务层会同步为 damage_value。
-    - combo_repeated_damage：必须传 per_hit_damage_value 和 hit_count；服务层计算总伤害。
+    - combo_repeated_damage：传 hit_count 和单段伤害。攻击有受击后 HP 时可省略未知飘字。
 
     伤害公式尚未完全确认；开启 sync_observation 时只会更新敌方实时面板估计。
     """
 
+    observed_energy_cost: int | None = Field(
+        default=None, ge=0, strict=True,
+        description="攻击出招横幅显示的单次费用，仅作核对，不覆盖结算费用",
+    )
     choices: list[SkillChoiceSelectionInput] | None = Field(
         default=None, description="独立攻击首段的实际技能选择，补录沿用原行动",
     )
@@ -395,15 +403,20 @@ class DamageEventCreate(BaseModel):
             raise ValueError("填写蓄力受击威力前须先确认受击")
         if self.formula_type == "status" and not self.effect_id:
             raise ValueError("status 公式必须提供 effect_id")
+        has_hp_result = (
+            self.formula_type == "attack" and self.defender_side in {"self", "enemy"}
+            and bool(self.defender_elf_id)
+            and (self.hp_value_after is not None or self.hp_percent_after is not None)
+        )
         if self.damage_display_type == DamageDisplayType.SINGLE_DAMAGE:
-            if self.damage_value is None:
-                raise ValueError("single_damage 必须提供 damage_value")
+            if self.damage_value is None and not has_hp_result:
+                raise ValueError("请提供实际伤害或受击目标及受击后 HP")
         elif self.damage_display_type == DamageDisplayType.VISUAL_TOTAL_DAMAGE:
             if self.final_total_damage_value is None:
                 raise ValueError("visual_total_damage 必须提供 final_total_damage_value")
         elif self.damage_display_type == DamageDisplayType.COMBO_REPEATED_DAMAGE:
-            if self.per_hit_damage_value is None or self.hit_count is None:
-                raise ValueError("combo_repeated_damage 必须提供 per_hit_damage_value 和 hit_count")
+            if self.hit_count is None or (self.per_hit_damage_value is None and not has_hp_result):
+                raise ValueError("连击须提供段数，并填写单段伤害或受击目标及受击后 HP")
         return self
 
 
