@@ -948,8 +948,9 @@ def clean_from_raw_sprites(
     image_refs = load_image_refs(url_rows, image_mode=image_mode)
     for detail in raw_skill_rows or []:
         # 多个技能可能共用同一图片 URL，按 URL 去重的索引会漏掉部分技能名。
-        if detail.get("skill_icon") and detail.get("name"):
-            image_refs.setdefault((detail["name"], "skill"), detail["skill_icon"])
+        icon = detail.get("skill_icon") or detail.get("skill_icon_url")
+        if icon and detail.get("name"):
+            image_refs.setdefault((detail["name"], "skill"), icon)
     for sprite in raw_sprites:
         for card in sprite.get("skills") or []:
             if card.get("source_format") == "nrc_skill_card" and card.get("skill_icon"):

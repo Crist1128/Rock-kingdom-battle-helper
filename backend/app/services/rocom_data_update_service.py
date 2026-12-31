@@ -46,6 +46,7 @@ from app.data_pipeline.rocom.nrc_avatar_source import (
     merge_nrc_avatars_into_sprites,
     nrc_sprite_entry,
 )
+from app.data_pipeline.rocom.nrc_skill_source import fetch_nrc_skill_catalog
 from app.data_pipeline.rocom.scraper import parse_list_page, scrape_rocom_sprites
 from app.data_pipeline.skill_rule_reviews.importer import (
     import_skill_rule_reviews,
@@ -586,6 +587,36 @@ def run_rocom_update_job(job_id: str) -> None:
         avatar_merge_summary = merge_nrc_avatars_into_sprites(
             scrape_result["sprites"], nrc_avatar_records
         )
+        # NRC 技能目录已包含 S6 新技能和当前基础数值。全量更新时以它为
+        # 最新目录覆盖旧站同名字段，旧站详情仍保留在 raw 工件中供审计。
+        nrc_skill_rows = []
+        if full:
+            _update_job_progress(
+                job_id,
+                {
+                    "stage": "fetch_nrc_skill_catalog",
+                    "message": "读取 NRC 最新技能目录",
+                    "current": 0,
+                    "total": 1,
+                    "percent": 0,
+                },
+            )
+            nrc_skill_rows = fetch_nrc_skill_catalog()
+            if len(nrc_skill_rows) < 600:
+                raise RuntimeError(
+                    f"NRC 技能目录抓取不完整，仅得到 {len(nrc_skill_rows)} 条，已停止同步。"
+                )
+            _update_job_progress(
+                job_id,
+                {
+                    "stage": "fetch_nrc_skill_catalog",
+                    "message": "NRC 技能目录读取完成",
+                    "current": len(nrc_skill_rows),
+                    "total": len(nrc_skill_rows),
+                    "percent": 100,
+                    "details": {"skill_count": len(nrc_skill_rows)},
+                },
+            )
         if params.write_artifacts:
             avatar_file = "nrc_avatars_new_only.json" if partial else "nrc_avatars_raw.json"
             (raw_dir / avatar_file).write_text(
@@ -607,7 +638,7 @@ def run_rocom_update_job(job_id: str) -> None:
         )
         dataset = clean_from_raw_sprites(
             scrape_result["sprites"],
-            raw_skill_rows=scrape_result.get("skills"),
+            raw_skill_rows=[*(scrape_result.get("skills") or []), *nrc_skill_rows],
             image_url_rows=scrape_result["image_urls"],
             data_version=params.data_version,
             image_mode="local" if params.with_images else "remote",
