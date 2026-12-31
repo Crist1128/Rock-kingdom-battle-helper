@@ -1447,6 +1447,7 @@ export interface EndTurnResult {
 }
 
 export interface DamageEventCreate {
+  observed_energy_cost?: number | null;
   skill_use_index?: number | null;
   charge_received_attack?: boolean | null;
   charge_received_attack_power?: number | null;

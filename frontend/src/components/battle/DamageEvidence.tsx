@@ -83,6 +83,9 @@ export function DamageEvidence({ evidence: e, label, autoFocus = false, minDamag
       </div>
       <label className="block space-y-1 text-xs font-medium">
         <span>{label}</span>
+        <span className="block font-normal text-muted-foreground">
+          等飘字停止变化后填写最终数字。看不清时可以只填 HP 前后变化。
+        </span>
         <Input type="number" inputMode="numeric" min={minDamage} step={1} ref={damageRef}
           className="bg-background font-num text-base" value={e.damage} onFocus={event => event.target.select()}
           placeholder={minDamage ? "填写实际扣血" : "填写游戏飘字，无伤填 0"}

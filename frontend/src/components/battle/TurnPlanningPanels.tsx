@@ -73,7 +73,7 @@ export function TurnActionPlanner({
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
-          <CardTitle>本回合行动选择</CardTitle>
+          <CardTitle>本回合行动选择（可跳过）</CardTitle>
           <Badge variant="outline">第 {state.battle.turn_number} 回合</Badge>
         </div>
       </CardHeader>
@@ -95,7 +95,7 @@ export function TurnActionPlanner({
           />
         </div>
         <div className="rounded-xl border bg-raised/60 p-3 text-xs text-muted-foreground">
-          这里先记录双方本回合选择了什么，不会立刻写入后端事件。真正的伤害、状态、天气、切换和未出手结果，在下面“结算本回合”里按实际发生顺序录入。
+          这里可以预选双方本回合行动，也可以完全跳过。真正的伤害、状态、天气、切换和未出手结果，在下面“结算本回合”里按实际发生顺序录入。
         </div>
       </CardContent>
     </Card>
@@ -373,6 +373,9 @@ function ResolutionActionItem({
             <>
               <Button className="w-full" onClick={() => onOpenDrawer("damage", side)}>
                 录入攻击行动
+              </Button>
+              <Button variant="outline" className="w-full" onClick={() => onOpenDrawer("switch", side === "self" ? "enemy" : "self")}>
+                目标被击败 · 记录换宠
               </Button>
               <details className="rounded-lg border bg-background/40 p-2">
                 <summary className="cursor-pointer text-xs text-muted-foreground">查看自动结算与补充事实</summary>

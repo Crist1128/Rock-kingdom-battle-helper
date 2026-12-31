@@ -1408,6 +1408,7 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, compact = fal
   const [syncObservation, setSyncObservation] = useState(true);
   const [resolveRules, setResolveRules] = useState(true);
   const [damageTolerance, setDamageTolerance] = useState(0);
+  const [observedEnergyCost, setObservedEnergyCost] = useState<number | "">("");
   const [comboPrefilledSkillId, setComboPrefilledSkillId] = useState<string | null>(null);
   const [hitCountManuallyEdited, setHitCountManuallyEdited] = useState(false);
 
@@ -1436,6 +1437,7 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, compact = fal
   useEffect(() => setDamageReduced(""), [
     attackerSide, defenderElfId, skillId, defenseSkillId, hitIndex, damageDisplayType, state.battle.turn_number,
   ]);
+  useEffect(() => setObservedEnergyCost(""), [attackerSide, defenderSide, skillId, actionChoice, state.battle.turn_number]);
   const resolvedSingleDamage = evidence.total;
   const observedTotalDamage = resolvedSingleDamage;
   useEffect(() => setActionChoice(""), [attackerSide, attackerElfId, skillId, state.battle.turn_number]);
@@ -1544,6 +1546,7 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, compact = fal
       defender_side: defenderSide,
       defender_elf_id: defenderElfId,
       skill_id: skillId,
+      observed_energy_cost: observedEnergyCost === "" ? undefined : observedEnergyCost,
       action_event_id: useIndex ? origin?.event_id : selectedAction,
       skill_use_index: useIndex,
       ...received.fields,
@@ -1563,9 +1566,9 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, compact = fal
       response_status_success: optionalBool(responseStatusSuccess),
       condition_flags: Object.keys(conditionFlags).length > 0 ? conditionFlags : undefined,
       damage_display_type: damageDisplayType,
-      damage_value: damageDisplayType === "single_damage" ? (resolvedSingleDamage ?? 0) : undefined,
+      damage_value: damageDisplayType === "single_damage" ? (resolvedSingleDamage ?? undefined) : undefined,
       per_hit_damage_value: damageDisplayType === "combo_repeated_damage"
-        ? (evidence.damage === "" ? 0 : Number(evidence.damage)) : undefined,
+        ? (evidence.damage === "" ? undefined : Number(evidence.damage)) : undefined,
       hit_count: damageDisplayType === "combo_repeated_damage" ? hitCount : undefined,
       combo_count_source: damageDisplayType === "combo_repeated_damage" && resolvedHits !== null
         ? (hitCountManuallyEdited ? "manual_input" : "auto_effect_prefill") : undefined,
@@ -1691,6 +1694,16 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, compact = fal
           </p>
         )}
       </section>
+      <ResponseFacts
+        skill={selectedDamageSkillQuery.data}
+        responseAttackSuccess={responseAttackSuccess}
+        onResponseAttackSuccess={setResponseAttackSuccess}
+        responseDefenseSuccess={responseDefenseSuccess}
+        onResponseDefenseSuccess={setResponseDefenseSuccess}
+        responseStatusSuccess={responseStatusSuccess}
+        onResponseStatusSuccess={setResponseStatusSuccess}
+      />
+      <ObservedEnergyCost value={observedEnergyCost} onChange={setObservedEnergyCost} />
       {damageChoices.length > 0 ? (
         <section className="rounded-2xl border border-info/25 bg-info/5 p-3">
           <h3 className="text-sm font-semibold text-info">技能特殊选择</h3>
@@ -1713,15 +1726,6 @@ function DamageForm({ battleId, state, defaultSide, plannedAction, compact = fal
             onChange={(id) => setDefenseSkillId(id)}
             elfId={defenderElf?.effective_elf_id ?? defenderElfId}
             resultsMode="focus"
-          />
-          <ResponseFacts
-            skill={selectedDamageSkillQuery.data}
-            responseAttackSuccess={responseAttackSuccess}
-            onResponseAttackSuccess={setResponseAttackSuccess}
-            responseDefenseSuccess={responseDefenseSuccess}
-            onResponseDefenseSuccess={setResponseDefenseSuccess}
-            responseStatusSuccess={responseStatusSuccess}
-            onResponseStatusSuccess={setResponseStatusSuccess}
           />
           <Button
             type="button"
