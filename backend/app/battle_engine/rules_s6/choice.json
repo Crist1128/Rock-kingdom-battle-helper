@@ -1,0 +1,158 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S6",
+  "version": "choice.s6.1",
+  "package_id": "nrc.20261231",
+  "definitions": [
+    {
+      "kind": "skill",
+      "id": "rocom_skill_d657df99c9",
+      "name": "蒸汽进行曲",
+      "source": "https://wiki.biligame.com/nrc/蒸汽进行曲",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "effect_speed_up_layered_option_1_1",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_up_layered",
+            "layers": 9
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_1"
+        },
+        {
+          "key": "effect_physical_attack_up_layered_option_2_1",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_physical_attack_up_layered",
+            "layers": 9
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_2"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000486",
+        "description": "选择：自己获得速度+90或物攻+90%。",
+        "basis": {
+          "category": "status",
+          "element": "mechanical",
+          "energy": 1,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        },
+        "topics": [
+          "先手与速度",
+          "属性与攻防",
+          "随机与选择"
+        ]
+      },
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "自己获得速度+90",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "物攻+90%",
+              "pending": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "skill",
+      "id": "rocom_skill_2422bbab87",
+      "name": "冰裂",
+      "source": "https://wiki.biligame.com/nrc/冰裂",
+      "elf_ids": [],
+      "branches": [
+        {
+          "key": "effect_physical_defense_down_layered_option_1_1",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_physical_defense_down_layered",
+            "layers": 3
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_1"
+        },
+        {
+          "key": "effect_speed_down_layered_option_2_1",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_down_layered",
+            "layers": 4
+          },
+          "element": null,
+          "listen": "used_slot",
+          "choice_id": "choice_1",
+          "choice_option": "option_2"
+        }
+      ],
+      "pending": [],
+      "provenance": {
+        "source_key": "skill_000561",
+        "description": "造成物伤，选择：敌方获得物防-30%或敌方获得速度-40。",
+        "basis": {
+          "category": "physical",
+          "element": "ice",
+          "energy": 3,
+          "power": 70,
+          "hits": 1,
+          "reduction": null,
+          "dedication_affected": false
+        },
+        "topics": [
+          "先手与速度",
+          "属性与攻防",
+          "随机与选择"
+        ]
+      },
+      "choices": [
+        {
+          "id": "choice_1",
+          "options": [
+            {
+              "id": "option_1",
+              "label": "敌方获得物防-30%",
+              "pending": []
+            },
+            {
+              "id": "option_2",
+              "label": "敌方获得速度-40",
+              "pending": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

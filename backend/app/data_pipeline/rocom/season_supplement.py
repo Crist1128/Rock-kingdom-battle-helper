@@ -285,7 +285,8 @@ def supplement(text: str, kind: str, effects: dict, category: str | None):
                     phase="on_use" if stat == "dual_attack" else "incoming_attack",
                     gates=[gate("weekend", flag, "eq")],
                 )
-        elif text == "处于草系环境中时，机械系技能威力+50%。":
+        elif text in {"处于草系环境中时，机械系技能威力+50%。",
+                      "处于野外草系环境中时，机械系技能威力+50%。"}:
             value(
                 "power",
                 "current_percent_add",
@@ -294,7 +295,8 @@ def supplement(text: str, kind: str, effects: dict, category: str | None):
                 element="mechanical",
                 gates=[gate("grass_environment")],
             )
-        elif text == "天气为雨天，或处于其他水系环境中时，获得双攻+100%。":
+        elif text in {"天气为雨天，或处于其他水系环境中时，获得双攻+100%。",
+                      "天气为雨天，或处于野外水系环境中时，获得双攻+100%。"}:
             value(
                 "dual_attack",
                 "current_stat_percent",

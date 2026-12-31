@@ -25,7 +25,7 @@ from app.models.battle import Battle, BattleElfState, BattleSkillSlot
 from app.models.effect import BattleEffectInstance
 from app.models.event import BattleEvent, EffectChangeEvent, ResourceChangeEvent
 from app.models.static import EffectDefinition, SkillDefinition
-from app.services import modifier_transfer, weather_service
+from app.services import grating_service, modifier_transfer, weather_service
 from app.services.ailment_service import effective_definition
 from app.services.buff_service import (
     CUTE,
@@ -331,6 +331,8 @@ class EffectOperationExecutor:
         effect_id = operation.get("effect_id")
         if not isinstance(effect_id, str) or not effect_id:
             return self._skipped(operation, operation_index, "effect_id_missing")
+        if effect_id == grating_service.GRATING:
+            grating_service.ensure_grating(self.db)
         if effect_id in (THUNDER, DREAM, INDUCTION):
             weather_service.ensure_definitions(self.db)
         definition = self.db.get(EffectDefinition, effect_id)
@@ -426,6 +428,13 @@ class EffectOperationExecutor:
                     status="unknown" if reason == "cute_stage_unknown" else "skipped",
                     reason=reason, effect_id=effect_id, operation_index=operation_index,
                 )
+        absorbed = grating_service.absorb(
+            self, battle_event, target.get("owner_side"), definition, layers,
+        )
+        layers -= absorbed
+        if absorbed and layers == 0:
+            return dict(self._skipped(operation, operation_index, "grating_absorb"),
+                        grating_absorbed=absorbed, effect_id=effect_id)
         if existing is None:
             instance = self._create_instance(
                 battle_event=battle_event,
@@ -486,6 +495,7 @@ class EffectOperationExecutor:
             **({"induction_damage": discharge} if discharge else {}),
             **({"mirror_gain": mirror} if mirror else {}),
             **({"status_trait": extra} if extra else {}),
+            **({"grating_absorbed": absorbed} if absorbed else {}),
             **({"leader_regression": regression} if regression else {}),
             "status": "executed",
             "operation_index": operation_index,
@@ -1076,6 +1086,9 @@ class EffectOperationExecutor:
         next_layers = int(existing.layers * multiplier)
         if definition.max_layers is not None:
             next_layers = min(next_layers, definition.max_layers)
+        next_layers -= grating_service.absorb(
+            self, battle_event, existing.owner_side, definition, next_layers - layers_before,
+        )
         existing.layers = max(next_layers, 0)
         existing.is_active = existing.layers > 0
         existing.last_updated_turn = battle_event.turn_number
@@ -1251,6 +1264,9 @@ class EffectOperationExecutor:
             next_layers = int(instance.layers * multiplier)
             if definition.max_layers is not None:
                 next_layers = min(next_layers, definition.max_layers)
+            next_layers -= grating_service.absorb(
+                self, battle_event, instance.owner_side, definition, next_layers - layers_before,
+            )
             instance.layers = max(next_layers, 0)
             instance.is_active = instance.layers > 0
             instance.last_updated_turn = battle_event.turn_number

@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.data_pipeline.rocom.importer import upsert_skill
 from app.db.base import Base
 from app.models import battle as _battle_models  # noqa: F401
 from app.models import effect as _effect_models  # noqa: F401
@@ -208,6 +209,67 @@ def test_import_project_seed_rules_adds_effects_and_updates_strength_skill(
     assert operations[0]["layers"] == 10
     assert summary["effect_seed_files"]
     assert summary["skill_review_seed_files"][0]["skills_updated"] == 1
+
+
+def test_s6_effects_preloaded_and_legacy_fallback_match(db_session: Session) -> None:
+    """旧包自动补录与全量导入必须一致，且两者都能回滚。"""
+    from app.data_pipeline.static_rule_sync import check_effect_definition_seed_sync
+    from app.seed.s6_effects import S6_EFFECTS, ensure_s6_effect
+
+    paths = [S6_EFFECTS]
+    ids = {
+        "effect_grating_mark", "effect_web_ignore_resistance", "effect_force_field_once",
+        "effect_metal_dust_poison", "effect_same_element_only",
+    }
+
+    def pending():
+        check = check_effect_definition_seed_sync(db_session, effect_json_paths=paths)
+        assert not check["errors"]
+        return {row["effect_id"] for row in check["pending_items"]}
+
+    assert pending() == ids
+    for key in ids:
+        ensure_s6_effect(db_session, key)
+    assert not pending()
+    db_session.rollback()
+    assert pending() == ids
+    service.import_project_seed_rules(db_session)
+    assert not pending()
+    assert check_effect_definition_seed_sync(db_session)["pending_count"] == 0
+    assert db_session.get(EffectDefinition, "effect_grating_mark").max_layers == 99
+    assert db_session.get(EffectDefinition, "effect_skill_permanent_dual_attack")
+    db_session.rollback()
+    assert pending() == ids
+
+
+def test_refresh_keeps_s6_rule_data_and_rejects_stale_input(db_session: Session) -> None:
+    from app.data_pipeline.static_rule_sync import sync_structured_skill_rules
+
+    row = dict(
+        skill_id="rocom_skill_7d018a5a13", skill_name="快速移动", element_type="normal",
+        skill_category="status", base_energy_cost=1, priority_modifier=0,
+        raw_description="自己获得速度+70，应对防御：改为速度+140。",
+        data_version="nrc_s6_20261231", effect_operations_json='[{"layers":7}]',
+    )
+    db_session.add(SkillDefinition(**row))
+    db_session.flush()
+    upsert_skill(db_session, dict(row, data_version="new", effect_operations_json=None))
+    service.import_project_seed_rules(db_session)
+    result = sync_structured_skill_rules(db_session, skill_ids=[row["skill_id"]], commit=True)
+    assert result["applied_skill_count"] == 0
+    skill = db_session.get(SkillDefinition, row["skill_id"])
+    assert skill.data_version == row["data_version"]
+    assert skill.effect_operations_json == row["effect_operations_json"]
+    with pytest.raises(ValueError, match="快速移动"):
+        upsert_skill(db_session, dict(row, raw_description="旧版技能"))
+
+
+def test_full_nrc_catalog_requires_matching_skill_pools() -> None:
+    catalog = [{"name": str(i)} for i in range(666)]
+    service.validate_nrc_pools([{"skills": catalog}], catalog)
+    with pytest.raises(ValueError, match="缺少目录"):
+        service.validate_nrc_pools([{"skills": catalog[:-1] + [{"name": "错位"}]}], catalog)
+
 
 def test_full_refresh_rejects_swapped_avatars_and_empty_skill_pool() -> None:
     """头像总数相同也可能错配，必须逐个来源身份检查。"""

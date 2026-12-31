@@ -65,6 +65,10 @@ class BattleEffectService:
         - replace / 其他：直接覆盖为新层数和持续时间。
         """
         battle = self._require_battle(payload.battle_id)
+        from app.services.grating_service import GRATING, ensure_grating
+
+        if payload.effect_id == GRATING:
+            ensure_grating(self.db)
         if payload.effect_id in (THUNDER, DREAM, INDUCTION):
             weather_service.ensure_definitions(self.db)
         definition = self._require_definition(payload.effect_id)

@@ -369,7 +369,11 @@ function ResolutionActionItem({
         </div>
       ) : (
         <div className="space-y-2">
-          {action.kind === "attack_skill" ? (
+          {action.kind === "attack_skill" && action.skillName === "万毒鸩羽" ? (
+            <Button className="w-full" onClick={() => onOpenDrawer("skill", side)}>
+              录入万毒鸩羽 · 仅结算中毒与印记
+            </Button>
+          ) : action.kind === "attack_skill" ? (
             <>
               <Button className="w-full" onClick={() => onOpenDrawer("damage", side)}>
                 录入攻击行动
@@ -452,6 +456,9 @@ function ActionExpectationHint({ action }: { action: PlannedAction }) {
         预期结果 · 本回合消耗行动，完整释放后回复 5 点能量。
       </div>
     );
+  }
+  if (action.skillName === "万毒鸩羽") {
+    return <p className="text-xs text-muted-foreground">先录入对方防御，再按减伤后的威力结算中毒与印记，无需填写伤害。</p>;
   }
   if (action.kind === "attack_skill") {
     return (

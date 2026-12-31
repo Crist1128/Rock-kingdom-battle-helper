@@ -755,6 +755,7 @@ const skillReasons: Record<string, string> = {
 };
 
 const operationNames: Record<string, string> = {
+  temporary_skill: "临时换招", schedule_field: "力场护盾", wind_exit: "风隐",
   apply_effect: "施加效果", resource_change: "资源变化", modify_skill_slots: "技能调整",
   clear_effects: "驱散", double_negative: "减益翻倍", poison_buffs: "增益转中毒",
   multiply_layers: "层数变化", multiply_layers_by_polarity: "增益翻倍",
@@ -780,6 +781,11 @@ function SkillOperationItem({ item }: { item: Record<string, unknown> }) {
         {status === "executed" && item.resource_type === "energy" && item.before_value != null && (
           <span>{sideName(String(item.target_side))}能量 {String(item.before_value)} → {String(item.after_value)}</span>
         )}
+        {item.operation === "temporary_skill" && <span>{item.phase === "restore"
+          ? "已恢复原技能和强化" : "临时换招 · 使用一次后恢复"}</span>}
+        {item.operation === "schedule_field" && <span>下回合首次受击减伤 60% · 防御技能冷却 +1</span>}
+        {item.operation === "wind_exit" && <span>{sideName(String(item.side))} · {status === "protected"
+          ? "受到在场保护" : status === "ready_for_resolution" ? "请按实战切换替补" : "入场记录未知"}</span>}
         {item.operation === "replace_first" && <span>首槽已替换 · 本局保留</span>}
         {status === "executed" && item.operation === "next_attack_power" && (
           <span>
@@ -885,6 +891,8 @@ function formatConditionFlagName(value: string) {
 function formatOperationStatus(status: string) {
   if (status === "executed") return "已执行";
   if (status === "skipped") return "跳过";
+  if (status === "ready_for_resolution") return "待切换";
+  if (status === "protected") return "留场";
   if (status === "unknown") return "待确认";
   return status;
 }

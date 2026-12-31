@@ -106,7 +106,9 @@ class BattleStateOut(BaseModel):
         description="精灵状态，含当前特性 ability 与场上异常预扣 ailment_preview",
     )
     active_effects: list[dict] = Field(default_factory=list, description="生效状态效果列表")
-    skill_slots: list[dict] = Field(default_factory=list, description="战斗技能槽运行时状态列表")
+    skill_slots: list[dict] = Field(
+        default_factory=list, description="运行时技能槽，element_locked 表示非本系限制",
+    )
     mana: dict[str, int] = Field(
         default_factory=dict, description="双方剩余魔力 self / enemy，各 0 至 4 点，归零提示落败"
     )

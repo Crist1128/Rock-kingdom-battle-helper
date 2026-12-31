@@ -122,7 +122,7 @@ def damage_origin(
         index = payload.skill_use_index
         if index is not None:
             runtime = _data(origin).get("skill_runtime") or {}
-            uses = (runtime.get("live_rule") or {}).get("uses") or []
+            uses = runtime.get("s6_uses") or (runtime.get("live_rule") or {}).get("uses") or []
             if origin.event_type != Kind.SKILL_USE or index > len(uses):
                 raise ValueError("所选出招没有对应的使用次数记录")
             if any(d.get("skill_use_index") is None for d in entries):
@@ -143,7 +143,10 @@ def damage_origin(
                 continue
         elif (payload.hit_index or 1) != 1:
             continue
-        if payload.hit_index and _data(origin).get("hit_count") not in (None, payload.hit_count):
+        expected = _data(origin).get("hit_count")
+        if index and uses[index - 1].get("hits"):
+            expected = uses[index - 1]["hits"]
+        if payload.hit_index and expected not in (None, payload.hit_count):
             continue
         available.append(origin)
 

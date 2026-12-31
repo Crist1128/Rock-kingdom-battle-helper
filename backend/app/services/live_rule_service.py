@@ -1,4 +1,4 @@
-"""第七阶段正式出招分组。只接受随程序审核的子包，绝不从本机候选中猜测版本。"""
+"""按赛季审核的正式出招分组。只接受随程序审核的子包，绝不从本机候选中猜测版本。"""
 
 from functools import lru_cache
 from pathlib import Path
@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.battle_engine.compiler import Program, compile_rules
 from app.battle_engine.planner import plan
+from app.battle_engine.s6_catalog import reviewed
 from app.battle_engine.schema import Definition, Slot, Use
 from app.calculation.formula_context import DamageFormulaContext
 from app.core.config import settings
@@ -50,19 +51,45 @@ _APPROVED = {
 }
 
 
+_S6_APPROVED = {
+    "ailment": "46d71bcfb229ae9c729c53cbe4a81c2f5e98a999615d3cc9244156a688a92505",
+    "attributes": "9d061770b28bcbc52e544d5954f72482d7621cdcc89137a908b4d31d5ba9f942",
+    "charge": "b26a38fc3a1b1df5416d5245072775bc656a34a612fc5f179958871533e2af07",
+    "choice": "da8e644f2e36998aa5df53344a0dc5b5aee769bd9ec89cfa0d79986ff8ee89d9",
+    "guard": "c5bb65a9c30bf3abbb8b2ba097a5720452eb0ca975073235e2fb6e5623106125",
+    "response": "7e03f1b06da2511e0ecc6275e6768f1b34e40b677380a9a9a33771bee6c44b30",
+    "situation": "a24724071751f6e6363c25d0fc91ddb0e084c9d405961f3da26203519cd4ed62",
+    "switch_reaction": "fe7cf3538de777673ba218940ab51ae7470204bdd62743d743dbc56a7c5c2120",
+}
+
+
 @lru_cache(maxsize=16)
-def groups(enabled: tuple[str, ...]) -> dict[str, tuple[str, Program, Definition]]:
-    """对同一技能只允许一个写入组。损坏文件不能被静默当成新版或旧版继续执行。"""
+def season_six(enabled: tuple[str, ...]) -> dict[str, tuple[str, Program, Definition]]:
+    """只加载 S6 审核差量，旧包和已冻结的事件仍能找到原程序。"""
+    return _load_groups(enabled, _DIRECTORY.with_name("rules_s6"), _S6_APPROVED)
+
+
+def _load_groups(
+    enabled: tuple[str, ...], directory: Path, approved: dict[str, str],
+) -> dict[str, tuple[str, Program, Definition]]:
     index = {}
     for group in dict.fromkeys(enabled):
-        expected = _APPROVED[group]
-        program = compile_rules((_DIRECTORY / f"{group}.json").read_bytes())
-        if program.fingerprint != expected:
+        if group not in approved and group in _APPROVED:
+            continue
+        program = compile_rules((directory / f"{group}.json").read_bytes())
+        if program.fingerprint != approved[group]:
             raise ValueError(f"正式规则组 {group} 指纹不符，请恢复原文件或关闭该组")
         for definition in program.rules.definitions:
             if definition.id in index:
                 raise ValueError(f"正式规则组重复接管 {definition.name}")
             index[definition.id] = (group, program, definition)
+    return index
+
+
+@lru_cache(maxsize=16)
+def groups(enabled: tuple[str, ...]) -> dict[str, tuple[str, Program, Definition]]:
+    """对同一技能只允许一个写入组。损坏文件不能被静默当成新版或旧版继续执行。"""
+    index = _load_groups(enabled, _DIRECTORY, _APPROVED)
     # 旧公共包中的多段技能仍由读取视图兼容层处理。它们没有独立的 S5
     # 规则定义，但历史审计测试和旧事件预演仍需要一个稳定的 Program。
     # 这里只提供程序载体，不让 ``match`` 误把旧技能接入任何正式规则。
@@ -76,6 +103,21 @@ def groups(enabled: tuple[str, ...]) -> dict[str, tuple[str, Program, Definition
 
 def match(skill: SkillDefinition) -> tuple[str, Program, Definition] | None:
     """同名异版、改写过的文案沿用原路径，防止用本赛季规则覆盖其他版本。"""
+    if getattr(skill, "data_version", None) == "nrc_s6_20261231":
+        delta = season_six(settings.battle_rule_groups).get(skill.skill_id)
+        if delta:
+            definition = delta[2]
+            source = definition.provenance
+            if (source and source.basis and definition.name == skill.skill_name
+                    and source.description == (skill.raw_description or "").strip()
+                    and source.basis.power == skill.base_power
+                    and source.basis.energy == skill.base_energy_cost
+                    and source.basis.element == skill.element_type
+                    and source.basis.category == skill.battle_category):
+                return delta
+            return None
+        # 没有 S6 差量的技能继续沿用已审核的 S5 定义。这样静态目录更新
+        # 不会让基础技能因为 data_version 变化而突然失去既有规则。
     item = groups(settings.battle_rule_groups).get(skill.skill_id)
     if item:
         definition = item[2]
@@ -219,6 +261,20 @@ def apply_followup(context: DamageFormulaContext, step: dict) -> None:
     """将已确认的增量和触发依据交给伤害四层明细。"""
     from app.calculation.attack_damage import apply_current_attack
 
+    if step.get("source") == "糖酵解" and context.base_power is None:
+        context.base_power = 0
+    if step.get("conditions", {}).get("double_fixed"):
+        from decimal import Decimal
+
+        fixed = max(Decimal(0), Decimal(str(context.flat_power_bonus)))
+        slot_gain = max(0, (context.base_power or 80) - 80)
+        context.flat_power_bonus += fixed + slot_gain
+        context.rule_resolution_details["double_fixed_bonus"] = str(fixed + slot_gain)
+    if step.get("conditions", {}).get("ignore_resistance") and context.type_multiplier < 1:
+        from decimal import Decimal
+
+        context.rule_resolution_details["ignored_resistance"] = str(context.type_multiplier)
+        context.type_multiplier = Decimal(1)
     if change := step.get("current_attack"):
         apply_current_attack(context, change)
         labels = {
@@ -227,7 +283,8 @@ def apply_followup(context: DamageFormulaContext, step: dict) -> None:
             "actor_energy_empty_after_use": "本次支付后能量耗尽",
         }
         context.rule_resolution_details["followup_source"] = next(
-            (labels[k] for k in step.get("conditions", {}) if k in labels), "条件威力",
+            (labels[k] for k in step.get("conditions", {}) if k in labels),
+            step.get("source", "条件威力"),
         )
 
 
@@ -316,6 +373,15 @@ def multihit_operations(skill: SkillDefinition, hits: int) -> list[dict]:
 
 def battle_skill_view(skill: SkillDefinition) -> SkillDefinition:
     """工作台、手录、计算器和公式共用已审核基础段数，保留原始库和审阅页。"""
+    if reviewed(skill) == "撒娇":
+        view = SkillDefinition(**{
+            col.key: getattr(skill, col.key) for col in SkillDefinition.__table__.columns
+        })
+        view.hit_rule_json = dumps_json(dict(
+            hit_count=3, damage_display_type="combo_repeated_damage",
+            runtime_record_strategy="per_hit_damage", source="s6_fixed_hits",
+        ))
+        return view
     if (skill.skill_id == "rocom_skill_db4f79333c" and skill.skill_name == "果粒"
             and skill.raw_description == "造成魔伤，2连击。"
             and (loads_json(skill.hit_rule_json, {}) or {}).get("source") == "cleaner_default"):

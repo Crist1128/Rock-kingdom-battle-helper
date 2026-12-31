@@ -89,8 +89,8 @@ def extended(text: str, kind: str, effects: dict, category: str | None):
             if mode == "copy":
                 pending.append("在场期间镜像获得普通增益")
         elif text in {key[1] for key in tactical.ON_STATUS}:
-            if text == tactical.CATCH:
-                layers("effect_freeze", 2, phase="entry")
+            if text in tactical.CATCH_LAYERS:
+                layers("effect_freeze", tactical.CATCH_LAYERS[text], phase="entry")
             for (status, sentence), rewards in tactical.ON_STATUS.items():
                 if text == sentence:
                     for eid, count in rewards:
@@ -224,9 +224,9 @@ def extended(text: str, kind: str, effects: dict, category: str | None):
         action("power", 50, when=dict(kind="first"))
     elif text == "本技能先手-1。":
         action("priority", -1)
-    elif text == "自己获得萌化：速度永久+130。":
+    elif text in {"自己获得萌化：速度永久+130。", "自己获得萌化：速度永久+80。"}:
         layers("effect_cute_regression", 1, "actor")
-        add("cute_growth", field="speed", layers=13)
+        add("cute_growth", field="speed", layers=8 if "+80" in text else 13)
     elif text == "自己获得萌化：全技能能耗永久-2。":
         layers("effect_cute_regression", 1, "actor")
         add("cute_growth", field="cost", layers=2)

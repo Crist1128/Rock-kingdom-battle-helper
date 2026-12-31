@@ -753,5 +753,45 @@
       "modifier_type": "skill_power_add",
       "power_add_per_layer": 10
     }
+  },
+  {
+    "effect_id": "effect_skill_permanent_dual_attack",
+    "effect_name": "永久双攻增加",
+    "category": "stat_modifier",
+    "polarity": "positive",
+    "display_group": "stat_modifier",
+    "display_priority": 367,
+    "owner_scope": "elf",
+    "target_scope": "single_elf",
+    "attach_target_type": "elf",
+    "stack_rule": "add_layers",
+    "clear_on_switch": false,
+    "clear_by_stat_clear": true,
+    "clear_by_skill_specific": true,
+    "can_be_inherited": true,
+    "can_be_transferred": true,
+    "can_be_stolen": true,
+    "can_be_converted": true,
+    "formula_hooks_json": [
+      "stat_modifier"
+    ],
+    "data_version": "trait_growth_v1",
+    "stat_modifier_json": {
+      "modifier_type": "stat_stage",
+      "modifiers": [
+        {
+          "modifier_type": "stat_stage",
+          "stat": "physical_attack",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        },
+        {
+          "modifier_type": "stat_stage",
+          "stat": "magic_attack",
+          "value_type": "percent_add",
+          "value_per_layer": 0.1
+        }
+      ]
+    }
   }
 ]

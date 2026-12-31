@@ -1,0 +1,82 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S6",
+  "version": "guard.s6.1",
+  "package_id": "nrc.20261231",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_attack_down_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_attack_down_layered",
+            "layers": 7,
+            "response": "attack"
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "opponent"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_302c02269c",
+      "kind": "skill",
+      "name": "刺盾",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "defense",
+          "element": "earth",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": 80,
+          "dedication_affected": false
+        },
+        "description": "减伤80%，应对攻击：敌方获得物攻-70%。",
+        "source_key": "skill_000509",
+        "topics": [
+          "应对与打断",
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/刺盾"
+    },
+    {
+      "kind": "skill",
+      "name": "蜷缩",
+      "id": "rocom_skill_d3ba4903d2",
+      "source": "https://wiki.biligame.com/nrc/蜷缩",
+      "branches": [
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "opponent_side",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_thorn_mark",
+            "layers": 1,
+            "response": "attack"
+          }
+        }
+      ],
+      "provenance": {
+        "description": "减伤70%，应对攻击：敌方获得1层棘刺印记。",
+        "source_key": "skill_game_7021310",
+        "basis": {
+          "category": "defense",
+          "element": "normal",
+          "energy": 3,
+          "power": null,
+          "hits": null,
+          "reduction": 70,
+          "dedication_affected": false
+        }
+      }
+    }
+  ]
+}

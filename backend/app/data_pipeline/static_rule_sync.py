@@ -11,6 +11,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.data_pipeline.effects.importer import (
@@ -39,6 +40,7 @@ DEFAULT_EFFECT_DEFINITION_PATHS = (
     DEFAULT_SEED_DIR / "effect_definitions_p0.json",
     DEFAULT_SEED_DIR / "dedication_effect_definitions.json",
     DEFAULT_SEED_DIR / "trait_effect_definitions.json",
+    DEFAULT_SEED_DIR / "s6_effect_definitions.json",
 )
 
 
@@ -51,7 +53,7 @@ def check_structured_skill_rule_sync(
     q: str | None = None,
 ) -> dict[str, Any]:
     """检查 structured 技能规则与状态定义 seed 是否一致，不修改数据库。"""
-    rows = _read_rows(reviews_json)
+    rows = _read_rows(db, reviews_json)
     effect_rows_by_path = _read_effect_rows_by_path(effect_json_paths)
     return _build_sync_plan(db, rows, effect_rows_by_path, limit=limit, q=q)
 
@@ -80,7 +82,7 @@ def sync_structured_skill_rules(
     q: str | None = None,
 ) -> dict[str, Any]:
     """把选中的 structured 技能规则与状态定义写入数据库；默认 dry-run。"""
-    rows = _read_rows(reviews_json)
+    rows = _read_rows(db, reviews_json)
     effect_rows_by_path = _read_effect_rows_by_path(effect_json_paths)
     skill_id_set = {str(item) for item in skill_ids or [] if str(item)}
     plan = _build_sync_plan(db, rows, effect_rows_by_path, skill_ids=skill_id_set or None, q=q)
@@ -154,9 +156,16 @@ def sync_structured_skill_rules(
     return plan
 
 
-def _read_rows(reviews_json: str | Path | None) -> list[dict[str, Any]]:
+def _read_rows(db: Session, reviews_json: str | Path | None) -> list[dict[str, Any]]:
     path = Path(reviews_json) if reviews_json is not None else DEFAULT_SKILL_REVIEWS_PATH
-    return read_review_rows(path)
+    rows = read_review_rows(path)
+    if path.resolve() != DEFAULT_SKILL_REVIEWS_PATH.resolve():
+        return rows
+    # 旧人工审阅包不得覆盖已由 S6 接管的技能，检查和写入共用相同范围。
+    protected = set(db.scalars(select(SkillDefinition.skill_id).where(
+        SkillDefinition.data_version == "nrc_s6_20261231",
+    )))
+    return [row for row in rows if row.get("skill_id") not in protected]
 
 
 def _read_effect_rows_by_path(
@@ -165,7 +174,8 @@ def _read_effect_rows_by_path(
     paths = (
         [Path(item) for item in effect_json_paths]
         if effect_json_paths is not None
-        else list(DEFAULT_EFFECT_DEFINITION_PATHS)
+        # 项目导入按文件顺序覆盖。同步取第一份，默认倒序才能保留相同的最终定义。
+        else list(reversed(DEFAULT_EFFECT_DEFINITION_PATHS))
     )
     return [(path, read_effect_rows(path)) for path in paths]
 

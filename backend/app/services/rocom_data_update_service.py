@@ -52,7 +52,10 @@ from app.data_pipeline.skill_rule_reviews.importer import (
     import_skill_rule_reviews,
     read_review_rows,
 )
-from app.data_pipeline.static_rule_sync import check_effect_definition_seed_sync
+from app.data_pipeline.static_rule_sync import (
+    DEFAULT_EFFECT_DEFINITION_PATHS,
+    check_effect_definition_seed_sync,
+)
 from app.db.init_db import init_db
 from app.db.session import SessionLocal
 from app.models.static import (
@@ -68,12 +71,7 @@ from app.models.static import (
 from app.seed.core_natures import ensure_core_natures
 from app.seed.core_skills import ensure_core_skills
 
-PROJECT_EFFECT_SEED_FILES = (
-    BACKEND_DIR / "app" / "seed" / "manual_skill_effect_definitions_all_20260612.json",
-    BACKEND_DIR / "app" / "seed" / "effect_definitions_p0.json",
-    BACKEND_DIR / "app" / "seed" / "dedication_effect_definitions.json",
-    BACKEND_DIR / "app" / "seed" / "trait_effect_definitions.json",
-)
+PROJECT_EFFECT_SEED_FILES = DEFAULT_EFFECT_DEFINITION_PATHS
 PROJECT_SKILL_REVIEW_SEED_FILES = (
     BACKEND_DIR / "app" / "seed" / "manual_skill_rule_reviews_all_20260612.json",
 )
@@ -568,10 +566,13 @@ def run_rocom_update_job(job_id: str) -> None:
             if not sprite.get("skills")
         ]
         fetch_nrc_skills(
-            extra + missing_skills,
+            nrc_avatar_records if full else extra + missing_skills,
             delay=params.delay,
             progress_callback=lambda progress: _update_job_progress(job_id, progress),
         )
+        if full:
+            for sprite, record in zip(scrape_result["sprites"], matched, strict=True):
+                sprite["skills"] = record["skills"]
         avatar_download_summary = download_nrc_avatars(
             nrc_avatar_records,
             output_dir=raw_dir / "images" / "nrc_avatars",
@@ -602,10 +603,7 @@ def run_rocom_update_job(job_id: str) -> None:
                 },
             )
             nrc_skill_rows = fetch_nrc_skill_catalog()
-            if len(nrc_skill_rows) < 600:
-                raise RuntimeError(
-                    f"NRC 技能目录抓取不完整，仅得到 {len(nrc_skill_rows)} 条，已停止同步。"
-                )
+            validate_nrc_pools(nrc_avatar_records, nrc_skill_rows)
             _update_job_progress(
                 job_id,
                 {
@@ -618,6 +616,10 @@ def run_rocom_update_job(job_id: str) -> None:
                 },
             )
         if params.write_artifacts:
+            if full:
+                (raw_dir / "nrc_skills_raw.json").write_text(
+                    json.dumps(nrc_skill_rows, ensure_ascii=False, indent=2), encoding="utf-8"
+                )
             avatar_file = "nrc_avatars_new_only.json" if partial else "nrc_avatars_raw.json"
             (raw_dir / avatar_file).write_text(
                 json.dumps(nrc_avatar_records, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -638,7 +640,7 @@ def run_rocom_update_job(job_id: str) -> None:
         )
         dataset = clean_from_raw_sprites(
             scrape_result["sprites"],
-            raw_skill_rows=[*(scrape_result.get("skills") or []), *nrc_skill_rows],
+            raw_skill_rows=nrc_skill_rows if full else scrape_result.get("skills") or [],
             image_url_rows=scrape_result["image_urls"],
             data_version=params.data_version,
             image_mode="local" if params.with_images else "remote",
@@ -1111,6 +1113,17 @@ def _import_dataset_with_transaction(
         db.close()
 
 
+def validate_nrc_pools(records: list[dict], catalog: list[dict]) -> None:
+    """整批抓取必须能双向对应，不让缺行目录由旧站卡片静默补齐。"""
+    names = {row["name"] for row in catalog}
+    pools = {skill["name"] for row in records for skill in row.get("skills", [])}
+    if len(names) < 666 or len(names) != len(catalog) or names != pools:
+        raise ValueError(
+            f"NRC 技能目录与技能池不完整，已停止同步。目录 {len(names)} 招，"
+            f"缺少目录 {sorted(pools - names)[:10]}，缺少持有者 {sorted(names - pools)[:10]}"
+        )
+
+
 def validate_full_refresh(dataset: CleanedDataset, records: list[dict[str, Any]]) -> None:
     """避免不完整图鉴、重复映射或空技能池覆盖有效旧库。"""
     expected = {
@@ -1173,9 +1186,15 @@ def import_project_seed_rules(db: Session) -> dict[str, Any]:
         effect_summaries.append({"path": str(path), **summary})
 
     review_summaries: list[dict[str, Any]] = []
+    # 旧版人工种子仅补齐旧技能。按名称兜底匹配时也不能写回旧数值。
+    protected = set(db.scalars(select(SkillDefinition.skill_name).where(
+        SkillDefinition.data_version == "nrc_s6_20261231",
+    )))
     for path in PROJECT_SKILL_REVIEW_SEED_FILES:
         rows = read_review_rows(path)
-        summary = import_skill_rule_reviews(db, rows)
+        current = [row for row in rows if row.get("skill_name") not in protected]
+        summary = import_skill_rule_reviews(db, current)
+        summary["s6_preserved"] = len(rows) - len(current)
         review_summaries.append({"path": str(path), **summary})
 
     return {

@@ -1112,6 +1112,7 @@ export interface SkillPreviewInput {
 }
 
 export interface BattleSkillSlotDict {
+  element_locked?: boolean;
   wish_attack?: boolean;
   wish_unavailable?: boolean;
   trait_hit_delta?: number;
@@ -1447,6 +1448,8 @@ export interface EndTurnResult {
 }
 
 export interface DamageEventCreate {
+  responded_skill_id?: string;
+  responded_skill_energy_cost?: number;
   observed_energy_cost?: number | null;
   skill_use_index?: number | null;
   charge_received_attack?: boolean | null;
@@ -1762,7 +1765,24 @@ export interface LiveRulePlan {
   pending_attack_response?: Array<Record<string, unknown>>;
 }
 
+export interface SkillOperationResult {
+  operation?: string;
+  status?: string;
+  reason?: string;
+  grating_absorbed?: number;
+  side?: Side;
+  elf_id?: string;
+  due_turn?: number;
+  slot_id?: string;
+  phase?: string;
+  before?: unknown;
+  after?: unknown;
+  [key: string]: unknown;
+}
+
 export interface SkillEntryPayload {
+  effect_operation_results?: SkillOperationResult[];
+  post_damage_effect_operation_results?: SkillOperationResult[];
   live_rule_results?: Array<{
     operation: string;
     status: "executed" | "skipped" | "unknown";
@@ -1795,7 +1815,7 @@ export interface SkillEntryPayload {
     power_multiplier?: number; reason?: string;
   }>;
   interrupt_cooldown?: { side: Side; elf_id: string; skill_id: string; turns: number; available_turn: number };
-  completed_use?: { element: string | null; count: number };
+  completed_use?: { element: string | null; count: number; resonance_spent?: number };
   mana_losses?: Array<{
     side: Side; elf_id: string; amount: number; hostile: boolean; direct: boolean;
     victim_trait?: string | null; attacker_trait?: string | null;
@@ -1818,6 +1838,19 @@ export interface SkillEntryPayload {
   };
   skill_runtime?: {
     live_rule?: LiveRulePlan;
+    free_use_count?: number;
+    s6_uses?: Array<{
+      use_index: number;
+      hits: number;
+      hit_delta: number;
+      source: string;
+      current_attack: { mode: string; value: number } | null;
+      resonance: boolean;
+      free?: boolean;
+      conditions: Record<string, unknown>;
+      unknown: string[];
+    }>;
+    s6_effects?: Array<{ name: string; use_index: number } & Record<string, unknown>>;
     return_use_count?: number;
     rule_input?: {
       response?: "attack" | "status" | "defense" | "failed" | null;
@@ -1950,7 +1983,7 @@ export interface SkillChoiceOptionOut {
 
 export interface SkillChoiceOut {
   id: string;
-  options: [SkillChoiceOptionOut, SkillChoiceOptionOut];
+  options: SkillChoiceOptionOut[];
 }
 
 export interface SkillChoicesOut {

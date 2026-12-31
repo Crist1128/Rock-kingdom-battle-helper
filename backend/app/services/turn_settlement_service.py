@@ -122,6 +122,10 @@ class TurnSettlementService:
         details: dict[str, list[dict]] = {side: [] for side in hp}
         pending_poison = dict.fromkeys(hp, 0)
         # 冻结是持续斩杀线。每次扣血判断，层数本身不作为额外伤害。
+        from app.services.grating_service import GRATING
+
+        shields = {e.owner_side: e.layers for e in effects
+                   if e.effect_id == GRATING and e.is_active and not e.deleted_at}
         limits = {
             e.owner_side: freeze_limit(e.layers) for e in ordered
             if e.effect_id == "effect_freeze" and e.owner_side in hp
@@ -228,7 +232,9 @@ class TurnSettlementService:
                         element_type_matches(t, "poison")
                         for t in context.defender_element_types
                     ):
-                        pending_poison[side] += converted
+                        absorbed = min(converted, shields.get(side, 0))
+                        shields[side] = shields.get(side, 0) - absorbed
+                        pending_poison[side] += converted - absorbed
             item["loss_percent"] = round(before - remaining, 4)
             hp[side] = remaining
             if not heal_due:
@@ -1555,6 +1561,24 @@ class TurnSettlementService:
             ),
         )
         self.db.add(event)
+        from app.services.grating_service import absorb
+
+        absorbed = absorb(
+            EffectOperationExecutor(self.db), event, target.side, target_definition, layers,
+        )
+        if absorbed:
+            layers -= absorbed
+            event.payload_json = dumps_json(dict(
+                loads_json(event.payload_json, {}), layers=layers, grating_absorbed=absorbed,
+            ))
+            if not layers:
+                snapshot = SnapshotService(self.db).create_effect_snapshot(
+                    battle.battle_id, turn_number, source_event_id=event.event_id, commit=False,
+                )
+                event.snapshot_id = snapshot.snapshot_id
+                return dict(status="settled", operation="grating_absorb", layers=absorbed,
+                            effect_id=target_definition.effect_id, target_side=target.side,
+                            battle_event_id=event.event_id, snapshot_id=snapshot.snapshot_id)
         existing = self._find_active_effect_instance(
             battle_id=battle.battle_id,
             effect_id=target_definition.effect_id,

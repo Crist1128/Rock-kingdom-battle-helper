@@ -11,6 +11,9 @@ from typing import Any
 
 from app.calculation.formula_context import CalculationPlaceholderResult, DamageFormulaContext
 
+# 万毒鸩羽的威力仅供换算中毒，不能用于直接伤害或据此反推攻防。
+POISON_ONLY_SKILL_ID = "rocom_skill_f3debd5b71"
+
 
 def level_factor(level: int) -> Fraction:
     """按出招等级计算，60 级恰好为 37/41。"""
@@ -46,6 +49,11 @@ def merge_power_modifiers(
     context: DamageFormulaContext, skill: dict[str, Any], trait: Decimal, extra: Decimal,
 ) -> None:
     """在规则解析结果上追加槽位、特性和固定加值，保留来源给预览与快照。"""
+    if context.type_multiplier < 1 and any(
+        row.get("ignore_resistance") for row in skill.get("items", [])
+    ):
+        context.rule_resolution_details["ignored_resistance"] = str(context.type_multiplier)
+        context.type_multiplier = Decimal(1)
     skill_factor = Decimal(str(context.power_multiplier)) * skill["multiplier"]
     context.power_multiplier = skill_factor * trait
     if skill_factor != 1 and trait != 1 and context.display_power is None:
@@ -129,6 +137,13 @@ class AttackDamageCalculator:
 
     def calculate(self, context: DamageFormulaContext) -> CalculationPlaceholderResult:
         """计算单段或固定段数普通攻击伤害。"""
+        if context.skill_id == POISON_ONLY_SKILL_ID:
+            return CalculationPlaceholderResult(
+                status="formula_unavailable", formula_type="attack",
+                context_id=context.damage_event_id, missing_parts=["non_damage_skill"],
+                unknown_factors=["中毒与中毒印记的层数需按实战确认"],
+                message="万毒鸩羽不造成直接伤害，威力仅用于计算中毒效果。",
+            )
         missing_parts = self._validate_context(context)
         if missing_parts:
             return CalculationPlaceholderResult(

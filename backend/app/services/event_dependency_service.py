@@ -30,7 +30,9 @@ class EventDependencies:
                     self._link(event.event_id, charge.get("preparation_event_id"))
             for key in ("induction_source", "photosynthesis_source", "trigger_battle_event_id"):
                 self._link(event.event_id, data.get(key))
-            if event.event_type == "effect_trigger" and data.get("trigger_type") == "delayed_stun":
+            if event.event_type == "effect_trigger" and data.get("trigger_type") in (
+                "delayed_stun", "delayed_field",
+            ):
                 self._link(event.event_id, data.get("source_event_id"))
                 self._link(event.event_id, data.get("turn_end_event_id"))
             if event.event_type == "effect_trigger" and data.get("effect_id") == "effect_freeze":

@@ -28,7 +28,11 @@ def _text(node: Any) -> str:
 
 def _power(value: str) -> int | None:
     value = value.strip()
-    return int(value) if re.fullmatch(r"\d+", value) else None
+    if value in {"变化", "—"}:
+        return None
+    if not re.fullmatch(r"\d+", value):
+        raise ValueError(f"NRC 技能威力未识别：{value}")
+    return int(value)
 
 
 def parse_nrc_skill_catalog(html: str | bytes) -> list[dict[str, Any]]:
@@ -45,15 +49,17 @@ def parse_nrc_skill_catalog(html: str | bytes) -> list[dict[str, Any]]:
             raise ValueError("NRC 技能列表存在列数不足的记录")
         link = cells[1].select_one("a[href]")
         name = _text(link or cells[1])
-        if not name or name in seen:
-            if name:
-                raise ValueError(f"NRC 技能列表存在重复技能：{name}")
-            continue
+        if not name:
+            raise ValueError("NRC 技能列表缺少技能名")
+        if name in seen:
+            raise ValueError(f"NRC 技能列表存在重复技能：{name}")
         raw_category = _text(cells[3])
         category = _CATEGORY.get(raw_category)
         if category is None:
             raise ValueError(f"NRC 技能类别未识别：{name} / {raw_category}")
         raw_attribute = _text(cells[2]).removesuffix("系")
+        if not raw_attribute or not _text(cells[6]):
+            raise ValueError(f"NRC 技能缺少属性或描述：{name}")
         href = link.get("href", "") if link else ""
         if href and href.startswith("/"):
             href = "https://wiki.biligame.com" + href

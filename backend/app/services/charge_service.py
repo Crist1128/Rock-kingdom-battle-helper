@@ -13,7 +13,7 @@ from app.models.event import BattleEvent
 from app.models.static import EffectDefinition, SkillDefinition
 from app.services.effect_operation_executor import EffectOperationExecutor
 from app.services.entry_service import current_ability
-from app.services.live_rule_service import groups, match
+from app.services.live_rule_service import groups, match, season_six
 from app.services.return_service import active_states
 from app.utils.json import loads_json
 
@@ -48,6 +48,8 @@ def prepared_group(
     if frozen.get("group") != "charge":
         return None
     item = groups(("charge",)).get(event.skill_id)
+    if not item or frozen.get("fingerprint") != item[1].fingerprint:
+        item = season_six(("charge",)).get(event.skill_id)
     if (source.is_voided or source.deleted_at or not source.skill_confirmed
             or source.battle_id != event.battle_id or source.actor_side != event.actor_side
             or source.actor_elf_id != event.actor_elf_id or source.skill_id != event.skill_id

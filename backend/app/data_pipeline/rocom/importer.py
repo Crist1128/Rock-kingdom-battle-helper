@@ -32,6 +32,7 @@ from typing import Any
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.core.skill_categories import battle_skill_category
 from app.data_pipeline.rocom.cleaner import (
     CleanedDataset,
     clean_from_csv,
@@ -283,6 +284,17 @@ def upsert_skill(db: Session, row: dict[str, Any]) -> str:
         skill = SkillDefinition(skill_id=row["skill_id"], **clean_row)
         db.add(skill)
         return "created"
+    if skill.data_version == "nrc_s6_20261231":
+        # 远程同步和旧 cleaned 都不含已校验的赛季规则。字段冲突走带预览的包更新。
+        fields = ("skill_name", "base_power", "base_energy_cost", "element_type",
+                  "priority_modifier", "raw_description")
+        if (any(getattr(skill, key) != clean_row[key] for key in fields)
+                or skill.battle_category != battle_skill_category(
+                    clean_row["skill_category"], clean_row["tags_json"],
+                )):
+            raise ValueError(f"{skill.skill_name} 与 S6 已审资料冲突，请核对差异并用数据包更新")
+        skill.deleted_at = None
+        return "updated"
     clean_row["effect_operations_json"] = _merged_effect_operations_json(
         current_json=skill.effect_operations_json,
         incoming_json=clean_row.get("effect_operations_json"),

@@ -37,14 +37,19 @@ _RULE_DIRECTORY = Path(__file__).resolve().parents[5] / "data" / "rule-candidate
 def live_choices(db: Session = Depends(get_db)) -> list[SkillChoicesOut]:
     """仅返回已启用且与当前图鉴一致的正式选择，不依赖维护用候选目录。"""
     from app.core.config import settings
+    from app.services.live_rule_service import season_six
+    from app.services.s6_choices import NAMES, options
 
-    enabled = groups(settings.battle_rule_groups)
+    enabled = {**groups(settings.battle_rule_groups), **season_six(settings.battle_rule_groups)}
     ids = [key for key, (_, _, definition) in enabled.items() if definition.choices]
     result = []
     for skill in db.scalars(select(SkillDefinition).where(
-        SkillDefinition.skill_id.in_(ids), SkillDefinition.deleted_at.is_(None),
+        SkillDefinition.skill_id.in_(ids) | SkillDefinition.skill_name.in_(NAMES),
+        SkillDefinition.deleted_at.is_(None),
     ).order_by(SkillDefinition.skill_id)):
-        if matched := match(skill):
+        if custom := options(db, skill):
+            result.append(custom)
+        elif matched := match(skill):
             _, program, definition = matched
             result.append(SkillChoicesOut(
                 status="available", skill_id=skill.skill_id, season=program.rules.season,

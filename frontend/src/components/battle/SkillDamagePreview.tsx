@@ -114,6 +114,9 @@ export function SkillDamagePreview({ slot, view, children }: {
           {selected && <span className="inline-flex shrink-0 items-center text-[10px] font-medium text-primary"><Check className="h-3 w-3" /><span className="skill-wide">已选</span></span>}
           {!!slot.cooldown_remaining && <span className="text-[10px] text-warning">冷却 {slot.cooldown_remaining}</span>}
         </button>
+        {slot.element_locked && <div className="mx-1.5 text-[11px] text-warning">画地为牢 · 限本系技能</div>}
+        {slot.skill_name === "占星术" && slot.current_energy_cost == null &&
+          <div className="mx-1.5 text-[11px] text-warning">待填本次威力和能耗</div>}
         {charge && (
           <div className="mx-1.5 mb-1 text-[11px] font-medium text-info">
             {{ prepare: "本回合蓄力", release: "本回合释放 · 0 费", waiting: "下回合释放",
@@ -202,7 +205,7 @@ export function SkillDamagePreview({ slot, view, children }: {
           className={cn("min-h-7 grow px-0.5 font-medium hover:bg-primary/10 aria-expanded:bg-primary/10",
             slot.current_power != null ? "text-warning" : "text-primary")}
           onClick={() => setPanel(panel === "power" ? null : "power")}>
-          调<span className="skill-full">整技能</span>威力
+          {name === "占星术" && slot.slot_kind !== "preview" ? "填威力和能耗" : <>调<span className="skill-full">整技能</span>威力</>}
         </button>}
         <button type="button" aria-label="技能信息" title="技能信息" aria-expanded={panel === "info"}
           className="flex min-h-7 min-w-6 grow items-center justify-center text-muted-foreground hover:bg-primary/10 aria-expanded:bg-primary/10"

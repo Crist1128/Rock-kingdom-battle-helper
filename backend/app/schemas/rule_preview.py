@@ -60,10 +60,10 @@ class SkillChoiceOptionOut(BaseModel):
 
 
 class SkillChoiceOut(BaseModel):
-    """一个技能选择分支及其两个选项。"""
+    """一个技能选择分支及其可选结果。"""
 
     id: str = Field(min_length=1, description="选择分支 ID")
-    options: tuple[SkillChoiceOptionOut, SkillChoiceOptionOut]
+    options: tuple[SkillChoiceOptionOut, ...] = Field(min_length=1, description="可选结果")
 
 
 class SkillChoicesOut(BaseModel):

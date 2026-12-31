@@ -1,0 +1,150 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S6",
+  "version": "attributes.s6.1",
+  "package_id": "nrc.20261231",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_physical_defense_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_physical_defense_up_layered",
+            "layers": 12
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7f72622150",
+      "kind": "skill",
+      "name": "加固",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "element": "normal",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        },
+        "description": "自己获得物防+120%。",
+        "source_key": "skill_000319",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/加固"
+    },
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_magic_defense_up_layered",
+          "listen": "used_slot",
+          "operation": "add_layers",
+          "params": {
+            "effect_id": "effect_magic_defense_up_layered",
+            "layers": 14
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_f331c7f425",
+      "kind": "skill",
+      "name": "鼓劲",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "element": "normal",
+          "energy": 3,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        },
+        "description": "自己获得魔防+140%。",
+        "source_key": "skill_000320",
+        "topics": [
+          "属性与攻防"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/鼓劲"
+    },
+    {
+      "kind": "skill",
+      "name": "摇晃",
+      "id": "rocom_skill_5f0f2f87aa",
+      "source": "https://wiki.biligame.com/nrc/摇晃",
+      "branches": [
+        {
+          "key": "effect_skill_power_up_layered",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_skill_power_up_layered",
+            "layers": 3
+          }
+        }
+      ],
+      "provenance": {
+        "description": "自己获得全技能威力+30。",
+        "source_key": "skill_game_7021330",
+        "basis": {
+          "category": "status",
+          "element": "normal",
+          "energy": 1,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        }
+      }
+    },
+    {
+      "kind": "skill",
+      "name": "风寒",
+      "id": "rocom_skill_7a2e710b11",
+      "source": "https://wiki.biligame.com/nrc/风寒",
+      "branches": [
+        {
+          "key": "speed_down",
+          "operation": "add_layers",
+          "target": "opponent",
+          "phase": "after_use",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_speed_down_layered",
+            "layers": 7
+          }
+        }
+      ],
+      "provenance": {
+        "description": "敌方获得速度-70，迅捷，",
+        "source_key": "skill_game_7150460",
+        "basis": {
+          "category": "status",
+          "element": "wing",
+          "energy": 1,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        }
+      }
+    }
+  ]
+}

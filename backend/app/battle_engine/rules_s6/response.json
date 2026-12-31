@@ -1,0 +1,86 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S6",
+  "version": "response.s6.1",
+  "package_id": "nrc.20261231",
+  "definitions": [
+    {
+      "branches": [
+        {
+          "element": null,
+          "key": "effect_speed_up_layered",
+          "listen": "used_slot",
+          "operation": "response_layers",
+          "params": {
+            "against": "defense",
+            "effect_id": "effect_speed_up_layered",
+            "layers": 7,
+            "mode": "replace",
+            "response_layers": 14
+          },
+          "phase": "after_use",
+          "revision": 1,
+          "target": "actor"
+        }
+      ],
+      "elf_ids": [],
+      "id": "rocom_skill_7d018a5a13",
+      "kind": "skill",
+      "name": "快速移动",
+      "pending": [],
+      "provenance": {
+        "basis": {
+          "category": "status",
+          "element": "normal",
+          "energy": 1,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        },
+        "description": "自己获得速度+70，应对防御：改为速度+140。",
+        "source_key": "skill_000279",
+        "topics": [
+          "应对与打断",
+          "先手与速度"
+        ]
+      },
+      "source": "https://wiki.biligame.com/nrc/快速移动"
+    },
+    {
+      "kind": "skill",
+      "name": "御风",
+      "id": "rocom_skill_0aab984f60",
+      "source": "https://wiki.biligame.com/nrc/御风",
+      "branches": [
+        {
+          "key": "hit_count",
+          "operation": "response_layers",
+          "target": "actor",
+          "phase": "after_use",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_hit_count_up_layered",
+            "layers": 1,
+            "against": "defense",
+            "mode": "replace",
+            "response_layers": 4
+          }
+        }
+      ],
+      "provenance": {
+        "description": "自己获得连击数+1，应对防御：改为获得连击数+4。",
+        "source_key": "skill_game_7150440",
+        "basis": {
+          "category": "status",
+          "element": "wing",
+          "energy": 2,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        }
+      }
+    }
+  ]
+}

@@ -20,7 +20,8 @@ from app.battle_engine.completed_skill import (
     completed_operation,
     infection_poison_mark,
 )
-from app.calculation.attack_damage import merge_power_modifiers
+from app.battle_engine.s6_catalog import reviewed
+from app.calculation.attack_damage import POISON_ONLY_SKILL_ID, merge_power_modifiers
 from app.calculation.damage_pipeline import calculate_formula
 from app.calculation.formula_context import DamageFormulaContext, PanelStats
 from app.calculation.levels import vulnerability
@@ -34,7 +35,7 @@ from app.models.effect import BattleEffectInstance, BattleEffectSnapshot
 from app.models.event import BattleEvent, DamageEvent, ResourceChangeEvent
 from app.models.static import EffectDefinition, ElfDefinition, SkillDefinition
 from app.schemas.event import DamageEventCreate, DamageEventCreateResult
-from app.services import mana_service, trait_service
+from app.services import mana_service, s6_morph_service, trait_service
 from app.services.action_link_service import damage_origin
 from app.services.battle_service import BattleService
 from app.services.effect_operation_executor import EffectOperationExecutor
@@ -85,6 +86,9 @@ class DamageEventService:
             effective_payload["choices"] = prior.get("choices")
         status_rule = self._resolve_status_effect_rule(payload.effect_id)
         formula_type = payload.formula_type or "attack"
+        if formula_type == "attack" and payload.skill_id == POISON_ONLY_SKILL_ID:
+            if reviewed(self.db.get(SkillDefinition, payload.skill_id)) == "万毒鸩羽":
+                raise ValueError("万毒鸩羽仅施加中毒和印记，请录入使用技能，无需录入伤害")
         effect_layers = payload.effect_layers or self._resolve_active_effect_layers(
             battle_id=battle_id,
             effect_id=payload.effect_id,
@@ -209,7 +213,19 @@ class DamageEventService:
                 **condition_flags,
                 **{k: v for k, v in effective_payload["condition_flags"].items() if v},
             }
-        observed_skill_slot = battle_service.ensure_observed_skill_slot(battle_event)
+        opened = s6_morph_service.open_responded_slot(
+            self.db, battle_event, defense_context.get("defense_response_event_id"),
+        ) if attack else None
+        # 补录已完成的巧变招时，原槽可能已经恢复。不可因补录再次创建临时技能。
+        if origin and any(
+            op.get("operation") == "temporary_skill"
+            for key in ("effect_operation_results", "post_damage_effect_operation_results")
+            for op in prior.get(key) or []
+        ):
+            observed_skill_slot = {k: v for k, v in prior["skill_runtime"].items()
+                                   if k in ("slot_id", "current_power", "skill_id")}
+        else:
+            observed_skill_slot = battle_service.ensure_observed_skill_slot(battle_event)
         if observed_skill_slot:
             effective_payload["skill_runtime"] = observed_skill_slot
             battle_event.payload_json = dumps_json(effective_payload)
@@ -482,6 +498,32 @@ class DamageEventService:
         )
         release = (prior.get("skill_runtime") if origin else damage_skill_runtime_result) or {}
         live = release.get("live_rule") or {}
+        if steps := release.get("s6_uses"):
+            from app.services.live_rule_service import apply_followup
+
+            index = payload.skill_use_index
+            if index:
+                context.rule_resolution_details["skill_use_index"] = index
+            step = steps[(index or 1) - 1]
+            unknown = list(step["unknown"])
+            if not index and any(
+                row["current_attack"] != step["current_attack"] or row["hits"] != step["hits"]
+                for row in steps[1:]
+            ):
+                unknown.append("各次共鸣威力或段数不同，请指定第几次使用")
+            if unknown and (context.display_power is None or not index and len(steps) > 1):
+                context.unknown_factors.extend(unknown)
+                context.base_power = None
+                payload = payload.model_copy(update={"sync_observation": False})
+                effective_payload.update(sync_observation=False,
+                                         estimate_skipped_reason="followup_condition_unknown")
+                battle_event.payload_json = dumps_json(effective_payload)
+            else:
+                if context.display_power is None:
+                    apply_followup(context, step)
+                if (not payload.hit_index and (context.rule_resolution_details.get("hit_rule")
+                        or {}).get("source") not in {"manual_payload", "auto_effect_prefill"}):
+                    context.hit_count = step["hits"]
         if live.get("group") in {
             "attack_choice", "attack_response", "condition_followup", "situation",
         }:
@@ -536,6 +578,14 @@ class DamageEventService:
             effective_payload.update(sync_observation=False, estimate_skipped_reason=(
                 "charge_source_unknown" if missing_source else "charge_power_unknown"
             ))
+            battle_event.payload_json = dumps_json(effective_payload)
+        if (attack and context.display_power is None and context.base_power is None
+                and payload.skill_id in {"rocom_skill_40114f9d10", "rocom_skill_233d5daeb3",
+                                         "rocom_skill_7b27f700bc", "rocom_skill_90d9698ef6"}):
+            context.unknown_factors.append("本次实战威力未确认")
+            payload = payload.model_copy(update={"sync_observation": False})
+            effective_payload.update(sync_observation=False,
+                                     estimate_skipped_reason="unconfirmed_power")
             battle_event.payload_json = dumps_json(effective_payload)
         damage_event.formula_context_json = dumps_json(context)
         damage_result = calculate_formula(context)
@@ -627,7 +677,8 @@ class DamageEventService:
                     BattleSkillSlot, (prior.get("skill_runtime") or {}).get("slot_id"),
                 ) if (prior.get("skill_runtime") or {}).get("slot_id") else None
                 if (
-                    skill and (skill.raw_description or "").strip() == SUN_GROWTH
+                    skill and ((skill.raw_description or "").strip() == SUN_GROWTH
+                               or reviewed(skill) == "流星火雨")
                     and source_slot and source_slot.skill_id == skill.skill_id
                     and not source_slot.deleted_at
                     and not any(hit.get("confirmed_defeat_growth") for hit in previous_hits)
@@ -734,7 +785,8 @@ class DamageEventService:
         executor = EffectOperationExecutor(self.db)
         post_damage_operation_results = (
             # 本次出招已由正式分组接管，关联补录即使切回旧版也不再运行旧后置操作。
-            [] if missing_source or live else executor.execute_for_damage_event(battle_event)
+            [] if missing_source or live or release.get("s6_effects")
+            else executor.execute_for_damage_event(battle_event)
         )
         defense_id = defense_context.get("defense_skill_id")
         if (
@@ -756,6 +808,8 @@ class DamageEventService:
                         battle_event,
                         [dict(op_type="heal_from_damage_reduced", target="target_side")],
                     ))
+        if opened:
+            post_damage_operation_results.extend(s6_morph_service.close_responded_slot(opened))
         if post_damage_operation_results:
             effective_payload.update(loads_json(battle_event.payload_json, {}))
             effective_payload["post_damage_effect_operation_results"] = (
@@ -877,6 +931,16 @@ class DamageEventService:
             return []
         prior = loads_json(original.payload_json, {})
         flags = prior.get("condition_flags") or {}
+        if (prior.get("completed_use") and reviewed(skill) == "玻璃珠"
+                and flags.get("response_attack_success") is not False
+                and not any(op.get("operation") == "temporary_skill"
+                            for op in prior.get("effect_operation_results", []))):
+            from app.services.s6_morph_service import BEAM, replace
+            from app.services.s6_skill_service import opponent
+
+            target = opponent(self.db, service.require_battle(event.battle_id), defender.side)
+            if target and target.elf_id == event.actor_elf_id:
+                return replace(service, event, target, event.skill_id, BEAM)
         if not prior.get("completed_use") or flags.get("response_attack_success") is not None:
             return []
         text = (skill.raw_description or "").strip()
@@ -896,6 +960,15 @@ class DamageEventService:
             for _ in range(prior["completed_use"]["count"]):
                 changes.extend(execute_frozen(
                     EffectOperationExecutor(self.db), context, prior, confirmed,
+                ))
+        elif (frozen := (prior.get("skill_runtime") or {}).get("s6_effects")) and (
+            frozen[0]["name"] in {"毛线团", "力场护盾", "结网"}
+        ):
+            from app.services.s6_skill_service import execute
+
+            for facts in frozen:
+                changes.extend(execute(
+                    EffectOperationExecutor(self.db), context, prior, dict(facts, trigger=True),
                 ))
         elif text == FEARLESS:
             key = (prior.get("skill_runtime") or {}).get("slot_id")
@@ -1137,7 +1210,9 @@ class DamageEventService:
         if explicit_defense_skill_id:
             result["defense_skill_id"] = explicit_defense_skill_id
             result["defense_response_source"] = "manual_damage_payload"
-            return result
+            # 显式选择同一次玻璃珠时仍需关联原事件，避免漏换招或重复建槽。
+            if reviewed(self.db.get(SkillDefinition, explicit_defense_skill_id)) != "玻璃珠":
+                return result
         if defender_side is None or defender_elf_id is None:
             return result
 
@@ -1147,7 +1222,10 @@ class DamageEventService:
             defender_side=defender_side,
             defender_elf_id=defender_elf_id,
         )
-        if defense_event is None or defense_event.skill_id is None:
+        if (
+            defense_event is None or defense_event.skill_id is None
+            or (explicit_defense_skill_id and explicit_defense_skill_id != defense_event.skill_id)
+        ):
             return result
 
         flags = loads_json(defense_event.payload_json, {}).get("condition_flags") or {}
@@ -1162,7 +1240,10 @@ class DamageEventService:
         result.update(
             {
                 "defense_skill_id": defense_event.skill_id,
-                "defense_response_source": "latest_same_turn_defense_skill_event",
+                "defense_response_source": (
+                    "manual_damage_payload" if explicit_defense_skill_id
+                    else "latest_same_turn_defense_skill_event"
+                ),
                 "defense_response_event_id": defense_event.event_id,
                 "defense_response_action_order": defense_event.action_order,
             }
@@ -1229,7 +1310,8 @@ class DamageEventService:
             BattleEvent.target_side == defender_side,
             BattleEvent.target_elf_id == defender_elf_id,
             BattleEvent.event_type.in_(
-                [BattleEventType.DAMAGE.value, BattleEventType.COMBO_DAMAGE.value]
+                [BattleEventType.DAMAGE.value, BattleEventType.COMBO_DAMAGE.value,
+                 BattleEventType.SKILL_USE.value]
             ),
             BattleEvent.is_voided.is_(False),
             BattleEvent.deleted_at.is_(None),

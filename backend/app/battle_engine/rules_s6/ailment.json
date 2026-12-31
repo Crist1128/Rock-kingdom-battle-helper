@@ -1,0 +1,72 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S6",
+  "version": "ailment.s6.1",
+  "package_id": "nrc.20261231",
+  "definitions": [
+    {
+      "kind": "skill",
+      "name": "热失控",
+      "id": "rocom_skill_06dbf7cd07",
+      "source": "https://wiki.biligame.com/nrc/热失控",
+      "branches": [
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_burn",
+            "layers": 20
+          }
+        }
+      ],
+      "provenance": {
+        "description": "敌方获得20层灼烧。",
+        "source_key": "skill_game_7040720",
+        "basis": {
+          "category": "status",
+          "element": "fire",
+          "energy": 5,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        }
+      }
+    },
+    {
+      "kind": "skill",
+      "name": "梦回童年",
+      "id": "rocom_skill_aa49368f37",
+      "source": "https://wiki.biligame.com/nrc/梦回童年",
+      "branches": [
+        {
+          "key": "add_layers",
+          "phase": "after_use",
+          "target": "opponent",
+          "operation": "add_layers",
+          "revision": 1,
+          "params": {
+            "effect_id": "effect_cute_regression",
+            "layers": 5
+          }
+        }
+      ],
+      "provenance": {
+        "description": "敌方获得5层萌化。",
+        "source_key": "skill_game_7160450",
+        "basis": {
+          "category": "status",
+          "element": "cute",
+          "energy": 6,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        }
+      }
+    }
+  ]
+}

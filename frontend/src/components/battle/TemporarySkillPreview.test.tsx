@@ -164,3 +164,53 @@ it("过载回路补录按使用次数关联，威力有差异时未选次数暂�
     action_event_id: "attack", skill_use_index: 2, new_action: false,
   })));
 });
+
+it("测不准原理三层可以分别录入相同或不同结果", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(["skill", "random"], { ...skill, skill_id: "random", skill_name: "测不准原理", skill_category: "status" });
+  client.setQueryData(["rule-preview", "versions"], []);
+  client.setQueryData(["rule-preview", "live-choices"], [{ skill_id: "random", choices: [1, 2, 3].map(i => ({
+    id: "random_" + i, options: ["power", "hits", "energy"].map(id => ({ id, label: id, pending: [] })),
+  })) }]);
+  const submit = vi.spyOn(api.battles, "createSkillEvent").mockRejectedValue(new Error("停止试提交"));
+  useAppStore.getState().openDrawer("skill", "self");
+  render(<QueryClientProvider client={client}>
+    <ManualEventDrawer battleId="b" plannedActionBySide={{ self: { skillId: "random", kind: "status_skill" } }} state={{
+      battle: { battle_id: "b", phase: "battle", turn_number: 1,
+        self_active_elf_id: "a", enemy_active_elf_id: "target" }, elves: [], active_effects: [],
+    }} />
+  </QueryClientProvider>);
+  const button = await screen.findByText("提交事件");
+  fireEvent.click(screen.getAllByLabelText("hits")[0]);
+  fireEvent.click(screen.getAllByLabelText("power")[1]);
+  expect(button.hasAttribute("disabled")).toBe(true);
+  fireEvent.click(screen.getAllByLabelText("hits")[2]);
+  fireEvent.click(button);
+  await waitFor(() => expect(submit).toHaveBeenCalledWith("b", expect.objectContaining({
+    choices: ["hits", "power", "hits"].map((option_id, i) => ({ choice_id: "random_" + (i + 1), option_id })),
+  })));
+});
+
+it("群飞按己方总层数校验，分配不足不能提交", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(["skill", "fly"], { ...skill, skill_id: "fly", skill_name: "群飞", skill_category: "status" });
+  client.setQueryData(["rule-preview", "live-choices"], [{ skill_id: "fly", choices: [] }]);
+  client.setQueryData(["effect", "effect_dedication_hits"], {});
+  const submit = vi.spyOn(api.battles, "createSkillEvent").mockRejectedValue(new Error("停止试提交"));
+  useAppStore.getState().openDrawer("skill", "self");
+  render(<QueryClientProvider client={client}>
+    <ManualEventDrawer battleId="b" plannedActionBySide={{ self: { skillId: "fly", kind: "status_skill" } }} state={{
+      battle: { battle_id: "b", phase: "battle", turn_number: 1, self_active_elf_id: "a", enemy_active_elf_id: "target" },
+      elves: [], active_effects: [{ effect_id: "effect_dedication_hits", owner_side: "self",
+        owner_scope: "side", category: "special_rule", instance_id: "hits", battle_id: "b", layers: 4 }],
+    }} />
+  </QueryClientProvider>);
+  const button = await screen.findByText("提交事件");
+  fireEvent.change(screen.getByLabelText("威力"), { target: { value: "3" } });
+  expect(button.hasAttribute("disabled")).toBe(true);
+  fireEvent.change(screen.getByLabelText("中毒"), { target: { value: "1" } });
+  fireEvent.click(button);
+  await waitFor(() => expect(submit).toHaveBeenCalledWith("b", expect.objectContaining({
+    choices: [{ choice_id: "redistribute_power", option_id: "3" }, { choice_id: "redistribute_poison", option_id: "1" }],
+  })));
+});

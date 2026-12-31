@@ -7,6 +7,7 @@ from app.core.element_aliases import canonical_element_type, element_type_matche
 CARRY = {
     "每携带1个毒系技能进入战斗，水系技能使敌方获得1层中毒。": ("poison", "water", "poison", 1),
     "每携带1个毒系技能进入战斗，水系技能使敌方获得2层中毒。": ("poison", "water", "poison", 2),
+    "每携带1个冰系技能进入战斗，地系技能威力+15%。": ("ice", "earth", "percent", 15),
     "每携带1个冰系技能进入战斗，地系技能威力+10%。": ("ice", "earth", "percent", 10),
     "每携带1个水系技能进入战斗，地系技能能耗-1。": ("water", "earth", "energy", -1),
 }
@@ -93,8 +94,13 @@ def burn_after(layers: int, active: set[str]) -> tuple[int, int]:
 
 
 CATCH = "自己入场时敌方获得2层冻结，使敌方获得冻结时，也会使其获得全技能能耗+1。"
+CATCH_LAYERS = {
+    CATCH: 2,
+    "自己入场时敌方获得1层冻结，使敌方获得冻结时，也会使其获得全技能能耗+1。": 1,
+}
 ON_STATUS = {
-    ("effect_freeze", CATCH): (("effect_energy_cost_up_layered", 1),),
+    **{("effect_freeze", text): (("effect_energy_cost_up_layered", 1),)
+       for text in CATCH_LAYERS},
     ("effect_freeze", "使敌方获得冻结时，也会使其获得全技能能耗+1。"): (
         ("effect_energy_cost_up_layered", 1),
     ),

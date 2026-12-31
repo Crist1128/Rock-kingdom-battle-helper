@@ -1,0 +1,86 @@
+[
+  {
+    "effect_id": "effect_grating_mark",
+    "effect_name": "光栅印记",
+    "category": "mark",
+    "polarity": "positive",
+    "display_group": "mark",
+    "owner_scope": "side",
+    "target_scope": "side",
+    "attach_target_type": "side",
+    "max_layers": 99,
+    "default_layers": 1,
+    "stack_rule": "add_layers",
+    "clear_on_switch": false,
+    "duration_type": "until_removed",
+    "clear_by_mark_clear": true,
+    "data_version": "nrc_s6_20261231"
+  },
+  {
+    "effect_id": "effect_web_ignore_resistance",
+    "effect_name": "结网 · 下次攻击无视抵抗",
+    "owner_scope": "elf",
+    "target_scope": "elf",
+    "attach_target_type": "elf",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "buff",
+    "clear_on_switch": true,
+    "data_version": "nrc_s6_20261231",
+    "default_duration_uses": 1,
+    "duration_type": "uses",
+    "skill_modifier_json": {
+      "skill_category": "attack",
+      "ignore_resistance": true
+    }
+  },
+  {
+    "effect_id": "effect_metal_dust_poison",
+    "effect_name": "重金属粉尘 · 攻击附毒",
+    "owner_scope": "elf",
+    "target_scope": "elf",
+    "attach_target_type": "elf",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "buff",
+    "clear_on_switch": true,
+    "data_version": "nrc_s6_20261231",
+    "stack_rule": "add_layers",
+    "skill_modifier_json": {
+      "skill_category": "attack",
+      "poison_on_attack": true
+    }
+  },
+  {
+    "effect_id": "effect_force_field_once",
+    "effect_name": "力场护盾 · 下次攻击减伤60%",
+    "owner_scope": "elf",
+    "target_scope": "elf",
+    "attach_target_type": "elf",
+    "category": "skill_modifier",
+    "polarity": "positive",
+    "display_group": "buff",
+    "clear_on_switch": true,
+    "data_version": "nrc_s6_20261231",
+    "default_duration_uses": 1,
+    "default_duration_turns": 1,
+    "duration_type": "turns",
+    "damage_modifier_json": {
+      "damage_reduction": "0.6"
+    }
+  },
+  {
+    "effect_id": "effect_same_element_only",
+    "effect_name": "画地为牢 · 限本系技能",
+    "owner_scope": "elf",
+    "target_scope": "elf",
+    "attach_target_type": "elf",
+    "category": "skill_modifier",
+    "polarity": "negative",
+    "display_group": "debuff",
+    "clear_on_switch": true,
+    "data_version": "nrc_s6_20261231",
+    "default_duration_turns": 3,
+    "duration_type": "turns"
+  }
+]

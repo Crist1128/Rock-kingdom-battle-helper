@@ -12,10 +12,15 @@ export function SkillPowerEditor({ slot, onClose, onPreviewPower }: {
 }) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(() => String(slot.current_power ?? slot.static_base_power ?? ""));
+  const random = slot.skill_name === "占星术" && slot.slot_kind !== "preview";
+  const [cost, setCost] = useState(() => String(slot.current_energy_cost ?? ""));
+  const invalid = !draft.trim() || (random && (!cost.trim() || !Number.isInteger(Number(cost))
+    || Number(cost) < 0 || Number(cost) > 99));
   const update = useMutation({
     mutationFn: (power: number | null) =>
       api.battles.updateSkillSlotRuntime(slot.battle_id, slot.slot_id, {
         current_power: power,
+        ...(random ? { current_energy_cost: power == null ? null : Number(cost) } : {}),
         notes: power === null ? "手动清除技能槽威力覆盖" : "手动填写技能槽威力覆盖",
       }),
     onSuccess: () => {
@@ -42,7 +47,7 @@ export function SkillPowerEditor({ slot, onClose, onPreviewPower }: {
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        if (update.isPending || !draft.trim()) return;
+        if (update.isPending || invalid) return;
         const power = Math.trunc(Number(draft));
         if (Number.isFinite(power)) apply(Math.max(0, Math.min(999, power)));
       }}>
@@ -58,12 +63,15 @@ export function SkillPowerEditor({ slot, onClose, onPreviewPower }: {
         onFocus={(event) => event.target.select()}
         onChange={(event) => setDraft(event.target.value)}
       />
+      {random && <Input aria-label="占星术实际能耗" className="h-7 px-1.5 text-center"
+        type="number" min={0} max={99} value={cost} placeholder="本次能耗"
+        onChange={event => setCost(event.target.value)} />}
       <div className="grid grid-cols-2 gap-1">
-        <Button type="submit" size="sm" className="h-7 px-0" disabled={update.isPending || !draft.trim()}>
+        <Button type="submit" size="sm" className="h-7 px-0" disabled={update.isPending || invalid}>
           {slot.slot_kind === "preview" ? "试算" : "保存"}
         </Button>
         <Button type="button" size="sm" variant="outline" className="h-7 px-0"
-          disabled={update.isPending || slot.current_power == null}
+          disabled={update.isPending || (slot.current_power == null && (!random || slot.current_energy_cost == null))}
           onClick={() => apply(null)}>清除</Button>
       </div>
       {update.error && <div className="text-[11px] text-destructive">保存失败：{update.error.message}</div>}

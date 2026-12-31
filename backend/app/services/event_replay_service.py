@@ -117,6 +117,13 @@ class EventReplayService:
                 .order_by(BattleSkillSlot.side, BattleSkillSlot.elf_id, BattleSkillSlot.slot_index)
             ).all()
         )
+        from app.services import s6_morph_service as morph
+
+        slots_before = {slot.slot_id:slot for slot in skill_slots}
+        for previous in reversed(self._ordered_events(battle.battle_id, include_invalid=True)):
+            for row in reversed(morph.reports(previous)):
+                morph.replay(slots_before.get(row["slot_id"]),
+                             state_by_key.get((row["side"], row["elf_id"])), row, reverse=True)
         self._reset_skill_slots(skill_slots)
         self._undo_voided_replacements(battle.battle_id, state_by_key, skill_slots)
         skill_slot_by_id = {slot.slot_id: slot for slot in skill_slots}
@@ -199,6 +206,9 @@ class EventReplayService:
             if self._apply_skill_slot_runtime_event(skill_slot_by_id, event):
                 skill_slot_runtime_event_count += 1
 
+            for row in morph.reports(event):
+                morph.replay(skill_slot_by_id.get(row["slot_id"]),
+                             state_by_key.get((row["side"], row["elf_id"])), row)
             effect_changes = effect_changes_by_event_id.get(event.event_id, [])
             for change in effect_changes:
                 # 反击、天气等实际来源可能与触发事件的行动方不同。仅旧施加事件可回退。
@@ -849,6 +859,7 @@ class EventReplayService:
 
         if (change.effect_id or "").startswith((
             "effect_skill_next_attack_power_", "effect_trait_next_attack_power",
+            "effect_web_ignore_resistance", "effect_force_field_once",
         )):
             instance.remaining_uses = 0 if self._effect_change_removes_instance(change) else 1
         if change.change_type in {

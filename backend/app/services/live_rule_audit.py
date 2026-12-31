@@ -11,10 +11,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models.static import SkillDefinition
+from app.core.evolution import EVOLUTION_SOURCE
+from app.models.static import ElfEvolutionChain, ElfEvolutionStage, SkillDefinition
 from app.schemas.event import BattleEventCreate
 from app.services.event_replay_service import EventReplayService
-from app.services.live_rule_service import _MULTIHIT_COMPAT, groups, match
+from app.services.live_rule_service import groups, match, season_six
 from app.services.rule_execution_service import RuleExecutionService
 from app.services.rule_rehearsal_service import _case, _seed, _state
 from app.services.rule_trial_service import snapshot
@@ -38,9 +39,19 @@ def _check(db, key, definition, program, choices, flags, enabled, configured):
     live = payload["skill_runtime"].get("live_rule")
     if bool(live) != enabled:
         raise ValueError("开关未生效")
+    blocked = False
     if enabled:
         report = RuleExecutionService(db).preview_saved_skill_event(event, program)
-        if report.status != "verified" or report.operations:
+        # 已声明的人工分支及缺少实际顺序的预演必须拒绝追加。单独计数，仍验重放与作废。
+        if report.status == "blocked" and not report.operations and report.blockers:
+            pending = {f"待确认：{definition.id} {note}" for note in definition.pending}
+            blocked = set(report.blockers) <= pending
+            if live.get("unknown") == ["实际攻击先后未知"]:
+                blocked = set(report.blockers) == {
+                    f"{definition.id}/{definition.branches[0].key}: 实际攻击先后未知",
+                    "正式规则组已接管，完成事实或操作与候选不符",
+                }
+        if not blocked and (report.status != "verified" or report.operations):
             raise ValueError((report.status, report.blockers, payload.get("live_rule_results")))
     after = _state(db, key)
     settings.battle_rule_groups = () if enabled else configured
@@ -53,6 +64,7 @@ def _check(db, key, definition, program, choices, flags, enabled, configured):
     replay.replay_from_event(key, event.event_id, commit=False)
     if baseline != _state(db, key):
         raise ValueError(("未恢复", baseline, _state(db, key)))
+    return blocked
 
 
 def main() -> int:
@@ -60,7 +72,8 @@ def main() -> int:
     parser.add_argument("--database", type=Path, required=True)
     args = parser.parse_args()
     configured = settings.battle_rule_groups
-    index = groups(configured)
+    baseline = {sid for sid, item in groups(configured).items() if item[2].id == sid}
+    index = {}
     counts = Counter()
     key = "audit_" + uuid4().hex
     with TemporaryDirectory(prefix="rock-live-") as directory:
@@ -73,17 +86,25 @@ def main() -> int:
                 conn.exec_driver_sql("BEGIN")
                 with Session(conn, join_transaction_mode="create_savepoint") as db:
                     _seed(db, key)
-                    for skill_id in index:
-                        # 旧公共包逐段兼容技能没有正式规则定义，只由只读
-                        # 兼容视图处理，不纳入正式分组启停审计。
-                        if skill_id in {*_MULTIHIT_COMPAT, "rocom_skill_b4c8cd2b16"}:
-                            continue
+                    # 给中性靶子明确的进化阶段，以便核对萌化的实际新增上限。
+                    db.add(ElfEvolutionChain(chain_id=key, chain_key=key, source=EVOLUTION_SOURCE))
+                    db.flush()
+                    db.add(ElfEvolutionStage(
+                        chain_id=key, elf_id=key+"enemy", stage_index=3, stage_name="enemy",
+                    ))
+                    db.flush()
+                    # 逐条读取实际库版本。旧包可以没有 S6 新招，同名旧招必须继续匹配。
+                    for skill_id in sorted(baseline | season_six(configured).keys()):
                         skill = db.get(SkillDefinition, skill_id)
-                        if not skill or not match(skill):
+                        if skill is None and skill_id not in baseline:
+                            continue
+                        if not skill or not (item := match(skill)):
                             raise ValueError(f"资料缺失或原文不符 {skill_id}")
+                        index[skill_id] = item
+                    # 释放测试会话的保存点，避免关闭会话时丢掉刚建的靶子进化阶段。
+                    # 外层事务仍在临时数据库中，所有用例结束后统一回滚。
+                    db.commit()
                 for group, program, definition in index.values():
-                    if definition.id in {*_MULTIHIT_COMPAT, "rocom_skill_b4c8cd2b16"}:
-                        continue
                     options = [[dict(choice_id=c.id, option_id=o.id) for o in c.options]
                                for c in definition.choices]
                     for choices in product(*options):
@@ -103,9 +124,12 @@ def main() -> int:
                         for flags, enabled in product(cases, (True, False)):
                             try:
                                 with _case(conn, key, definition) as db:
-                                    _check(db, key, definition, program, choices, flags,
-                                           enabled, configured)
-                                counts["enabled" if enabled else "disabled"] += 1
+                                    blocked = _check(db, key, definition, program, choices, flags,
+                                                     enabled, configured)
+                                if blocked:
+                                    counts["blocked"] += 1
+                                else:
+                                    counts["enabled" if enabled else "disabled"] += 1
                             except Exception as exc:
                                 print(definition.name, choices, flags, enabled, str(exc)[:350])
                                 counts["failed"] += 1

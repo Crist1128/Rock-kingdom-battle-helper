@@ -434,8 +434,8 @@ def trigger(
         unit_cost=unit_cost, category=category, response=response,
         defeated_opponent=defeated_opponent,
     )
-    if phase == "entry" and text == tactical.CATCH:
-        actions.append(_layers("effect_freeze",2,"enemy_side"))
+    if phase == "entry" and text in tactical.CATCH_LAYERS:
+        actions.append(_layers("effect_freeze", tactical.CATCH_LAYERS[text], "enemy_side"))
     if phase == "after_use" and text in tactical.CARRY and tactical.CARRY[text][2] == "poison":
         count = tactical.loadout_bonus(
             text, element, formation_service.frozen_elements(db, state, event.turn_number),
@@ -718,6 +718,20 @@ def cooldowns(db: Session, battle: Battle) -> dict[tuple[str, str, str], int]:
             key = info["side"], info["elf_id"], info["skill_id"]
             turns = min(info["turns"], info["available_turn"] - battle.turn_number)
             remaining[key] = max(remaining.get(key, 0), turns)
+    for row in db.scalars(select(BattleEvent).where(
+        BattleEvent.battle_id == battle.battle_id,
+        BattleEvent.turn_number.in_((battle.turn_number - 1, battle.turn_number)),
+        BattleEvent.event_type.in_(("skill_use", "damage", "combo_damage")),
+        BattleEvent.payload_json.contains('"schedule_field"'),
+    )):
+        if row.event_id in invalid or row.is_voided or row.deleted_at:
+            continue
+        data = loads_json(row.payload_json, {})
+        for name in ("effect_operation_results", "post_damage_effect_operation_results"):
+            for op in data.get(name) or []:
+                if (isinstance(op, dict) and op.get("operation") == "schedule_field"
+                        and op.get("status") == "executed" and op.get("side") and op.get("elf_id")):
+                    remaining[(op["side"], op["elf_id"], "*defense")] = 1
     return remaining
 
 

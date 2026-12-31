@@ -9,7 +9,7 @@ from uuid import uuid4
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.calculation.attack_damage import as_decimal, attack_factor
+from app.calculation.attack_damage import POISON_ONLY_SKILL_ID, as_decimal, attack_factor
 from app.calculation.formula_context import DamageFormulaContext
 from app.calculation.stat_calculator import (
     BaseTalentBlock,
@@ -1752,6 +1752,8 @@ class EstimateService:
     @classmethod
     def _attack_formula_factor(cls, payload: dict[str, Any]) -> Fraction | None:
         """只消费本次观测冻结的公式输入，不读取现时状态。"""
+        if payload.get("skill_id") == POISON_ONLY_SKILL_ID:
+            return None
         fields = (
             "display_power", "base_power", "response_multiplier", "flat_power_bonus",
             "power_multiplier", "stat_stage_multiplier", "stab_multiplier",

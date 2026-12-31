@@ -1,0 +1,48 @@
+{
+  "format_version": "battle-rules/1",
+  "season": "S6",
+  "version": "charge.s6.1",
+  "package_id": "nrc.20261231",
+  "charge_selection": "locked/1",
+  "definitions": [
+    {
+      "kind": "skill",
+      "name": "短休",
+      "id": "rocom_skill_44f67ed4ce",
+      "source": "https://wiki.biligame.com/nrc/短休",
+      "branches": [
+        {
+          "key": "charge",
+          "phase": "charge",
+          "target": "source_slot",
+          "operation": "charge",
+          "revision": 1,
+          "params": {}
+        },
+        {
+          "key": "heal_percent",
+          "phase": "after_use",
+          "target": "actor",
+          "operation": "heal_percent",
+          "revision": 1,
+          "params": {
+            "percent": 70
+          }
+        }
+      ],
+      "provenance": {
+        "description": "蓄力，自己回复70%生命。",
+        "source_key": "skill_game_7100420",
+        "basis": {
+          "category": "status",
+          "element": "dragon",
+          "energy": 3,
+          "power": null,
+          "hits": null,
+          "reduction": null,
+          "dedication_affected": false
+        }
+      }
+    }
+  ]
+}

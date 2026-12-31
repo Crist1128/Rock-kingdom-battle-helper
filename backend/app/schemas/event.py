@@ -91,6 +91,8 @@ class BattleEventOut(ORMBase):
             "和 return_bonus，踏雷逐技能确认由 step_choice 事件记录。"
             "action_event_id 关联同次出招，attack_snapshot_id 保存使用前状态，"
             "skill_runtime.unit_energy_cost 为单次费用，end_turn_policy 保存结算次数及来源。"
+            "S6 可含 s6_uses（逐次威力、段数与共鸣依据）、s6_effects（效果触发事实），"
+            "completed_use.resonance_spent 为该行动实际消耗次数。"
         ),
     )
     notes: str | None = None
@@ -192,7 +194,7 @@ class SkillUseEventCreate(BaseModel):
     )
     choices: list["SkillChoiceSelectionInput"] | None = Field(
         default=None,
-        description="技能二选一的局内确认结果；缺少时规则预演保持待确认",
+        description="技能选择、随机结果、奉献重分配或焚尽巧变的局内确认结果",
     )
     notes: str | None = Field(default=None, description="备注")
 
@@ -249,6 +251,10 @@ class DamageEventCreate(BaseModel):
     伤害公式尚未完全确认；开启 sync_observation 时只会更新敌方实时面板估计。
     """
 
+    responded_skill_id: str | None = Field(default=None, description="截拳应对的状态技能 ID")
+    responded_skill_energy_cost: int | None = Field(
+        default=None, ge=0, strict=True, description="被截拳打断的状态技能实际费用",
+    )
     observed_energy_cost: int | None = Field(
         default=None, ge=0, strict=True,
         description="攻击出招横幅显示的单次费用，仅作核对，不覆盖结算费用",

@@ -317,12 +317,17 @@ def parse_nrc_skills(html: str | bytes) -> list[dict[str, Any]]:
 def fetch_nrc_skills(
     records: list[dict[str, Any]], *, delay: float, progress_callback: ProgressCallback
 ) -> None:
-    """为没有旧站技能池的记录补抓技能，任何失败都在写库前停止。"""
+    """读取本批形态的技能池，任何失败都在写库前停止。"""
     with requests.Session() as session:
         for index, record in enumerate(records, 1):
             if index > 1:
                 time.sleep(delay)
             response = session.get(record["url"], timeout=30)
+            if response.status_code == 567 and record.get("page"):
+                response = session.get(
+                    "https://wiki.biligame.com/nrc/index.php",
+                    params={"title": record["page"], "action": "render"}, timeout=30,
+                )
             response.raise_for_status()
             record["skills"] = parse_nrc_skills(response.content)
             progress_callback(
